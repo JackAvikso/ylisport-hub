@@ -119,4 +119,5 @@
 - Lisatud on kolm andmebaasiga rollipõhist E2E-testi: administraatori täisvaade, sisestaja töövood ilma adminiseadeteta ning esindaja ainult oma registreerimispaneel koos otseaadresside blokeerimisega. Kohalikus andmebaasita jooksus jäetakse need teadlikult vahele.
 - Migratsioon `drizzle/0007_nervous_riptide.sql` eemaldab võimaliku varasema avaldamisduplikaadi ning lisab ühe ala/kategooria ja ühe ürituse koondaruande kohta osalised unikaalindeksid.
 - Spordiala ja koondaruande avaldamine võtab enne oleku lugemist PostgreSQL-i tehinguluku, et kaks samaaegset käsku ei saaks luua duplikaati ega teineteise olekut teadmata ümber lülitada.
+- Täielik tootmis- ja arendussõltuvuste audit ei leia teadaolevaid turvanõrkusi; Drizzle Kiti vana laaduri `esbuild` on piiratud parandatud versioonile 0.25.12 ning migratsioonigeneraator töötab pärast override'i.
 - Hetkeseis: 72 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.
