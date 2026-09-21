@@ -314,6 +314,37 @@ select:focus {
   border-radius: 6px;
 }
 
+.form-note {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.form-card > fieldset {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.form-card > fieldset:disabled {
+  opacity: 0.7;
+}
+
+.compact-form {
+  max-width: 700px;
+}
+
+.registration-master {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.registration-master h2,
+.registration-master p {
+  margin: 5px 0;
+}
+
 .management-shell {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
@@ -915,6 +946,11 @@ legend {
 
   .upload-form {
     grid-template-columns: 1fr;
+  }
+
+  .registration-master {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .span-all {

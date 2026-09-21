@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { events } from "@/db/schema";
+import { toggleEventRegistrationAction } from "./spordialad/actions";
 
 export default async function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
@@ -17,6 +18,7 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
         <div><span className="eyebrow">ÜRITUS</span><h1>{event.name}</h1><p>{event.location || "Toimumiskoht määramata"}</p></div>
         <span className={`state state-${event.status}`}>{event.status === "draft" ? "Ettevalmistamisel" : event.status === "active" ? "Aktiivne" : "Lõpetatud"}</span>
       </header>
+      {access.role === "admin" ? <section className="data-panel registration-master"><div><span className="eyebrow">ESINDAJATE EELREGISTREERIMINE</span><h2>{event.representativeRegistrationOpen ? "Registreerimine on avatud" : "Registreerimine on suletud"}</h2><p>Pealüliti kehtib kõigile esindajatele avatud spordialadele. Alapõhised tähtajad ja peatamised kehtivad eraldi.</p></div><form action={toggleEventRegistrationAction}><input name="eventId" type="hidden" value={eventId} /><button className={event.representativeRegistrationOpen ? "secondary-button" : "primary-button"} type="submit">{event.representativeRegistrationOpen ? "Sulge registreerimine" : "Ava registreerimine"}</button></form></section> : null}
       <div className="module-grid event-modules">
         {[
           ["Osalejad", "Impordi ja halda ürituse osalejaid.", `/haldus/uritused/${event.id}/osalejad`],

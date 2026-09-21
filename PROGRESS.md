@@ -10,9 +10,9 @@
 
 ## Järgmised sammud
 
-1. Lisada spordiala seadete muutmine enne esimest osalust ja algusaja operatiivne muutmine.
-2. Lisada spordialapõhise Exceli näidisfaili loomine.
-3. Alustada kõrgkooli esindajate registreerimise ja limiitide moodulit.
+1. Lisada spordialapõhise Exceli näidisfaili loomine.
+2. Ehitada kõrgkooli esindajate registreerimise ja limiitide moodul.
+3. Ehitada tulemuste sisestamise, lukustamise, kinnitamise ja avaldamise põhivoog.
 
 ## Kontrollitud tulemused
 
@@ -45,3 +45,8 @@
 - Kustutamisel eemaldatakse individuaalne osalus; võistkond jääb ühe liikmega poolikuks ja null liikmega kustutatakse. Toiming nõuab täpset kinnitust ning salvestab auditi.
 - Migratsioon `drizzle/0005_silent_iron_patriot.sql` lisab pooliku osaluse staatuse ja ekspordi kehtetuks muutmise väljad.
 - Hetkeseis: 45 testi, lint ja tüübikontroll läbivad ning 17 Next.js marsruudi tootmisbuild valmib.
+- Spordiala põhiseadeid saab administraator või sisestaja muuta kuni esimese osaluseni; server kontrollib lukku ja osaluste tegelikku arvu ka otsepäringu korral.
+- Algusaega saab operatiivselt muuta ka pärast põhiseadete lukustumist. Kui uus aeg avaks möödunud registreerimistähtaja uuesti, nõuab süsteem eraldi kinnitust.
+- Ürituse registreerimise pealüliti ja administraatori alapõhine peatamine/jätkamine on kasutajaliideses ning auditeeritud.
+- `datetime` domeeniteenus teisendab Eesti talve- ja suveaja serveri ajavööndist sõltumatult.
+- Hetkeseis: 49 testi, lint ja tüübikontroll läbivad ning 17 Next.js marsruudi tootmisbuild valmib.
