@@ -2,7 +2,7 @@
 
 ## Hetkeseis
 
-- Aktiivne kontrollpunkt: 2 – osalejate Exceli import, vigade aruanne ja haldus. Kontrollpunkti 1 kood on valmis, kuid päris PostgreSQL-i läbivtest ootab selles arvutis Dockeri/PostgreSQL-i olemasolu.
+- Aktiivsed kontrollpunktid: 2 – osalejate kustutamise/mõjuloogika lõpetamine; 3 – spordialade seadistamise mooduli põhiosa. Kontrollpunkti 1 kood on valmis, kuid päris PostgreSQL-i läbivtest ootab selles arvutis Dockeri/PostgreSQL-i olemasolu.
 - Funktsionaalsed ja tehnilised nõuded on kinnitatud.
 - Püsiv arenduseesmärk ja tunnine jätkamiskontroll on aktiivsed.
 - Keskkonnas on Node.js 24 ja Codexi komplekti kuuluv pnpm.
@@ -10,10 +10,10 @@
 
 ## Järgmised sammud
 
-1. Lisada osaleja kustutamise mõju individuaal- ja võistkonnaosalustele ning selge kinnituse töövoog.
-2. Lisada aktiivse spordiala luku ning avaldatud/lõplike tulemuste mõju kontroll osaleja muutmisel.
-3. Lisada suure impordi ja duplikaatide teenusetaseme integratsioonitestid.
-4. Jätkata spordialade seadistamise kontrollpunktiga.
+1. Siduda osaleja kustutamine ja sugu/kõrgkool muudatused spordiala elutsükli, lukustuse ning avalikust mahavõtmisega.
+2. Lisada spordiala seadete muutmine enne esimest osalust ja algusaja operatiivne muutmine.
+3. Lisada spordialapõhise Exceli näidisfaili loomine.
+4. Alustada kõrgkooli esindajate registreerimise ja limiitide moodulit.
 
 ## Kontrollitud tulemused
 
@@ -36,3 +36,8 @@
 - Import säilitab vigased ja korduva ID-ga read; osalejaandmete skeem lubab neid enne parandamist talletada.
 - Osalejate leht toetab otsingut, veafiltrit, 50-realisi lehti ja administraatori parandamist; sisestaja näeb andmeid kirjutuskaitstult.
 - Hetkeseis: 36 testi, lint ja tüübikontroll läbivad ning 13 Next.js marsruudi tootmisbuild valmib.
+- Spordiala loomise vaade toetab ainult kahte kinnitatud sooarvestust, individuaal-/võistkonnaala, 2–10 liikme maksimumi, nelja tulemusetüüpi, punktisuunda, kombineeritud tulemuse esmast näitajat, aja sisestusviisi ning paremus- ja esindajalüliteid.
+- Individuaalalal võistkonna suurust ei kuvata ega salvestata; registreerimistähtaeg arvutatakse 15 minutit enne ala algust.
+- Administraator saab alasid üles/alla järjestada ja nime täpse sisestamisega lõplikult kustutada; sisestaja saab ala luua, kuid mitte kustutada ega järjestada.
+- Spordialale lisati eraldi sisemine tulemuse elutsükkel `empty/editing/locked/final`, et avaldamine ja alusandmete muudatuste mõju ei oleks sama väli.
+- Hetkeseis: 41 testi, lint ja tüübikontroll läbivad ning 16 Next.js marsruudi tootmisbuild valmib.

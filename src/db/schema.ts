@@ -29,6 +29,7 @@ export const entryKind = pgEnum("entry_kind", ["individual", "team"]);
 export const entryStatus = pgEnum("entry_status", ["registered", "withdrawn"]);
 export const resultStatus = pgEnum("result_status", ["missing", "valid", "dsq", "dns"]);
 export const publicationState = pgEnum("publication_state", ["hidden", "preliminary", "final"]);
+export const resultLifecycle = pgEnum("result_lifecycle", ["empty", "editing", "locked", "final"]);
 export const publicationKind = pgEnum("publication_kind", ["sport", "performance", "activity"]);
 export const exportState = pgEnum("export_state", ["queued", "running", "completed", "failed"]);
 export const exportFormat = pgEnum("export_format", ["xlsx", "pdf", "zip"]);
@@ -174,6 +175,7 @@ export const sports = pgTable(
     openToRepresentatives: boolean("open_to_representatives").notNull().default(false),
     registrationPaused: boolean("registration_paused").notNull().default(false),
     settingsLocked: boolean("settings_locked").notNull().default(false),
+    resultLifecycle: resultLifecycle("result_lifecycle").notNull().default("empty"),
     ...timestamps,
   },
   (table) => [

@@ -1,0 +1,2 @@
+CREATE TYPE "public"."result_lifecycle" AS ENUM('empty', 'editing', 'locked', 'final');--> statement-breakpoint
+ALTER TABLE "sports" ADD COLUMN "result_lifecycle" "result_lifecycle" DEFAULT 'empty' NOT NULL;
