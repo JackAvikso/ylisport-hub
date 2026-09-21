@@ -10,9 +10,9 @@
 
 ## Järgmised sammud
 
-1. Lisada tulemuste Exceli import ja ID-de hulgikleepimine.
-2. Ehitada avalik mobiilisõbralik tulemuste vaade ja spordiala eksport.
-3. Ehitada paremus- ja aktiivsusarvestuse koondvaated ning ekspordid.
+1. Ehitada paremus- ja aktiivsusarvestuse koondvaated ning ekspordid.
+2. Lisada koondarvestuste eraldi avaldamine ja avalikud vaated.
+3. Lisada ürituse lõpetamine, taasavamine ja lõplik PDF-pakett.
 
 ## Kontrollitud tulemused
 
@@ -70,3 +70,10 @@
 - Esialgne avaldamine lubab puuduvaid tulemusi, kuid ebaloogiline käsitsi kohtade jada blokeeritakse. Lõplik kinnitamine blokeerib kõik puuduva tulemuse, pooliku võistkonna ja soolise kategooria vead.
 - Iga tulemusrida on kustutatav; tulemusega rea puhul tuleb kinnitada ka tulemuse kustutamine.
 - Hetkeseis: 61 testi, lint ja tüübikontroll läbivad ning 23 Next.js marsruudi tootmisbuild valmib.
+- Avalik mobiilisõbralik ürituse leht kuvab kõik eelloodud alad kompaktselt, eristab puuduvaid/esialgseid/lõplikke tulemusi ja sisaldab isiklikku ID- või nimeotsingut.
+- Avalik spordiala detail kuvab tingimuslikud veerud, M/N eraldi jaotised või ühisarvestuse koos sooga ning võistkonnaliikmed eraldi ridadel.
+- Avaldatud tulemused on allalaaditavad vormindatud Excelina; PDF on saadaval ainult lõplikele tulemustele ja sisaldab A4 horisontaalpaigutust ning leheküljenumbreid.
+- Exceli tulemuste import jätkab vigadest hoolimata, ei kirjuta sama ID olemasolevat tulemust üle ning salvestab vigased read eraldi parandamisloendisse.
+- Individuaal-ID-sid ja võistkonnatabeleid saab otse kleepida; maksimumi ületav või tundmatu ID-ga rida jääb veana nähtavaks.
+- Migratsioon `drizzle/0006_pretty_rattler.sql` lisab parandamist vajavate impordiridade tabeli.
+- Hetkeseis: 64 testi, lint ja tüübikontroll läbivad ning 27 Next.js marsruudi tootmisbuild valmib.

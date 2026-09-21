@@ -43,6 +43,13 @@
       "when": 1789952649134,
       "tag": "0005_silent_iron_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789955951789,
+      "tag": "0006_pretty_rattler",
+      "breakpoints": true
     }
   ]
 }

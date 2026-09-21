@@ -27,6 +27,7 @@
     "exceljs": "latest",
     "jose": "latest",
     "next": "latest",
+    "pdf-lib": "^1.17.1",
     "postgres": "latest",
     "react": "latest",
     "react-dom": "latest",
@@ -40,8 +41,8 @@
     "drizzle-kit": "latest",
     "eslint": "^9.39.5",
     "eslint-config-next": "latest",
-    "typescript": "^6.0.3",
     "tsx": "latest",
+    "typescript": "^6.0.3",
     "vitest": "latest"
   },
   "packageManager": "pnpm@11.19.0"

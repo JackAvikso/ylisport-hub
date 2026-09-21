@@ -287,6 +287,20 @@ export const results = pgTable(
   (table) => [uniqueIndex("results_entry_unique").on(table.entryId), index("results_status_idx").on(table.status)],
 );
 
+export const resultImportErrors = pgTable(
+  "result_import_errors",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sportId: uuid("sport_id").notNull().references(() => sports.id, { onDelete: "cascade" }),
+    sourceRow: integer("source_row").notNull(),
+    rawData: jsonb("raw_data").$type<Record<string, unknown>>().notNull(),
+    errors: jsonb("errors").$type<string[]>().notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("result_import_errors_sport_idx").on(table.sportId, table.resolvedAt)],
+);
+
 export const sportLocks = pgTable(
   "sport_locks",
   {
