@@ -10,8 +10,8 @@
 
 ## Järgmised sammud
 
-1. Ehitada tulemuste sisestamise, lukustamise, kinnitamise ja avaldamise põhivoog.
-2. Lisada tulemuste Exceli import ja ID-de hulgikleepimine.
+1. Lisada tulemuste Exceli import ja ID-de hulgikleepimine.
+2. Ehitada avalik mobiilisõbralik tulemuste vaade ja spordiala eksport.
 3. Ehitada paremus- ja aktiivsusarvestuse koondvaated ning ekspordid.
 
 ## Kontrollitud tulemused
@@ -63,3 +63,10 @@
 - Osaleja soo muutus arvutab kirjete kategooria uuesti; M/N eraldi ala segasooline koosseis saab blokeeriva veakoodi.
 - Spordialapõhine vormindatud Exceli näidisfail kohandab ID-, tiimi-, punkti-, koha- ning aja veerud ala põhiseadete järgi.
 - Hetkeseis: 56 testi, lint ja tüübikontroll läbivad; järgmine kontrollpunkt on tulemuste sisestamine.
+- Tulemuste töölaual on vasakul otsitav ja filtreeritav sisestusloend ning paremal kogu ala reaalajas „Esialgsed tulemused“ / „Lõplikud tulemused“ eelvaade.
+- Punkti-, aja-, käsitsi koha- ja „Tulemus + aeg“ read toetavad puuduva tulemuse, DSQ ja DNS olekut ning optimistlikku versioonikontrolli.
+- Järjestusmootor rakendab suunda, kombineeritud tulemuse esmast näitajat ja viigikohti; paremuspunktid arvutatakse kooli parima tulemuse järgi skaalal 12, 10, 8, 7, 6, 5, 4, 3, 2, 1.
+- Sisestus toetab lukustamist, esialgset avaldamist, avalikust mahavõtmist ja muutmist, lõplikku kinnitamist, lõpliku taasavamist ning lõpliku tulemuse eraldi avaldamist.
+- Esialgne avaldamine lubab puuduvaid tulemusi, kuid ebaloogiline käsitsi kohtade jada blokeeritakse. Lõplik kinnitamine blokeerib kõik puuduva tulemuse, pooliku võistkonna ja soolise kategooria vead.
+- Iga tulemusrida on kustutatav; tulemusega rea puhul tuleb kinnitada ka tulemuse kustutamine.
+- Hetkeseis: 61 testi, lint ja tüübikontroll läbivad ning 23 Next.js marsruudi tootmisbuild valmib.

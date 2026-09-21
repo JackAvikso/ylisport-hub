@@ -1,0 +1,14 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ResultRow } from "./result-row";
+import { deleteRegistrationAction } from "../../registreerimine/actions";
+
+type Row = { entryId: string; label: string; detail: string; search: string; errors: string[]; duplicate: boolean; result: Parameters<typeof ResultRow>[0]["result"] };
+
+export function ResultEntryList({ rows, common }: { rows: Row[]; common: Omit<Parameters<typeof ResultRow>[0], "entryId" | "label" | "detail" | "result"> }) {
+  const [filter, setFilter] = useState("all"); const [query, setQuery] = useState("");
+  const counts = useMemo(() => ({ missing: rows.filter((row) => row.result.status === "missing").length, ready: rows.filter((row) => row.result.status === "valid" && row.errors.length === 0).length, errors: rows.filter((row) => row.errors.length > 0).length, dsq: rows.filter((row) => row.result.status === "dsq").length, dns: rows.filter((row) => row.result.status === "dns").length, duplicates: rows.filter((row) => row.duplicate).length }), [rows]);
+  const shown = rows.filter((row) => row.search.toLocaleLowerCase("et-EE").includes(query.toLocaleLowerCase("et-EE")) && (filter === "all" || filter === "missing" && row.result.status === "missing" || filter === "ready" && row.result.status === "valid" && row.errors.length === 0 || filter === "errors" && row.errors.length > 0 || filter === row.result.status || filter === "duplicates" && row.duplicate));
+  return <><div className="result-filters"><input aria-label="Otsi tulemust" placeholder="Otsi ID, nime või võistkonna nime" value={query} onChange={(event) => setQuery(event.target.value)} /><div>{[["all", "Kõik", rows.length], ["missing", "Sisestamata", counts.missing], ["ready", "Valmis", counts.ready], ["errors", "Vigadega", counts.errors], ["dsq", "DSQ", counts.dsq], ["dns", "DNS", counts.dns], ["duplicates", "Duplikaadid", counts.duplicates]].map(([value, label, count]) => <button className={filter === value ? "active" : ""} key={String(value)} onClick={() => setFilter(String(value))} type="button">{label} {count}</button>)}</div></div><div className="result-entry-list">{shown.map((row) => <div className="result-entry-wrap" key={row.entryId}>{row.errors.map((error) => <p className="row-warning" key={error}>{error}</p>)}<ResultRow {...common} entryId={row.entryId} label={row.label} detail={row.detail} result={row.result} />{common.editable ? <form action={deleteRegistrationAction} className="result-delete"><input name="eventId" type="hidden" value={common.eventId} /><input name="sportId" type="hidden" value={common.sportId} /><input name="entryId" type="hidden" value={row.entryId} />{row.result.status !== "missing" ? <label><input name="confirmResultDeletion" type="checkbox" /> Kustuta ka tulemus</label> : null}<button className="link-button danger-link" type="submit">Kustuta rida</button></form> : null}</div>)}</div></>;
+}
