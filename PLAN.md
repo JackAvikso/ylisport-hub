@@ -8,13 +8,13 @@ Lähteallikad:
 ## Kontrollpunktid
 
 - [x] 0. Projektialus, lokaalne käivitus, andmebaas, kvaliteedikontrollid ja edenemislogi
-- [ ] 1. Üritused, kasutajakontod, sessioonid, rollid ja audit
-- [ ] 2. Osalejate Exceli import, vigade aruanne ja haldus
-- [ ] 3. Spordialad, ajakava, sooarvestus ja tulemuse tüübid
-- [ ] 4. Kõrgkooli esindajate eelregistreerimine ja limiidid
-- [ ] 5. Tulemuste sisestamine, lukud, filtrid ja reaalajas eelvaade
-- [ ] 6. Järjestamine, paremus- ja aktiivsusarvestus
-- [ ] 7. Avaldamine, avalik mobiilivaade, otsing ja ekspordid
+- [x] 1. Üritused, kasutajakontod, sessioonid, rollid ja audit
+- [x] 2. Osalejate Exceli import, vigade aruanne ja haldus
+- [x] 3. Spordialad, ajakava, sooarvestus ja tulemuse tüübid
+- [x] 4. Kõrgkooli esindajate eelregistreerimine ja limiidid
+- [x] 5. Tulemuste sisestamine, lukud, filtrid ja reaalajas eelvaade
+- [x] 6. Järjestamine, paremus- ja aktiivsusarvestus
+- [x] 7. Avaldamine, avalik mobiilivaade, otsing ja ekspordid
 - [ ] 8. Koormus-, turbe-, taastamis- ja vastuvõtutestid ning kasutusjuhend
 
 Iga kontrollpunkt on valmis alles siis, kui kood, migratsioonid, automaattestid ja kasutusjuhendi asjakohane osa on uuendatud.

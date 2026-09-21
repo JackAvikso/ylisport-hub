@@ -1133,6 +1133,22 @@ legend {
   background: var(--navy);
 }
 
+.filter-selects label {
+  min-width: 170px;
+  font-size: 0.76rem;
+}
+
+.filter-selects .checkbox-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-selects .checkbox-label input {
+  width: auto;
+}
+
 .result-entry-list {
   display: grid;
   gap: 10px;
@@ -1205,8 +1221,8 @@ legend {
 .row-warning {
   margin: 0 0 4px;
   padding: 5px 8px;
-  color: #9f1c1c;
-  background: #fff0f0;
+  color: #785300;
+  background: #fff7d8;
   border-radius: 6px;
   font-size: 0.78rem;
 }
@@ -1414,6 +1430,28 @@ legend {
   gap: 8px;
 }
 
+.public-result-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.public-result-search label {
+  flex: 1 1 280px;
+}
+
+.public-result-search span {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .preliminary-note {
   width: fit-content;
   padding: 8px 10px;
@@ -1459,6 +1497,11 @@ legend {
   outline: 2px solid var(--green);
 }
 
+.public-results-table tr.highlighted td {
+  background: #e2fff0;
+  outline-block: 1px solid var(--green);
+}
+
 .public-results-table .missing-result {
   color: var(--muted);
   background: #f7f8f9;
@@ -1500,6 +1543,15 @@ legend {
   justify-content: start;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.activity-filter-form {
+  grid-template-columns: minmax(210px, 1.4fr) repeat(3, minmax(150px, 1fr)) auto;
+  width: 100%;
+}
+
+@media (max-width: 1050px) {
+  .activity-filter-form { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
 }
 
 .report-range {
@@ -1568,6 +1620,25 @@ legend {
   background: #fff4f4;
   border: 1px solid #efcaca;
   border-radius: 16px;
+}
+
+.qr-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.qr-panel code {
+  display: inline-block;
+  padding: 8px 10px;
+  background: #edf3f6;
+  border-radius: 7px;
+}
+
+@media (max-width: 700px) {
+  .qr-panel { align-items: flex-start; flex-direction: column; }
 }
 
 .danger-zone form {

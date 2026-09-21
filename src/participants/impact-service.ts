@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { remainingTeamAction } from "@/domain/participant-impact";
 import { deriveEntryCategory } from "@/domain/registration";
+import { recalculateSportRankings } from "@/results/service";
 import { recomputeParticipantErrors } from "./service";
 
 export type ParticipantImpact = {
@@ -154,6 +155,8 @@ export async function updateParticipantWithImpact(input: {
       nextValue: { externalId: input.externalId, fullName: input.fullName, sex: input.sex, institutionId: input.institutionId, comment: input.comment },
     });
     if (sportIds.length > 0) {
+      const affectedSports = await tx.select().from(sports).where(inArray(sports.id, sportIds));
+      for (const sport of affectedSports) await recalculateSportRankings(tx, sport);
       if (reopenFinal) {
         await tx.update(sports).set({ resultLifecycle: "editing", updatedAt: new Date() }).where(and(inArray(sports.id, sportIds), eq(sports.resultLifecycle, "final")));
         await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(inArray(publications.sportId, sportIds), eq(publications.kind, "sport")));
@@ -211,6 +214,8 @@ export async function deleteParticipantWithImpact(input: { eventId: string; part
       },
     });
     if (sportIds.length > 0) {
+      const affectedSports = await tx.select().from(sports).where(inArray(sports.id, sportIds));
+      for (const sport of affectedSports) await recalculateSportRankings(tx, sport);
       await tx.update(sports).set({ resultLifecycle: "editing", updatedAt: new Date() }).where(and(inArray(sports.id, sportIds), eq(sports.resultLifecycle, "final")));
       await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(inArray(publications.sportId, sportIds), eq(publications.kind, "sport")));
       await tx

@@ -9,6 +9,7 @@ import { auditLogs, entries, entryMembers, events, exportJobs, institutions, par
 import { deriveEntryCategory, registrationAvailability, registrationWarnings } from "@/domain/registration";
 import { normalizeSportName, registrationDeadline } from "@/domain/sport";
 import { acquireSportLock, forceReleaseSportLock, releaseSportLock, renewSportLock, SportLockError } from "@/registration/lock-service";
+import { recalculateSportRankings } from "@/results/service";
 
 export type RegistrationActionState = { error?: string; success?: string; needsLimitConfirmation?: boolean };
 
@@ -153,6 +154,7 @@ export async function createRegistrationAction(_previous: RegistrationActionStat
     const [entry] = await tx.insert(entries).values({ sportId, kind: sport.form, teamName, normalizedTeamName: teamName ? normalizeSportName(teamName) : null, representedInstitutionId, category, status: "registered", registeredByUserId: access.user.id, registrationWarningCodes: warnings }).returning({ id: entries.id });
     await tx.insert(entryMembers).values(orderedMembers.map((member, index) => ({ entryId: entry.id, participantId: member.id, memberOrder: index + 1 })));
     await tx.insert(results).values({ entryId: entry.id, status: "missing" });
+    await recalculateSportRankings(tx, sport);
     await tx.update(sports).set({ settingsLocked: true, resultLifecycle: sport.resultLifecycle === "empty" || sport.resultLifecycle === "final" ? "editing" : sport.resultLifecycle, updatedAt: new Date() }).where(eq(sports.id, sportId));
     await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport")));
     await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));
@@ -222,6 +224,7 @@ export async function updateRegistrationAction(_previous: RegistrationActionStat
     await tx.update(entries).set({ teamName, normalizedTeamName: teamName ? normalizeSportName(teamName) : null, representedInstitutionId, category, registrationWarningCodes: warnings, updatedAt: new Date() }).where(eq(entries.id, entryId));
     await tx.delete(entryMembers).where(eq(entryMembers.entryId, entryId));
     await tx.insert(entryMembers).values(orderedMembers.map((member, index) => ({ entryId, participantId: member.id, memberOrder: index + 1 })));
+    await recalculateSportRankings(tx, sport);
     await tx.update(sports).set({ resultLifecycle: sport.resultLifecycle === "final" ? "editing" : sport.resultLifecycle, updatedAt: new Date() }).where(eq(sports.id, sportId));
     await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport")));
     await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));
@@ -241,8 +244,11 @@ export async function deleteRegistrationAction(formData: FormData): Promise<void
   const db = getDatabase();
   const [event] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
   if (!event || event.status === "finished") return;
-  const [row] = await db.select({ entry: entries, resultStatus: results.status }).from(entries).leftJoin(results, eq(results.entryId, entries.id)).where(and(eq(entries.id, entryId), eq(entries.sportId, sportId))).limit(1);
-  if (!row) return;
+  const [[row], [sport]] = await Promise.all([
+    db.select({ entry: entries, resultStatus: results.status }).from(entries).leftJoin(results, eq(results.entryId, entries.id)).where(and(eq(entries.id, entryId), eq(entries.sportId, sportId))).limit(1),
+    db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1),
+  ]);
+  if (!row || !sport) return;
   if (access.role === "representative") {
     const [assignment] = await db.select({ institutionId: representativeAssignments.institutionId }).from(representativeAssignments).where(and(eq(representativeAssignments.eventId, eventId), eq(representativeAssignments.userId, access.user.id))).limit(1);
     if (!assignment || row.entry.representedInstitutionId !== assignment.institutionId || row.resultStatus !== "missing") return;
@@ -250,6 +256,7 @@ export async function deleteRegistrationAction(formData: FormData): Promise<void
   if (row.resultStatus !== "missing" && formData.get("confirmResultDeletion") !== "on") return;
   await db.transaction(async (tx) => {
     await tx.delete(entries).where(eq(entries.id, entryId));
+    await recalculateSportRankings(tx, sport);
     await tx.update(sports).set({ resultLifecycle: "editing", updatedAt: new Date() }).where(and(eq(sports.id, sportId), eq(sports.resultLifecycle, "final")));
     await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport")));
     await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));

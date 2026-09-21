@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { auditLogs, eventUsers, institutions, representativeAssignments, users } from "@/db/schema";
+import { auditLogs, events, eventUsers, institutions, representativeAssignments, users } from "@/db/schema";
 
 const allowedRoles = new Set(["admin", "entrant", "representative"]);
 
@@ -21,6 +21,8 @@ export async function assignEventUserAction(_previous: AssignUserState, formData
   if (role === "representative" && !institutionId) return { error: "Esindajale tuleb valida kõrgkool." };
 
   const db = getDatabase();
+  const [event] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event || event.status === "finished") return { error: "Lõpetatud ürituse kasutajaõigusi ei saa muuta." };
   const [target] = await db.select({ username: users.username, status: users.status }).from(users).where(eq(users.id, userId)).limit(1);
   if (!target || target.status !== "active") return { error: "Aktiivset kasutajat ei leitud." };
 
@@ -74,6 +76,9 @@ export async function removeEventUserAction(formData: FormData): Promise<void> {
   const access = await requireEventAdmin(eventId);
   if (!userId || userId === access.user.id) return;
 
+  const [event] = await getDatabase().select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event || event.status === "finished") return;
+
   await getDatabase().transaction(async (tx) => {
     await tx.delete(eventUsers).where(and(eq(eventUsers.eventId, eventId), eq(eventUsers.userId, userId)));
     await tx.insert(auditLogs).values({
@@ -86,4 +91,3 @@ export async function removeEventUserAction(formData: FormData): Promise<void> {
   });
   revalidatePath(`/haldus/uritused/${eventId}/kasutajad`);
 }
-

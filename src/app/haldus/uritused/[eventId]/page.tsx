@@ -28,6 +28,7 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
           ["Tulemused", "Sisesta ning avalda spordialade tulemusi.", `/haldus/uritused/${event.id}/tulemused`],
           ["Aruanded", "Paremus- ja aktiivsusarvestus ning eksport.", `/haldus/uritused/${event.id}/aruanded`],
           ...(access.role === "admin" ? [
+            ["Üldandmed ja QR-kood", "Muuda ürituse infot, avalikku aadressi ja logo ning laadi QR-kood.", `/haldus/uritused/${event.id}/seaded`],
             ["Kasutajad", "Määra ürituse administraatorid, sisestajad ja kõrgkoolide esindajad.", `/haldus/uritused/${event.id}/kasutajad`],
             ["Auditilogi", "Vaata ürituse kriitiliste muudatuste ajalugu.", `/haldus/uritused/${event.id}/audit`],
           ] : []),

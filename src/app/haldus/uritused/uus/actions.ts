@@ -1,6 +1,7 @@
 "use server";
 
 import { auditLogs, eventUsers, events } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { requireSystemAdmin } from "@/auth/session";
 import { eventInputSchema } from "@/domain/event";
@@ -30,6 +31,8 @@ export async function createEventAction(_previous: CreateEventState, formData: F
   }
 
   const db = getDatabase();
+  const [duplicate] = await db.select({ id: events.id }).from(events).where(eq(events.publicSlug, parsed.data.publicSlug)).limit(1);
+  if (duplicate) return { error: "See avaliku aadressi lõpp on juba kasutusel.", fields: { name: raw.name, publicSlug: raw.publicSlug, description: raw.description ?? "", location: raw.location ?? "", startsAt: startsAtInput, endsAt: endsAtInput } };
   const logo = formData.get("logo");
   let logoPath: string | null = null;
   if (logo instanceof File && logo.size > 0) {

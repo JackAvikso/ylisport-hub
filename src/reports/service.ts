@@ -5,7 +5,7 @@ import { assignPlaceRanges, formatPlace } from "@/domain/scoring";
 
 export type ReportColumn = { key: string; sportId: string; category: "M" | "N" | "mixed"; label: string; order: number };
 export type SchoolReportRow = { institutionId: string; institutionName: string; place: string; total: number; cells: Record<string, number | null> };
-export type ParticipantActivityRow = { participantId: string; externalId: string; fullName: string; sex: "M" | "N"; institutionName: string; total: number; cells: Record<string, "1" | "DSQ" | "DNS" | null> };
+export type ParticipantActivityRow = { participantId: string; externalId: string; fullName: string; sex: "M" | "N"; institutionId: string; institutionName: string; total: number; cells: Record<string, "1" | "DSQ" | "DNS" | null> };
 
 export function numberedColumns(sportRows: Array<{ id: string; name: string; displayOrder: number; sexMode: "mixed" | "separate" }>, performanceOnly = false, included = new Set<string>()): ReportColumn[] {
   const columns = sportRows.flatMap((sport) => {
@@ -61,7 +61,7 @@ export async function getActivityReport(eventId: string, publishedSportIds?: Set
   const collator = new Intl.Collator("et-EE", { numeric: true, sensitivity: "base" });
   const individuals = participantRows.filter((participant): participant is typeof participant & { externalId: string; fullName: string; sex: "M" | "N"; institutionId: string; institutionName: string } => Boolean(participant.externalId && participant.fullName && participant.sex && participant.institutionId && participant.institutionName)).map((participant) => {
     const cells = Object.fromEntries(columns.map((column) => [column.key, activityCell(occurrenceRows.filter((row) => row.participantId === participant.id && row.sportId === column.sportId && row.category === column.category))]));
-    return { participantId: participant.id, externalId: participant.externalId, fullName: participant.fullName, sex: participant.sex, institutionName: participant.institutionName, total: Object.values(cells).filter((value) => value === "1" || value === "DSQ").length, cells };
+    return { participantId: participant.id, externalId: participant.externalId, fullName: participant.fullName, sex: participant.sex, institutionId: participant.institutionId, institutionName: participant.institutionName, total: Object.values(cells).filter((value) => value === "1" || value === "DSQ").length, cells };
   }).sort((left, right) => collator.compare(left.externalId, right.externalId));
   const schools = institutionRows.map((institution) => {
     const schoolParticipants = participantRows.filter((participant) => participant.institutionId === institution.id).map((participant) => participant.id);

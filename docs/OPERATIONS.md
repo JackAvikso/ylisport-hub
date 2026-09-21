@@ -1,0 +1,32 @@
+# Käitus-, varundus- ja taastamisjuhend
+
+## Esmane käivitus
+
+1. Paigalda Node.js 22+, pnpm, PostgreSQL 17 või Docker Desktop.
+2. Kopeeri `.env.example` failiks `.env.local` ja loo vähemalt 32 märgi pikkune `SESSION_SECRET`.
+3. Käivita `docker compose up -d database`, `pnpm install` ja `pnpm db:migrate`.
+4. Loo esimene administraator: määra `ADMIN_PASSWORD` ning käivita `pnpm db:seed-admin`.
+5. Käivita `pnpm dev`; tootmises kasuta `pnpm build` ja `pnpm start` või projekti `Dockerfile`-i.
+
+Anonüümse demo loomiseks määra vähemalt 12 märgi pikkune `DEMO_PASSWORD` ja käivita `pnpm db:seed-demo`. Olemasoleva demo teadlikuks taasloomiseks määra lisaks `ALLOW_DEMO_RESET=yes`.
+
+## Varundamine
+
+- Tee vähemalt üks PostgreSQL-i custom-formaadis varukoopia ööpäevas.
+- Võistluspäeval kasuta teenusepakkuja punkttaastet (PITR) või piisavalt sagedast WAL-arhiveerimist.
+- Säilita päevakoopiaid vähemalt 30 päeva ning tee lõpetatud üritusest eraldi lõpparhiiv.
+- Näide: `powershell -File scripts/backup.ps1 -OutputFile backups/spordiarvestus-2026-10-10.dump`.
+
+## Taastamine
+
+Taasta esmalt eraldi tühja testandmebaasi. Kontrolli migratsioonitabelit, kasutajate sisselogimist, ürituste arvu, avalikke tulemusi ja juhuslikult valitud Exceli/PDF-i eksporti. Alles seejärel tee vajaduse korral tootmistaaste.
+
+Näide: `powershell -File scripts/restore.ps1 -InputFile backups/spordiarvestus-2026-10-10.dump -ConfirmRestore`.
+
+## Tervisekontroll ja seire
+
+- Rakenduse kontrollpunkt on `/api/health`.
+- Jälgi HTTP 5xx vastuseid, andmebaasi ühendusi, kettaruumi, varukoopia vanust ja vastuseaegu.
+- Häirepiirid: tervisekontroll ebaõnnestub kaks korda järjest, varukoopia on üle 26 tunni vana või avaliku lehe p95 vastus ületab 2 sekundit.
+- Pärast taastamist või väljalaset käivita `pnpm check`, `pnpm build` ja PostgreSQL-i olemasolul `pnpm test:e2e`.
+- Avaliku vaate koormusprooviks määra `LOAD_URL`, vajadusel `LOAD_REQUESTS` ja `LOAD_CONCURRENCY`, seejärel käivita `pnpm test:load`. Ära suuna koormustesti kolmanda osapoole ega tootmisteenusele ilma selle omaniku loata.

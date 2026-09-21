@@ -2,7 +2,7 @@
 
 ## Hetkeseis
 
-- Aktiivne kontrollpunkt: 3 – spordialade seadistamise täiendused ja kõrgkooli esindajate registreerimise moodul. Kontrollpunktide 1–2 kood on valmis, kuid päris PostgreSQL-i läbivtest ootab selles arvutis Dockeri/PostgreSQL-i olemasolu.
+- Aktiivne kontrollpunkt: 8 – tugevdamine ja kasutuselevõtuks ettevalmistamine. Kontrollpunktide 1–7 rakenduskood on valmis; päris PostgreSQL-i integratsiooni-, koormus- ja täielikud sisselogitud E2E-testid ootavad selles arvutis Dockeri/PostgreSQL-i olemasolu.
 - Funktsionaalsed ja tehnilised nõuded on kinnitatud.
 - Püsiv arenduseesmärk ja tunnine jätkamiskontroll on aktiivsed.
 - Keskkonnas on Node.js 24 ja Codexi komplekti kuuluv pnpm.
@@ -10,9 +10,9 @@
 
 ## Järgmised sammud
 
-1. Teha nõuete täielik funktsionaalne audit ja sulgeda leitud lüngad.
-2. Lisada andmebaasiga läbivtestid ja brauseri põhiteekondade E2E-testid, kui kohalik PostgreSQL on kättesaadav.
-3. Viimistleda käivitusjuhend, demoandmed, varundus- ja taastamisjuhend.
+1. Käivitada migratsioonid, anonüümne demo ja sisselogitud põhiradade E2E-testid PostgreSQL-iga keskkonnas.
+2. Teha 2000 osaleja / 50 kategooria jõudlusproov ja vähemalt 1000 avaliku päringu koormustest tootmisega võrreldavas testkeskkonnas.
+3. Läbida `docs/ACCEPTANCE-TESTS.md` proovivõistlus ning testida varukoopia taastamist eraldi andmebaasi.
 
 ## Kontrollitud tulemused
 
@@ -85,3 +85,13 @@
 - Ürituse lõpetamine nõuab kõigi alade lõplikku olekut, lukustab muutmise, muudab avaldatud koondid lõplikuks ning avab ühendatud spordialade ja koondite PDF-paketi. Administraator saab ürituse uuesti avada.
 - Ürituse loomine toetab PNG/JPG logo salvestamist; logo kuvatakse avalikul lehel ja lõplikes spordiala PDF-ides.
 - Hetkeseis: 65 testi, lint ja tüübikontroll läbivad ning 35 Next.js marsruudi tootmisbuild valmib.
+- Osaleja kooli/soo muutmine, osaleja kustutamine ning registreeringu muutmine või kustutamine arvutavad mõjutatud ala kohad ja paremuspunktid nüüd samas andmebaasitehingus uuesti.
+- Tulemuste sisestusvaates on aja-, kombineeritud tulemuse-, võistkonna-, kooli- ja soofiltrid, sortimine, puudulike ridade ette tõstmine ning järgmise sisestamata/vigase reani liikumine.
+- Avaliku spordiala lehel on ID/nimeotsing, mitme vaste vahel liikumine ja tingimuslik „Esindatav kõrgkool“ veerg.
+- Ürituse administraator saab muuta üldandmeid, logo ja avalikku aadressi, laadida QR-koodi PNG/PDF-ina ning kustutada ürituse täpse nime kinnitusega.
+- Individuaalse aktiivsusaruande töövaade toetab kõrgkooli, ala/kategooria ja osalemise oleku filtreid.
+- Serveritoimingute failipiir on tõstetud 12 MB-ni, et 10 MB Exceli import ja 2 MB logo jõuaksid rakenduse valideerimiseni; lisatud on põhilised HTTP turvapäised.
+- Anonüümne demoandmestik, Playwrighti raam, käitusjuhend, vastuvõtutestide nimekiri, varundus-/taastamisskriptid ja avaliku vaate koormustesti skript on lisatud.
+- Playwrighti kaks andmebaasist sõltumatut suitsutesti läbivad Chromiumis; täielikud sisselogitud E2E-testid ootavad PostgreSQL-i.
+- Tulemuste sisevaade kasutab autentitud SSE-kanalit ning ühenduse tõrke korral kümnesekundilist varuvärskendust, et teises arvutis avatud kirjutuskaitstud vaade püsiks ajakohane.
+- Hetkeseis: 65 ühiktesti ja 2 brauseri suitsutesti läbivad; lint, tüübikontroll ja 38 marsruudiga tootmisbuild on korras.
