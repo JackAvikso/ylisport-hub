@@ -25,7 +25,11 @@ import {
   registrationAvailability,
   registrationWarnings,
 } from "@/domain/registration";
-import { normalizeSportName, registrationDeadline } from "@/domain/sport";
+import {
+  normalizeSportName,
+  registrationDeadline,
+  registrationDeadlineOptions,
+} from "@/domain/sport";
 import {
   acquireSportLock,
   forceReleaseSportLock,
@@ -100,7 +104,8 @@ export async function openRegistrationEditorAction(
     (!event.representativeRegistrationOpen ||
       !sport.openToRepresentatives ||
       sport.registrationPaused ||
-      registrationDeadline(sport.startsAt) <= new Date())
+      registrationDeadline(sport.startsAt, sport.registrationDeadlineMinutes) <=
+        new Date())
   ) {
     redirect(
       `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Registreerimine ei ole sellel alal praegu muutmiseks avatud.")}`,
@@ -189,6 +194,7 @@ export async function saveRegistrationLimitsAction(
 ): Promise<RegistrationActionState> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
+  const deadlineMinutes = Number(formData.get("registrationDeadlineMinutes"));
   const access = await requireEventAdmin(eventId);
   const db = getDatabase();
   const [event] = await db
@@ -210,6 +216,12 @@ export async function saveRegistrationLimitsAction(
     )
     .limit(1);
   if (!sport) return { error: "Esindajatele avatud spordiala ei leitud." };
+  if (
+    !registrationDeadlineOptions.includes(
+      deadlineMinutes as (typeof registrationDeadlineOptions)[number],
+    )
+  )
+    return { error: "Vali lubatud registreerimise sulgemise aeg." };
   const schoolRows = await db
     .select({ id: institutions.id })
     .from(institutions)
@@ -243,6 +255,13 @@ export async function saveRegistrationLimitsAction(
     }
   }
   await db.transaction(async (tx) => {
+    await tx
+      .update(sports)
+      .set({
+        registrationDeadlineMinutes: deadlineMinutes,
+        updatedAt: new Date(),
+      })
+      .where(eq(sports.id, sportId));
     for (const value of values) {
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`${value.sportId}:${value.institutionId}:${value.category}`}, 0))`,
@@ -265,7 +284,10 @@ export async function saveRegistrationLimitsAction(
       action: "registration_limits.updated",
       entityType: "sport",
       entityId: sportId,
-      nextValue: { limits: values },
+      nextValue: {
+        limits: values,
+        registrationDeadlineMinutes: deadlineMinutes,
+      },
     });
   });
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
@@ -458,7 +480,10 @@ export async function createRegistrationAction(
     masterOpen: event.representativeRegistrationOpen,
     sportOpen: sport.openToRepresentatives,
     paused: sport.registrationPaused,
-    deadline: registrationDeadline(sport.startsAt),
+    deadline: registrationDeadline(
+      sport.startsAt,
+      sport.registrationDeadlineMinutes,
+    ),
     now: new Date(),
     lockedByOther: false,
     used,
@@ -600,10 +625,7 @@ export async function createRegistrationAction(
     };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
-  return {
-    success:
-      "Registreering salvestatud. Tulemuste vaates on selle olek „Tulemus puudub“.",
-  };
+  return { success: "Salvestatud." };
 }
 
 export async function updateRegistrationAction(
@@ -810,7 +832,10 @@ export async function updateRegistrationAction(
     masterOpen: event.representativeRegistrationOpen,
     sportOpen: sport.openToRepresentatives,
     paused: sport.registrationPaused,
-    deadline: registrationDeadline(sport.startsAt),
+    deadline: registrationDeadline(
+      sport.startsAt,
+      sport.registrationDeadlineMinutes,
+    ),
     now: new Date(),
     lockedByOther: false,
     used,
@@ -947,7 +972,7 @@ export async function updateRegistrationAction(
     };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
-  return { success: "Registreeringu muudatused salvestatud." };
+  return { success: "Salvestatud." };
 }
 
 export async function deleteRegistrationAction(

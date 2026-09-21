@@ -420,6 +420,16 @@ select:focus {
   padding: 48px 0 72px;
 }
 
+.management-content:has(.results-split) {
+  width: min(1600px, calc(100% - 48px));
+}
+
+.estonian-date-time {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.4fr) minmax(105px, 0.8fr);
+  gap: 8px;
+}
+
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -1112,7 +1122,7 @@ legend {
 
 .results-split {
   display: grid;
-  grid-template-columns: minmax(560px, 1.1fr) minmax(430px, 0.9fr);
+  grid-template-columns: minmax(680px, 1.35fr) minmax(440px, 0.85fr);
   align-items: start;
   gap: 18px;
 }
@@ -1188,7 +1198,7 @@ legend {
 
 .result-entry-row {
   display: grid;
-  grid-template-columns: minmax(210px, 0.8fr) minmax(300px, 1.2fr) auto;
+  grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.25fr) auto;
   align-items: end;
   gap: 10px;
   padding: 12px;
@@ -1209,6 +1219,7 @@ legend {
 
 .result-entry-fields {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   padding: 0;
   border: 0;
@@ -1220,9 +1231,37 @@ legend {
 
 .time-fields {
   display: grid;
-  grid-template-columns: 62px 62px 110px;
+  grid-template-columns: repeat(4, minmax(62px, 1fr));
   gap: 6px;
   padding: 6px;
+}
+
+.result-member-list {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding-left: 22px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.result-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.result-row-actions .secondary-button {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.registration-deadline-select {
+  max-width: 430px;
+  margin-bottom: 22px;
 }
 
 .time-fields label {
@@ -1801,6 +1840,17 @@ legend {
   font-weight: 800;
 }
 
+@media (max-width: 1180px) {
+  .results-split {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-pane {
+    position: static;
+    max-height: none;
+  }
+}
+
 @media (max-width: 760px) {
   .management-shell {
     grid-template-columns: 1fr;
@@ -1870,6 +1920,11 @@ legend {
 
   .result-entry-row {
     grid-template-columns: 1fr;
+  }
+
+  .time-fields,
+  .estonian-date-time {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .public-event-header,

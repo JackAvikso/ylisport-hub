@@ -1,0 +1,1 @@
+ALTER TABLE "sports" ADD COLUMN "registration_deadline_minutes" integer DEFAULT 15 NOT NULL;

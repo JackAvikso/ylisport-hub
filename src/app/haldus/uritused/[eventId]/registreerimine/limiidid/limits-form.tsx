@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { saveRegistrationLimitsAction } from "../actions";
+import { registrationDeadlineOptions } from "@/domain/sport";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 export function LimitsForm({
   eventId,
@@ -10,6 +12,7 @@ export function LimitsForm({
   institutions,
   values,
   usage,
+  deadlineMinutes,
 }: {
   eventId: string;
   sportId: string;
@@ -17,17 +20,36 @@ export function LimitsForm({
   institutions: Array<{ id: string; name: string }>;
   values: Record<string, number>;
   usage: Record<string, number>;
+  deadlineMinutes: number;
 }) {
   const [state, action, pending] = useActionState(
     saveRegistrationLimitsAction,
     {},
   );
+  const onSubmit = usePersistentFormSubmit(action);
   const categories =
     sexMode === "mixed" ? (["mixed"] as const) : (["M", "N"] as const);
   return (
-    <form action={action} className="form-card">
+    <form action={action} onSubmit={onSubmit} className="form-card">
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
+      <label className="registration-deadline-select">
+        Registreerimine suletakse enne ala algust
+        <select
+          name="registrationDeadlineMinutes"
+          defaultValue={deadlineMinutes}
+        >
+          {registrationDeadlineOptions.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {minutes >= 60
+                ? minutes % 60 === 0
+                  ? `${minutes / 60} h`
+                  : `${Math.floor(minutes / 60)} h ${minutes % 60} min`
+                : `${minutes} min`}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className={`limits-grid limits-${categories.length}`}>
         <strong>Kõrgkool</strong>
         {categories.map((category) => (

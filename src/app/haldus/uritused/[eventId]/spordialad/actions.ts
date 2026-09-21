@@ -217,8 +217,9 @@ export async function updateSportScheduleAction(
     .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
     .limit(1);
   if (!sport) return { error: "Spordiala ei leitud." };
-  const oldDeadline = sport.startsAt.getTime() - 15 * 60 * 1000;
-  const newDeadline = startsAt.getTime() - 15 * 60 * 1000;
+  const deadlineOffset = sport.registrationDeadlineMinutes * 60 * 1000;
+  const oldDeadline = sport.startsAt.getTime() - deadlineOffset;
+  const newDeadline = startsAt.getTime() - deadlineOffset;
   if (
     sport.openToRepresentatives &&
     oldDeadline <= Date.now() &&

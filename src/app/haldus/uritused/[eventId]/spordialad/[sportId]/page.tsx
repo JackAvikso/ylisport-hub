@@ -42,7 +42,10 @@ export default async function SportPage({
   ]);
   const canEdit = access.role !== "representative";
   const baseLocked = sport.settingsLocked || entryCount > 0;
-  const deadline = registrationDeadline(sport.startsAt);
+  const deadline = registrationDeadline(
+    sport.startsAt,
+    sport.registrationDeadlineMinutes,
+  );
   return (
     <>
       <header className="page-header">

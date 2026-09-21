@@ -168,6 +168,11 @@ export default async function ResultSportPage({
       entryId: row.entry.id,
       label: row.entry.teamName ?? members[0]?.fullName ?? "Nimetu kirje",
       detail: `${members.map((member) => `${member.externalId} ${member.fullName}`).join(" · ")} · ${row.representedInstitutionName ?? "Kõrgkool puudub"}`,
+      members: members.map((member) => ({
+        id: member.participantId,
+        label: `${member.externalId} · ${member.fullName} · ${member.sex} · ${member.institutionName ?? "Kõrgkool puudub"}`,
+      })),
+      isTeam: row.entry.kind === "team",
       search: `${row.entry.teamName ?? ""} ${row.representedInstitutionName ?? ""} ${members.map((member) => `${member.externalId} ${member.fullName} ${member.institutionName ?? ""}`).join(" ")}`,
       errors,
       warnings,
@@ -228,6 +233,12 @@ export default async function ResultSportPage({
       ) : null}
       {editing ? <LockHeartbeat eventId={eventId} sportId={sportId} /> : null}
       <div className="result-toolbar">
+        <Link
+          className="secondary-button"
+          href={`/api/events/${eventId}/sports/${sportId}/xlsx`}
+        >
+          Ekspordi Excel
+        </Link>
         {editing ? (
           <>
             <form action={lockResultsAction}>
@@ -320,10 +331,7 @@ export default async function ResultSportPage({
           <div className="section-heading">
             <div>
               <h2>Tulemuste sisestamine</h2>
-              <p>
-                {data.rows.length} tulemust. Nimi, sugu ja kõrgkool pärinevad
-                osalejate alusandmetest.
-              </p>
+              <p>{data.rows.length} tulemust.</p>
             </div>
             {editing ? (
               <Link

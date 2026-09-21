@@ -62,11 +62,15 @@ function timeValue(
   const secondText = String(formData.get(`${prefix}Second`) ?? "")
     .trim()
     .replace(",", ".");
-  if (!hourText && !minuteText && !secondText) return null;
+  const hundredthText = String(formData.get(`${prefix}Hundredth`) ?? "").trim();
+  if (!hourText && !minuteText && !secondText && !hundredthText) return null;
+  const hundredth = Number(hundredthText || 0);
+  if (!Number.isInteger(hundredth) || hundredth < 0 || hundredth > 99)
+    return undefined;
   const value = timePartsToCentiseconds(
     Number(hourText || 0),
     Number(minuteText || 0),
-    Number(secondText || 0),
+    Number(secondText || 0) + hundredth / 100,
   );
   return value == null ? undefined : value;
 }

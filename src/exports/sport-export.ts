@@ -19,6 +19,10 @@ type FlatRow = {
   time: string;
   result: string;
   performance: string;
+  status: string;
+  start: string;
+  finish: string;
+  warnings: string;
 };
 
 function numeric(value: string | null): string {
@@ -65,6 +69,15 @@ export function flattenSportResults(data: Data): FlatRow[] {
             index === 0 && ranked.performancePoints != null
               ? String(ranked.performancePoints)
               : "",
+          status:
+            ranked.displayStatus === "ranked"
+              ? "Tulemus olemas"
+              : ranked.displayStatus === "missing"
+                ? "Tulemus puudub"
+                : ranked.displayStatus.toUpperCase(),
+          start: formatCentiseconds(source.result.startCentiseconds),
+          finish: formatCentiseconds(source.result.finishCentiseconds),
+          warnings: source.entry.registrationWarningCodes.join(", "),
         }),
       );
     }
@@ -75,6 +88,7 @@ export function flattenSportResults(data: Data): FlatRow[] {
 export async function createSportXlsx(
   data: Data,
   event: { name: string; location: string | null },
+  options: { operational?: boolean } = {},
 ): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Spordiarvestus";
@@ -98,6 +112,13 @@ export async function createSportXlsx(
         ? []
         : ["Tulemus"]),
     ...(data.sport.includeInPerformance ? ["Paremusarvestus"] : []),
+    ...(options.operational
+      ? [
+          "Staatus",
+          ...(data.sport.timeHasSeparateStart ? ["Stardiaeg", "Lõpuaeg"] : []),
+          "Hoiatused",
+        ]
+      : []),
   ];
   sheet.addRow(headers);
   for (const row of flattenSportResults(data)) {
@@ -117,6 +138,13 @@ export async function createSportXlsx(
           ? []
           : [row.result]),
       ...(data.sport.includeInPerformance ? [row.performance] : []),
+      ...(options.operational
+        ? [
+            row.status,
+            ...(data.sport.timeHasSeparateStart ? [row.start, row.finish] : []),
+            row.warnings,
+          ]
+        : []),
     ]);
   }
   sheet.mergeCells(1, 1, 1, headers.length);

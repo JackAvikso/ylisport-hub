@@ -2,11 +2,13 @@
 
 import { useActionState } from "react";
 import { importParticipantsAction } from "./actions";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 export function ParticipantImportForm({ eventId }: { eventId: string }) {
   const [state, action, pending] = useActionState(importParticipantsAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
   return (
-    <form action={action} className="upload-form">
+    <form action={action} onSubmit={onSubmit} className="upload-form">
       <input name="eventId" type="hidden" value={eventId} />
       <label>
         Osalejate Excel (.xlsx)

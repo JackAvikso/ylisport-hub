@@ -12,3 +12,4 @@ work/
 outputs/*.png
 outputs/*.pptx
 .DS_Store
+outputs/backups/

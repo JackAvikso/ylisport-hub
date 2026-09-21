@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { resetPasswordAction, setUserBlockedAction } from "./actions";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 export function UserActions({
   userId,
@@ -14,6 +15,7 @@ export function UserActions({
 }) {
   const [resetOpen, setResetOpen] = useState(false);
   const [state, resetAction, pending] = useActionState(resetPasswordAction, {});
+  const onResetSubmit = usePersistentFormSubmit(resetAction);
 
   if (disabled) return <span className="muted-text">Praegune kasutaja</span>;
 
@@ -34,7 +36,11 @@ export function UserActions({
         Lähtesta parool
       </button>
       {resetOpen ? (
-        <form action={resetAction} className="password-reset-form">
+        <form
+          action={resetAction}
+          onSubmit={onResetSubmit}
+          className="password-reset-form"
+        >
           <input name="userId" type="hidden" value={userId} />
           <input
             name="temporaryPassword"

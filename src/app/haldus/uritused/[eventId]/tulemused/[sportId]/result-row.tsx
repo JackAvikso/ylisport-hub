@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { saveResultAction } from "../actions";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 type ResultType = "points" | "manual_place" | "time" | "points_and_time";
 type RowResult = {
@@ -14,14 +15,16 @@ type RowResult = {
 };
 
 function timeParts(value: number | null) {
-  if (value == null) return { hour: "", minute: "", second: "" };
+  if (value == null) return { hour: "", minute: "", second: "", hundredth: "" };
   const hour = Math.floor(value / 360_000);
   const minute = Math.floor((value % 360_000) / 6_000);
-  const second = (value % 6_000) / 100;
+  const second = Math.floor((value % 6_000) / 100);
+  const hundredth = value % 100;
   return {
     hour: String(hour),
     minute: String(minute),
-    second: second.toFixed(2).replace(/\.00$/, ""),
+    second: String(second),
+    hundredth: String(hundredth).padStart(2, "0"),
   };
 }
 
@@ -58,14 +61,25 @@ function TimeFields({
         />
       </label>
       <label>
-        Sekund/sajandik
+        Sekund
         <input
           name={`${prefix}Second`}
           type="number"
           min="0"
-          max="59.99"
-          step="0.01"
+          max="59"
+          step="1"
           defaultValue={parts.second}
+        />
+      </label>
+      <label>
+        Sajandik
+        <input
+          name={`${prefix}Hundredth`}
+          type="number"
+          min="0"
+          max="99"
+          step="1"
+          defaultValue={parts.hundredth}
         />
       </label>
     </fieldset>
@@ -78,6 +92,8 @@ export function ResultRow({
   entryId,
   label,
   detail,
+  members,
+  isTeam,
   result,
   resultType,
   timeHasSeparateStart,
@@ -88,12 +104,15 @@ export function ResultRow({
   entryId: string;
   label: string;
   detail: string;
+  members: Array<{ id: string; label: string }>;
+  isTeam: boolean;
   result: RowResult;
   resultType: ResultType;
   timeHasSeparateStart: boolean;
   editable: boolean;
 }) {
   const [state, action, pending] = useActionState(saveResultAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
   const [status, setStatus] = useState(
     result.status === "missing" ? "valid" : result.status,
   );
@@ -101,6 +120,7 @@ export function ResultRow({
   return (
     <form
       action={action}
+      onSubmit={onSubmit}
       className={`result-entry-row ${state.error ? "row-error" : ""}`}
     >
       <input name="eventId" type="hidden" value={eventId} />
@@ -109,7 +129,15 @@ export function ResultRow({
       <input name="version" type="hidden" value={result.version} />
       <div className="result-entry-identity">
         <strong>{label}</strong>
-        <small>{detail}</small>
+        {isTeam ? (
+          <ol className="result-member-list">
+            {members.map((member) => (
+              <li key={member.id}>{member.label}</li>
+            ))}
+          </ol>
+        ) : (
+          <small>{detail}</small>
+        )}
       </div>
       <fieldset disabled={!editable || pending} className="result-entry-fields">
         <label>

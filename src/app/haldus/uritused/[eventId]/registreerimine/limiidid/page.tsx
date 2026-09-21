@@ -124,6 +124,7 @@ export default async function RegistrationLimitsPage({
                 institutions={institutionRows}
                 values={values}
                 usage={usage}
+                deadlineMinutes={selected.registrationDeadlineMinutes}
               />
             </>
           ) : null}

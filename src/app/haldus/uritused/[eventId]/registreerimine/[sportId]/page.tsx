@@ -97,7 +97,10 @@ export default async function RegistrationSportPage({
     lock.ownerUserId === access.user.id &&
     lock.sessionId === access.user.sessionId,
   );
-  const deadline = registrationDeadline(sport.startsAt);
+  const deadline = registrationDeadline(
+    sport.startsAt,
+    sport.registrationDeadlineMinutes,
+  );
   const representativeCanEdit =
     event.representativeRegistrationOpen &&
     sport.openToRepresentatives &&

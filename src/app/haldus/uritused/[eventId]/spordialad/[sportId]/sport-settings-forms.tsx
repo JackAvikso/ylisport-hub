@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import { updateSportBaseAction, updateSportScheduleAction } from "../actions";
 
 type SportDefaults = {
@@ -29,6 +31,7 @@ export function SportBaseSettingsForm({
   disabled: boolean;
 }) {
   const [state, action, pending] = useActionState(updateSportBaseAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
   const [form, setForm] = useState(sport.form);
   const [resultType, setResultType] = useState(sport.resultType);
   const showsPoints =
@@ -36,7 +39,7 @@ export function SportBaseSettingsForm({
   const showsTime = resultType === "time" || resultType === "points_and_time";
 
   return (
-    <form action={action} className="form-card sport-form">
+    <form action={action} onSubmit={onSubmit} className="form-card sport-form">
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
       <input name="startsAt" type="hidden" value={sport.startsAt} />
@@ -232,23 +235,23 @@ export function SportScheduleForm({
     updateSportScheduleAction,
     {},
   );
+  const onSubmit = usePersistentFormSubmit(action);
   return (
-    <form action={action} className="form-card compact-form">
+    <form
+      action={action}
+      onSubmit={onSubmit}
+      className="form-card compact-form"
+    >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
       <label>
         Spordiala algusaeg
-        <input
+        <EstonianDateTimeInput
           name="startsAt"
-          type="datetime-local"
           defaultValue={startsAt}
           required
         />
       </label>
-      <p className="form-note">
-        Esindajate registreerimistähtaeg on automaatselt 15 minutit enne
-        algusaega.
-      </p>
       {state.error ? (
         <>
           <p className="form-error" role="alert">

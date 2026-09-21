@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { importResultsAction, pasteEntriesAction } from "../actions";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 export function ResultImportPanel({
   eventId,
@@ -21,6 +22,8 @@ export function ResultImportPanel({
     pasteEntriesAction,
     {},
   );
+  const onImportSubmit = usePersistentFormSubmit(importAction);
+  const onPasteSubmit = usePersistentFormSubmit(pasteAction);
   return (
     <div className="result-import-panel">
       <div className="result-import-buttons">
@@ -46,7 +49,11 @@ export function ResultImportPanel({
         </a>
       </div>
       {open === "excel" ? (
-        <form action={importAction} className="inline-import-form">
+        <form
+          action={importAction}
+          onSubmit={onImportSubmit}
+          className="inline-import-form"
+        >
           <input name="eventId" type="hidden" value={eventId} />
           <input name="sportId" type="hidden" value={sportId} />
           <input name="file" type="file" accept=".xlsx" required />
@@ -66,7 +73,11 @@ export function ResultImportPanel({
         </form>
       ) : null}
       {open === "paste" ? (
-        <form action={pasteAction} className="paste-form">
+        <form
+          action={pasteAction}
+          onSubmit={onPasteSubmit}
+          className="paste-form"
+        >
           <input name="eventId" type="hidden" value={eventId} />
           <input name="sportId" type="hidden" value={sportId} />
           <label>

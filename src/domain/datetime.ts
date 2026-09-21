@@ -35,6 +35,15 @@ export function parseEstonianDateTimeLocal(value: string): Date {
     Number(match[4]),
     Number(match[5]),
   );
+  const normalized = new Date(localAsUtc);
+  if (
+    normalized.getUTCFullYear() !== Number(match[1]) ||
+    normalized.getUTCMonth() !== Number(match[2]) - 1 ||
+    normalized.getUTCDate() !== Number(match[3]) ||
+    normalized.getUTCHours() !== Number(match[4]) ||
+    normalized.getUTCMinutes() !== Number(match[5])
+  )
+    return new Date(Number.NaN);
   let instant = new Date(localAsUtc - offsetAt(new Date(localAsUtc)));
   instant = new Date(localAsUtc - offsetAt(instant));
   return instant;

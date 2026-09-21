@@ -121,3 +121,10 @@
 - Spordiala ja koondaruande avaldamine võtab enne oleku lugemist PostgreSQL-i tehinguluku, et kaks samaaegset käsku ei saaks luua duplikaati ega teineteise olekut teadmata ümber lülitada.
 - Täielik tootmis- ja arendussõltuvuste audit ei leia teadaolevaid turvanõrkusi; Drizzle Kiti vana laaduri `esbuild` on piiratud parandatud versioonile 0.25.12 ning migratsioonigeneraator töötab pärast override'i.
 - Hetkeseis: 72 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.
+- Enne 21.09.2026 tagasisidemigratsiooni salvestati taastatav Git-bundle ja PostgreSQL-i kohandatud vormingu varukoopia lokaalsesse `outputs/backups` kausta.
+- Tulemuste töölaud kasutab nüüd suurel ekraanil kuni 1600 px laiust, väldib tulemusekaartide ülevoolu ning kuvab võistkonna iga liikme eraldi real koos otseteega liikmete muutmiseks.
+- Tulemuste sisevaatest saab igas elutsükli olekus eksportida täieliku Exceli; operatiivne eksport sisaldab liikmeid eraldi ridadel, staatust, stardi-/lõpuaega ja hoiatusi.
+- Stardi- ja lõpuaja sisestus jagab tunni, minuti, sekundi ja sajandiku neljaks väljaks. Kõik kuupäeva-kellaaja vormid kasutavad nähtavat Eesti kuju `pp.kk.aaaa` ja 24 tunni kellaaega.
+- Registreerimise sulgemise nihe on nüüd alaspetsiifiline valik 10 minutist 2 tunnini, vaikimisi 15 minutit; eelregistreerimise töölaual kuvatakse ainult positiivse limiidiga alad.
+- Andmesisestusvormid väldivad veateate korral brauseri automaatset lähtestamist, nii et sisestatud väärtused, valikud, kleebitud tabelid ja liikmed jäävad parandamiseks alles.
+- Esindaja registreeringu loomise ja muutmise kinnitustekst on lühidalt „Salvestatud.“. Migratsioon `drizzle/0008_mixed_odin.sql` lisab spordialale registreerimistähtaja minutid.

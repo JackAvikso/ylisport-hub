@@ -1,13 +1,16 @@
 "use client";
 
 import { useActionState } from "react";
+import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import { createEventAction } from "./actions";
 
 export function EventForm() {
   const [state, action, pending] = useActionState(createEventAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
 
   return (
-    <form action={action} className="form-card">
+    <form action={action} onSubmit={onSubmit} className="form-card">
       <div className="form-grid">
         <label className="span-two">
           Ürituse nimi *
@@ -28,18 +31,16 @@ export function EventForm() {
         </label>
         <label>
           Algus *
-          <input
+          <EstonianDateTimeInput
             name="startsAt"
-            type="datetime-local"
             defaultValue={state.fields?.startsAt}
             required
           />
         </label>
         <label>
           Lõpp *
-          <input
+          <EstonianDateTimeInput
             name="endsAt"
-            type="datetime-local"
             defaultValue={state.fields?.endsAt}
             required
           />

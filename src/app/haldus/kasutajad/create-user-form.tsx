@@ -2,11 +2,13 @@
 
 import { useActionState } from "react";
 import { createUserAction } from "./actions";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 export function CreateUserForm() {
   const [state, action, pending] = useActionState(createUserAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
   return (
-    <form action={action} className="inline-form">
+    <form action={action} onSubmit={onSubmit} className="inline-form">
       <label>
         Kasutajanimi
         <input name="username" autoComplete="off" required />

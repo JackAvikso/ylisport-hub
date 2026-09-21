@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { assignEventUserAction } from "./actions";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 type Option = { id: string; label: string };
 
@@ -16,9 +17,10 @@ export function AssignUserForm({
 }) {
   const [role, setRole] = useState("entrant");
   const [state, action, pending] = useActionState(assignEventUserAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
 
   return (
-    <form action={action} className="inline-form role-form">
+    <form action={action} onSubmit={onSubmit} className="inline-form role-form">
       <input name="eventId" type="hidden" value={eventId} />
       <label>
         Kasutaja

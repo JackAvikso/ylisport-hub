@@ -76,6 +76,10 @@ export function normalizeSportName(name: string): string {
   return name.trim().toLocaleLowerCase("et-EE").replace(/\s+/g, " ");
 }
 
-export function registrationDeadline(startsAt: Date): Date {
-  return new Date(startsAt.getTime() - 15 * 60 * 1000);
+export const registrationDeadlineOptions = [
+  10, 15, 20, 30, 45, 60, 90, 120,
+] as const;
+
+export function registrationDeadline(startsAt: Date, minutesBefore = 15): Date {
+  return new Date(startsAt.getTime() - minutesBefore * 60 * 1000);
 }

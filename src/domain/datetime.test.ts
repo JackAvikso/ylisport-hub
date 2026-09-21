@@ -26,5 +26,6 @@ describe("Estonian local date-time", () => {
 
   it("rejects malformed input", () => {
     expect(parseEstonianDateTimeLocal("not-a-date").getTime()).toBeNaN();
+    expect(parseEstonianDateTimeLocal("2026-13-32T25:90").getTime()).toBeNaN();
   });
 });

@@ -3,11 +3,14 @@
 import { useMemo, useState } from "react";
 import { ResultRow } from "./result-row";
 import { deleteRegistrationAction } from "../../registreerimine/actions";
+import Link from "next/link";
 
 type Row = {
   entryId: string;
   label: string;
   detail: string;
+  members: Array<{ id: string; label: string }>;
+  isTeam: boolean;
   search: string;
   errors: string[];
   warnings: string[];
@@ -27,7 +30,7 @@ export function ResultEntryList({
   rows: Row[];
   common: Omit<
     Parameters<typeof ResultRow>[0],
-    "entryId" | "label" | "detail" | "result"
+    "entryId" | "label" | "detail" | "members" | "isTeam" | "result"
   >;
 }) {
   const [filter, setFilter] = useState("all");
@@ -260,23 +263,38 @@ export function ResultEntryList({
               entryId={row.entryId}
               label={row.label}
               detail={row.detail}
+              members={row.members}
+              isTeam={row.isTeam}
               result={row.result}
             />
             {common.editable ? (
-              <form action={deleteRegistrationAction} className="result-delete">
-                <input name="eventId" type="hidden" value={common.eventId} />
-                <input name="sportId" type="hidden" value={common.sportId} />
-                <input name="entryId" type="hidden" value={row.entryId} />
-                {row.result.status !== "missing" ? (
-                  <label>
-                    <input name="confirmResultDeletion" type="checkbox" />{" "}
-                    Kustuta ka tulemus
-                  </label>
+              <div className="result-row-actions">
+                {row.isTeam ? (
+                  <Link
+                    className="secondary-button"
+                    href={`/haldus/uritused/${common.eventId}/registreerimine/${common.sportId}?edit=1&entryId=${row.entryId}`}
+                  >
+                    Muuda liikmeid
+                  </Link>
                 ) : null}
-                <button className="link-button danger-link" type="submit">
-                  Kustuta rida
-                </button>
-              </form>
+                <form
+                  action={deleteRegistrationAction}
+                  className="result-delete"
+                >
+                  <input name="eventId" type="hidden" value={common.eventId} />
+                  <input name="sportId" type="hidden" value={common.sportId} />
+                  <input name="entryId" type="hidden" value={row.entryId} />
+                  {row.result.status !== "missing" ? (
+                    <label>
+                      <input name="confirmResultDeletion" type="checkbox" />{" "}
+                      Kustuta ka tulemus
+                    </label>
+                  ) : null}
+                  <button className="link-button danger-link" type="submit">
+                    Kustuta rida
+                  </button>
+                </form>
+              </div>
             ) : null}
           </div>
         ))}

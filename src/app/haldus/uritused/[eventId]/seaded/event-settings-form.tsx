@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import type { events } from "@/db/schema";
 import { deleteEventAction, updateEventSettingsAction } from "./actions";
 
@@ -24,8 +26,13 @@ export function EventSettingsForm({ event }: { event: Event }) {
     updateEventSettingsAction,
     {},
   );
+  const onSubmit = usePersistentFormSubmit(action);
   return (
-    <form action={action} className="form-card two-column-form">
+    <form
+      action={action}
+      onSubmit={onSubmit}
+      className="form-card two-column-form"
+    >
       <input name="eventId" type="hidden" value={event.id} />
       <label>
         Ürituse nimi *<input name="name" required defaultValue={event.name} />
@@ -49,17 +56,15 @@ export function EventSettingsForm({ event }: { event: Event }) {
       </label>
       <label>
         Algus
-        <input
+        <EstonianDateTimeInput
           name="startsAt"
-          type="datetime-local"
           defaultValue={localValue(event.startsAt)}
         />
       </label>
       <label>
         Lõpp
-        <input
+        <EstonianDateTimeInput
           name="endsAt"
-          type="datetime-local"
           defaultValue={localValue(event.endsAt)}
         />
       </label>

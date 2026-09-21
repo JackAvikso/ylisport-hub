@@ -1,10 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import { createSportAction } from "./actions";
 
 export function SportForm({ eventId }: { eventId: string }) {
   const [state, action, pending] = useActionState(createSportAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
   const [form, setForm] = useState("individual");
   const [resultType, setResultType] = useState("points");
   const showsPoints =
@@ -12,7 +15,7 @@ export function SportForm({ eventId }: { eventId: string }) {
   const showsTime = resultType === "time" || resultType === "points_and_time";
 
   return (
-    <form action={action} className="form-card sport-form">
+    <form action={action} onSubmit={onSubmit} className="form-card sport-form">
       <input name="eventId" type="hidden" value={eventId} />
       <div className="form-grid">
         <label className="span-two">
@@ -68,9 +71,8 @@ export function SportForm({ eventId }: { eventId: string }) {
         ) : null}
         <label>
           Algusaeg *
-          <input
+          <EstonianDateTimeInput
             name="startsAt"
-            type="datetime-local"
             defaultValue={state.fields?.startsAt}
             required
           />

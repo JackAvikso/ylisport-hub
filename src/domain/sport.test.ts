@@ -73,4 +73,11 @@ describe("spordiala seaded", () => {
       "2026-10-10T06:45:00.000Z",
     );
   });
+
+  it("arvutab spordiala seadistatud registreerimistähtaja", () => {
+    const start = new Date("2026-10-10T10:00:00+03:00");
+    expect(registrationDeadline(start, 90).toISOString()).toBe(
+      "2026-10-10T05:30:00.000Z",
+    );
+  });
 });

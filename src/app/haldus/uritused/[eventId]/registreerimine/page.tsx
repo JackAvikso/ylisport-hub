@@ -61,7 +61,7 @@ export default async function RegistrationPage({
           )
           .limit(1)
       : [undefined];
-  const sportRows = await db
+  const allSportRows = await db
     .select()
     .from(sports)
     .where(
@@ -88,6 +88,19 @@ export default async function RegistrationPage({
       entries.category,
     );
   const limits = await db.select().from(registrationLimits);
+  const sportsWithLimits = new Set(
+    limits
+      .filter(
+        (limit) =>
+          limit.maximumEntries > 0 &&
+          (access.role !== "representative" ||
+            limit.institutionId === assignment?.institutionId),
+      )
+      .map((limit) => limit.sportId),
+  );
+  const sportRows = allSportRows.filter((sport) =>
+    sportsWithLimits.has(sport.id),
+  );
   const warningRows = await db
     .select({
       sportId: entries.sportId,
@@ -140,7 +153,10 @@ export default async function RegistrationPage({
             </p>
           ) : (
             sportRows.map((sport) => {
-              const deadline = registrationDeadline(sport.startsAt);
+              const deadline = registrationDeadline(
+                sport.startsAt,
+                sport.registrationDeadlineMinutes,
+              );
               const now = new Date();
               const categories =
                 sport.sexMode === "mixed"

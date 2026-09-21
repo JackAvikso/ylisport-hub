@@ -265,6 +265,9 @@ export const sports = pgTable(
       .notNull()
       .default(false),
     registrationPaused: boolean("registration_paused").notNull().default(false),
+    registrationDeadlineMinutes: integer("registration_deadline_minutes")
+      .notNull()
+      .default(15),
     settingsLocked: boolean("settings_locked").notNull().default(false),
     resultLifecycle: resultLifecycle("result_lifecycle")
       .notNull()

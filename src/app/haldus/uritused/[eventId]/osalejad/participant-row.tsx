@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { updateParticipantAction } from "./actions";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 type School = { id: string; name: string };
 type Participant = {
@@ -30,10 +31,15 @@ export function ParticipantRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [state, action, pending] = useActionState(updateParticipantAction, {});
+  const onSubmit = usePersistentFormSubmit(action);
 
   if (editing && editable) {
     return (
-      <form action={action} className="participant-edit-row">
+      <form
+        action={action}
+        onSubmit={onSubmit}
+        className="participant-edit-row"
+      >
         <input name="eventId" type="hidden" value={eventId} />
         <input name="participantId" type="hidden" value={participant.id} />
         <input

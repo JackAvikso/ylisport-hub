@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createRegistrationAction, updateRegistrationAction } from "../actions";
 import { ParticipantPicker } from "./participant-picker";
+import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 type InitialEntry = {
   id: string;
@@ -43,6 +44,7 @@ export function RegistrationForm({
     initialEntry ? updateRegistrationAction : createRegistrationAction,
     {},
   );
+  const onSubmit = usePersistentFormSubmit(action);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (role !== "representative") return;
@@ -52,7 +54,11 @@ export function RegistrationForm({
   const remainingMs = new Date(deadlineIso).getTime() - now;
   const deadlinePassed = role === "representative" && remainingMs <= 0;
   return (
-    <form action={action} className="form-card registration-form">
+    <form
+      action={action}
+      onSubmit={onSubmit}
+      className="form-card registration-form"
+    >
       <fieldset disabled={pending || deadlinePassed}>
         <input name="eventId" type="hidden" value={eventId} />
         <input name="sportId" type="hidden" value={sportId} />
