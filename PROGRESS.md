@@ -97,4 +97,9 @@
 - Spordiala- ja kasutajapõhised PostgreSQL-i tehingulukud välistavad sama ala luku ülekirjutamise ning esindajate limiidi viimase koha topeltsalvestuse.
 - Lõpliku ala PDF on sisekasutajale kohe allalaaditav ka enne avaldamist; PDF-i tingimuslikud veerud, kategooria, kuupäev, koht ja genereerimisaeg vastavad Exceli ning ekraanivaate loogikale.
 - Suurtel paremus- ja aktiivsustabelitel on nähtava kategooriavahemiku indikaator ning eelmise/järgmise veeruploki nupud.
-- Hetkeseis: 65 ühiktesti ja 2 brauseri suitsutesti läbivad; lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.
+- Avalehe isiklik otsing näitab nüüd leitud osaleja ala, kohta, tulemust ja esialgse/lõpliku avaldamise olekut ning viib otse vastava tulemuse reale.
+- Avalik tulemustabel eristab puuduvate aja- ja kombineeritud tulemuste täpset põhjust, sh puuduvat starti, lõppu või punkte.
+- Järjestusmootori testid katavad nüüd ka ajapõhist kombineeritud viigilahendust, sisestusjärjekorrast sõltumatust ning kolme kooli jagatud kohtade punktisumma säilimist.
+- Ühendatud lõpp-pakett sisaldab lisaks spordialadele, paremusarvestusele ja koolide aktiivsusele kogu individuaalset aktiivsusaruannet.
+- Individuaalse aktiivsuse PDF kordab igas ala- ja leheplokis ID, nime, soo, kõrgkooli ning kogusumma veerge; jätkulehtedel korduvad pealkiri ja veerupäised.
+- Hetkeseis: 68 ühiktesti ja 2 brauseri suitsutesti läbivad; lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.

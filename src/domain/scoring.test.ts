@@ -33,25 +33,19 @@ describe("kohtade jagamine", () => {
 });
 
 describe("käsitsi määratud kohad", () => {
-  it.each([
-    [[]],
-    [[1]],
-    [[1, 2, 3]],
-    [[1, 1, 3]],
-    [[1, 2, 2, 4]],
-  ])("lubab loogilise järjestuse %j", (places) => {
-    expect(validateManualPlaces(places)).toEqual({ valid: true });
-  });
+  it.each([[[]], [[1]], [[1, 2, 3]], [[1, 1, 3]], [[1, 2, 2, 4]]])(
+    "lubab loogilise järjestuse %j",
+    (places) => {
+      expect(validateManualPlaces(places)).toEqual({ valid: true });
+    },
+  );
 
-  it.each([
-    [[2]],
-    [[1, 1, 2]],
-    [[1, 3]],
-    [[0, 1]],
-    [[1, 2.5]],
-  ])("keelab ebaloogilise järjestuse %j", (places) => {
-    expect(validateManualPlaces(places).valid).toBe(false);
-  });
+  it.each([[[2]], [[1, 1, 2]], [[1, 3]], [[0, 1]], [[1, 2.5]]])(
+    "keelab ebaloogilise järjestuse %j",
+    (places) => {
+      expect(validateManualPlaces(places).valid).toBe(false);
+    },
+  );
 });
 
 describe("kõrgkoolide paremuspunktid", () => {
@@ -60,7 +54,11 @@ describe("kõrgkoolide paremuspunktid", () => {
       { entryId: "tartu-1", institutionId: "tartu", place: { from: 1, to: 1 } },
       { entryId: "tartu-2", institutionId: "tartu", place: { from: 2, to: 2 } },
       { entryId: "tartu-3", institutionId: "tartu", place: { from: 3, to: 3 } },
-      { entryId: "tallinn-1", institutionId: "tallinn", place: { from: 4, to: 4 } },
+      {
+        entryId: "tallinn-1",
+        institutionId: "tallinn",
+        place: { from: 4, to: 4 },
+      },
     ]);
 
     expect(awards).toEqual([
@@ -86,11 +84,29 @@ describe("kõrgkoolide paremuspunktid", () => {
       { entryId: "c-1", institutionId: "c", place: { from: 3, to: 3 } },
     ]);
 
-    expect(awards.map(({ institutionId, points, schoolPlace }) => ({ institutionId, points, schoolPlace }))).toEqual([
+    expect(
+      awards.map(({ institutionId, points, schoolPlace }) => ({
+        institutionId,
+        points,
+        schoolPlace,
+      })),
+    ).toEqual([
       { institutionId: "a", points: 11, schoolPlace: { from: 1, to: 2 } },
       { institutionId: "b", points: 11, schoolPlace: { from: 1, to: 2 } },
       { institutionId: "c", points: 8, schoolPlace: { from: 3, to: 3 } },
     ]);
+  });
+
+  it("säilitab kolme kooli viigis jagatud kohtade punktisumma", () => {
+    const awards = calculatePerformanceAwards([
+      { entryId: "a", institutionId: "a", place: { from: 1, to: 3 } },
+      { entryId: "b", institutionId: "b", place: { from: 1, to: 3 } },
+      { entryId: "c", institutionId: "c", place: { from: 1, to: 3 } },
+    ]);
+    expect(awards.map((award) => award.points)).toEqual([10, 10, 10]);
+    expect(awards.reduce((sum, award) => sum + award.points, 0)).toBe(
+      12 + 10 + 8,
+    );
   });
 
   it("ei jaga punkte sama kooli võrdsete tulemuste vahel", () => {
@@ -101,8 +117,18 @@ describe("kõrgkoolide paremuspunktid", () => {
     ]);
 
     expect(awards).toEqual([
-      { institutionId: "a", entryId: "a-1", schoolPlace: { from: 1, to: 1 }, points: 12 },
-      { institutionId: "b", entryId: "b-1", schoolPlace: { from: 2, to: 2 }, points: 10 },
+      {
+        institutionId: "a",
+        entryId: "a-1",
+        schoolPlace: { from: 1, to: 1 },
+        points: 12,
+      },
+      {
+        institutionId: "b",
+        entryId: "b-1",
+        schoolPlace: { from: 2, to: 2 },
+        points: 10,
+      },
     ]);
   });
 
@@ -115,6 +141,8 @@ describe("kõrgkoolide paremuspunktid", () => {
       })),
     );
 
-    expect(awards.map((award) => award.points)).toEqual([12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 1, 1]);
+    expect(awards.map((award) => award.points)).toEqual([
+      12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 1, 1,
+    ]);
   });
 });
