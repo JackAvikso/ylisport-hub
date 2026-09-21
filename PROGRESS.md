@@ -2,7 +2,7 @@
 
 ## Hetkeseis
 
-- Aktiivsed kontrollpunktid: 2 – osalejate kustutamise/mõjuloogika lõpetamine; 3 – spordialade seadistamise mooduli põhiosa. Kontrollpunkti 1 kood on valmis, kuid päris PostgreSQL-i läbivtest ootab selles arvutis Dockeri/PostgreSQL-i olemasolu.
+- Aktiivne kontrollpunkt: 3 – spordialade seadistamise täiendused ja kõrgkooli esindajate registreerimise moodul. Kontrollpunktide 1–2 kood on valmis, kuid päris PostgreSQL-i läbivtest ootab selles arvutis Dockeri/PostgreSQL-i olemasolu.
 - Funktsionaalsed ja tehnilised nõuded on kinnitatud.
 - Püsiv arenduseesmärk ja tunnine jätkamiskontroll on aktiivsed.
 - Keskkonnas on Node.js 24 ja Codexi komplekti kuuluv pnpm.
@@ -10,10 +10,9 @@
 
 ## Järgmised sammud
 
-1. Siduda osaleja kustutamine ja sugu/kõrgkool muudatused spordiala elutsükli, lukustuse ning avalikust mahavõtmisega.
-2. Lisada spordiala seadete muutmine enne esimest osalust ja algusaja operatiivne muutmine.
-3. Lisada spordialapõhise Exceli näidisfaili loomine.
-4. Alustada kõrgkooli esindajate registreerimise ja limiitide moodulit.
+1. Lisada spordiala seadete muutmine enne esimest osalust ja algusaja operatiivne muutmine.
+2. Lisada spordialapõhise Exceli näidisfaili loomine.
+3. Alustada kõrgkooli esindajate registreerimise ja limiitide moodulit.
 
 ## Kontrollitud tulemused
 
@@ -41,3 +40,8 @@
 - Administraator saab alasid üles/alla järjestada ja nime täpse sisestamisega lõplikult kustutada; sisestaja saab ala luua, kuid mitte kustutada ega järjestada.
 - Spordialale lisati eraldi sisemine tulemuse elutsükkel `empty/editing/locked/final`, et avaldamine ja alusandmete muudatuste mõju ei oleks sama väli.
 - Hetkeseis: 41 testi, lint ja tüübikontroll läbivad ning 16 Next.js marsruudi tootmisbuild valmib.
+- Osaleja ID, soo ja kõrgkooli muutmine ning kustutamine kontrollib aktiivset sisestuslukku; nime ja kommentaari saab muuta lukustatud ala mõjutamata.
+- Soo või kõrgkooli muutmisel ning osaleja kustutamisel avatakse mõjutatud lõplik ala uuesti, võetakse avalikust maha ja aegunud spordiala- ning ürituseekspordid märgitakse kehtetuks.
+- Kustutamisel eemaldatakse individuaalne osalus; võistkond jääb ühe liikmega poolikuks ja null liikmega kustutatakse. Toiming nõuab täpset kinnitust ning salvestab auditi.
+- Migratsioon `drizzle/0005_silent_iron_patriot.sql` lisab pooliku osaluse staatuse ja ekspordi kehtetuks muutmise väljad.
+- Hetkeseis: 45 testi, lint ja tüübikontroll läbivad ning 17 Next.js marsruudi tootmisbuild valmib.

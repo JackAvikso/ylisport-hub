@@ -26,7 +26,7 @@ export const sortDirection = pgEnum("sort_direction", ["ascending", "descending"
 export const combinedPrimary = pgEnum("combined_primary", ["points", "time"]);
 export const entryCategory = pgEnum("entry_category", ["M", "N", "mixed"]);
 export const entryKind = pgEnum("entry_kind", ["individual", "team"]);
-export const entryStatus = pgEnum("entry_status", ["registered", "withdrawn"]);
+export const entryStatus = pgEnum("entry_status", ["registered", "incomplete", "withdrawn"]);
 export const resultStatus = pgEnum("result_status", ["missing", "valid", "dsq", "dns"]);
 export const publicationState = pgEnum("publication_state", ["hidden", "preliminary", "final"]);
 export const resultLifecycle = pgEnum("result_lifecycle", ["empty", "editing", "locked", "final"]);
@@ -349,6 +349,7 @@ export const exportJobs = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
+    sportId: uuid("sport_id").references(() => sports.id, { onDelete: "cascade" }),
     requestedByUserId: uuid("requested_by_user_id").references(() => users.id, { onDelete: "set null" }),
     format: exportFormat("format").notNull(),
     state: exportState("state").notNull().default("queued"),
@@ -357,6 +358,7 @@ export const exportJobs = pgTable(
     errorMessage: text("error_message"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    invalidatedAt: timestamp("invalidated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("export_jobs_state_idx").on(table.state, table.createdAt)],

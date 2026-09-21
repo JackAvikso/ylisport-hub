@@ -815,6 +815,36 @@ legend {
   gap: 12px;
 }
 
+.delete-participant-form {
+  display: grid !important;
+  grid-template-columns: minmax(260px, 1fr) auto;
+}
+
+.impact-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.impact-summary strong {
+  padding: 10px 12px;
+  background: white;
+  border: 1px solid #efcaca;
+  border-radius: 8px;
+}
+
+.blocking-message {
+  display: grid;
+  gap: 5px;
+  margin: 16px 0;
+  padding: 14px;
+  color: #9f1c1c;
+  background: white;
+  border-left: 4px solid #d83939;
+  border-radius: 8px;
+}
+
 .danger-zone label {
   flex: 1;
 }

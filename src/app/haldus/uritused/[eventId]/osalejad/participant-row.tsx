@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { updateParticipantAction } from "./actions";
 
 type School = { id: string; name: string };
@@ -26,7 +27,7 @@ export function ParticipantRow({ eventId, participant, schools, editable }: { ev
   return <div className={participant.hasImportError ? "participant-row row-error" : "participant-row"}>
     <span>{participant.externalId || "—"}</span><strong>{participant.fullName || "—"}</strong><span>{participant.sex || "—"}</span><span>{participant.institutionName || "—"}</span><span>{participant.comment || ""}</span>
     <span>{participant.hasImportError ? <span className="error-badge" title={participant.importErrors.join(", ")}>Viga: {participant.importErrors.join(", ")}</span> : <span className="ok-badge">Korras</span>}</span>
-    <span>{editable ? <button className="link-button" type="button" onClick={() => setEditing(true)}>Muuda</button> : null}</span>
+    <span>{editable ? <span className="row-actions"><button className="link-button" type="button" onClick={() => setEditing(true)}>Muuda</button><Link className="danger-link" href={`/haldus/uritused/${eventId}/osalejad/${participant.id}`}>Kustuta</Link></span> : null}</span>
   </div>;
 }
 

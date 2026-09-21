@@ -2,10 +2,12 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { auditLogs, institutions, participants } from "@/db/schema";
-import { importParticipants, recomputeParticipantErrors } from "@/participants/service";
+import { institutions } from "@/db/schema";
+import { deleteParticipantWithImpact, ParticipantLockedError, updateParticipantWithImpact } from "@/participants/impact-service";
+import { importParticipants } from "@/participants/service";
 
 export type ImportState = {
   error?: string;
@@ -55,23 +57,30 @@ export async function updateParticipantAction(_previous: UpdateParticipantState,
     if (!school) return { error: "Valitud kõrgkool ei kuulu sellele üritusele." };
   }
 
-  const db = getDatabase();
-  const [previous] = await db.select().from(participants).where(and(eq(participants.id, participantId), eq(participants.eventId, eventId))).limit(1);
-  if (!previous) return { error: "Osalejat ei leitud." };
-
-  await db.transaction(async (tx) => {
-    await tx.update(participants).set({ externalId, fullName, sex, institutionId, comment, updatedAt: new Date() }).where(eq(participants.id, participantId));
-    await tx.insert(auditLogs).values({
-      eventId,
-      actorUserId: access.user.id,
-      action: "participant.updated",
-      entityType: "participant",
-      entityId: participantId,
-      previousValue: { externalId: previous.externalId, fullName: previous.fullName, sex: previous.sex, institutionId: previous.institutionId, comment: previous.comment },
-      nextValue: { externalId, fullName, sex, institutionId, comment },
-    });
-  });
-  await recomputeParticipantErrors(eventId);
+  try {
+    await updateParticipantWithImpact({ eventId, participantId, actorUserId: access.user.id, externalId, fullName, sex, institutionId, comment });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Osalejat ei saanud muuta." };
+  }
   revalidatePath(`/haldus/uritused/${eventId}/osalejad`);
   return { success: "Osaleja andmed salvestati." };
+}
+
+export type DeleteParticipantState = { error?: string };
+
+export async function deleteParticipantAction(_previous: DeleteParticipantState, formData: FormData): Promise<DeleteParticipantState> {
+  const eventId = String(formData.get("eventId") ?? "");
+  const participantId = String(formData.get("participantId") ?? "");
+  const expected = String(formData.get("expectedConfirmation") ?? "");
+  const confirmation = String(formData.get("confirmation") ?? "");
+  const access = await requireEventAdmin(eventId);
+  if (!expected || confirmation !== expected) return { error: "Kinnitustekst ei ühti." };
+
+  try {
+    await deleteParticipantWithImpact({ eventId, participantId, actorUserId: access.user.id });
+  } catch (error) {
+    if (error instanceof ParticipantLockedError) return { error: error.message };
+    return { error: error instanceof Error ? error.message : "Osalejat ei saanud kustutada." };
+  }
+  redirect(`/haldus/uritused/${eventId}/osalejad`);
 }
