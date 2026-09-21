@@ -13,6 +13,7 @@ import {
   users,
 } from "@/db/schema";
 import { remainingTeamAction } from "@/domain/participant-impact";
+import { deriveEntryCategory } from "@/domain/registration";
 import { recomputeParticipantErrors } from "./service";
 
 export type ParticipantImpact = {
@@ -126,6 +127,17 @@ export async function updateParticipantWithImpact(input: {
       .update(participants)
       .set({ externalId: input.externalId, fullName: input.fullName, sex: input.sex, institutionId: input.institutionId, comment: input.comment, updatedAt: new Date() })
       .where(eq(participants.id, input.participantId));
+    if (sexChanged) {
+      for (const entryId of new Set(impact.entryIds.map((entry) => entry.entryId))) {
+        const [entry] = await tx.select({ sexMode: sports.sexMode, warnings: entries.registrationWarningCodes }).from(entries).innerJoin(sports, eq(sports.id, entries.sportId)).where(eq(entries.id, entryId)).limit(1);
+        if (!entry) continue;
+        const memberRows = await tx.select({ sex: participants.sex }).from(entryMembers).innerJoin(participants, eq(participants.id, entryMembers.participantId)).where(eq(entryMembers.entryId, entryId));
+        const category = memberRows.every((member) => member.sex) ? deriveEntryCategory(entry.sexMode, memberRows.map((member) => member.sex!)) : null;
+        const warnings = entry.warnings.filter((warning) => warning !== "INVALID_SEX_CATEGORY");
+        if (!category) warnings.push("INVALID_SEX_CATEGORY");
+        await tx.update(entries).set({ ...(category ? { category } : {}), registrationWarningCodes: warnings, updatedAt: new Date() }).where(eq(entries.id, entryId));
+      }
+    }
     await tx.insert(auditLogs).values({
       eventId: input.eventId,
       actorUserId: input.actorUserId,

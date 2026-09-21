@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 
 type ParticipantOption = { id: string; externalId: string; fullName: string; sex: "M" | "N"; institutionId: string; institutionName: string };
 
-export function ParticipantPicker({ eventId, multiple, maximum }: { eventId: string; multiple: boolean; maximum: number }) {
+export function ParticipantPicker({ eventId, multiple, maximum, initial = [] }: { eventId: string; multiple: boolean; maximum: number; initial?: ParticipantOption[] }) {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ParticipantOption[]>([]);
-  const [selected, setSelected] = useState<ParticipantOption[]>([]);
+  const [selected, setSelected] = useState<ParticipantOption[]>(initial);
 
   useEffect(() => {
     const controller = new AbortController();

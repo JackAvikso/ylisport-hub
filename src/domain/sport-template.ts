@@ -1,0 +1,41 @@
+import ExcelJS from "exceljs";
+
+type SportTemplateConfig = {
+  name: string;
+  form: "individual" | "team";
+  teamMaxSize: number | null;
+  resultType: "points" | "manual_place" | "time" | "points_and_time";
+  timeHasSeparateStart: boolean;
+};
+
+export function sportTemplateHeaders(sport: SportTemplateConfig): string[] {
+  const identity = sport.form === "individual"
+    ? ["ID"]
+    : ["Võistkonna nimi", ...Array.from({ length: sport.teamMaxSize ?? 2 }, (_, index) => `Liige ${index + 1} ID`)];
+  const points = sport.resultType === "points" || sport.resultType === "points_and_time" ? ["Punktid"] : [];
+  const place = sport.resultType === "manual_place" ? ["Koht"] : [];
+  const time = sport.resultType === "time" || sport.resultType === "points_and_time"
+    ? sport.timeHasSeparateStart
+      ? ["Stardi tund", "Stardi minut", "Stardi sajandik", "Lõpu tund", "Lõpu minut", "Lõpu sajandik"]
+      : ["Tund", "Minut", "Sajandik"]
+    : [];
+  return [...identity, ...points, ...place, ...time, "Olek (tulemus/DSQ/DNS)"];
+}
+
+export async function createSportTemplate(sport: SportTemplateConfig): Promise<ArrayBuffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Spordiarvestus";
+  const sheet = workbook.addWorksheet("Tulemused", { views: [{ state: "frozen", ySplit: 1 }] });
+  const headers = sportTemplateHeaders(sport);
+  sheet.addRow(headers);
+  const header = sheet.getRow(1);
+  header.font = { bold: true, color: { argb: "FFFFFFFF" } };
+  header.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B2A4A" } };
+  header.alignment = { vertical: "middle" };
+  header.height = 24;
+  sheet.columns = headers.map((text) => ({ width: Math.max(14, Math.min(28, text.length + 3)) }));
+  for (let row = 2; row <= 31; row += 1) sheet.addRow([]);
+  sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 31, column: headers.length } };
+  const bytes = await workbook.xlsx.writeBuffer();
+  return bytes;
+}

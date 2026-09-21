@@ -10,9 +10,9 @@
 
 ## Järgmised sammud
 
-1. Lisada spordialapõhise Exceli näidisfaili loomine.
-2. Lõpetada olemasoleva registreeringu muutmine ja eelregistreerimise vastuvõtutestide audit.
-3. Ehitada tulemuste sisestamise, lukustamise, kinnitamise ja avaldamise põhivoog.
+1. Ehitada tulemuste sisestamise, lukustamise, kinnitamise ja avaldamise põhivoog.
+2. Lisada tulemuste Exceli import ja ID-de hulgikleepimine.
+3. Ehitada paremus- ja aktiivsusarvestuse koondvaated ning ekspordid.
 
 ## Kontrollitud tulemused
 
@@ -57,3 +57,9 @@
 - Registreering loob samas tehingus puuduva tulemuse, lukustab ala põhiseaded ning muudab tulemuse elutsükli sisestamiseks avatuks.
 - Spordialalukul on ühe ala / ühe kasutaja reegel, 45-sekundiline südamelöök, umbes kaheminutiline aegumine, „Salvesta ja sule“ vabastamine ning auditeeritud administraatori sundvabastus.
 - Hetkeseis: 53 testi, lint ja tüübikontroll läbivad ning 21 Next.js marsruudi tootmisbuild valmib.
+- Olemasolevat registreeringut saab muuta sama rangete osaleja-, soo-, kooli-, nime-, tähtaja- ja limiidikontrollidega; esindaja ei saa tulemusega kirjet muuta.
+- Esindaja vorm lukustub tähtaja saabudes brauseris automaatselt ja server jätab pärast tähtaega saadetud salvestuse rakendamata; viimase 30 minuti jooksul kuvatakse loendur.
+- Registreeringu struktuurimuutus avab lõpliku ala uuesti, eemaldab avaliku tulemuse ja märgib seotud ekspordid aegunuks.
+- Osaleja soo muutus arvutab kirjete kategooria uuesti; M/N eraldi ala segasooline koosseis saab blokeeriva veakoodi.
+- Spordialapõhine vormindatud Exceli näidisfail kohandab ID-, tiimi-, punkti-, koha- ning aja veerud ala põhiseadete järgi.
+- Hetkeseis: 56 testi, lint ja tüübikontroll läbivad; järgmine kontrollpunkt on tulemuste sisestamine.

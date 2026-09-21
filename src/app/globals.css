@@ -920,6 +920,23 @@ legend {
   font-style: normal;
 }
 
+.registration-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.deadline-warning,
+.warning-count {
+  width: fit-content;
+  padding: 2px 6px;
+  color: #785300;
+  background: #fff7d8;
+  border-radius: 5px;
+  font-size: 0.75rem;
+  font-style: normal;
+}
+
 .registration-dashboard-row {
   display: grid;
   grid-template-columns: 46px minmax(210px, 1fr) minmax(190px, auto) 190px 145px;
