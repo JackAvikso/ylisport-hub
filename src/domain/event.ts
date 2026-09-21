@@ -2,13 +2,20 @@ import { z } from "zod";
 
 export const eventInputSchema = z
   .object({
-    name: z.string().trim().min(3, "Ürituse nimi peab olema vähemalt 3 märki.").max(240),
+    name: z
+      .string()
+      .trim()
+      .min(3, "Ürituse nimi peab olema vähemalt 3 märki.")
+      .max(240),
     publicSlug: z
       .string()
       .trim()
       .min(3, "Avalik aadress peab olema vähemalt 3 märki.")
       .max(160)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Kasuta ainult väiketähti, numbreid ja sidekriipse."),
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        "Kasuta ainult väiketähti, numbreid ja sidekriipse.",
+      ),
     description: z.string().trim().max(5000).optional(),
     location: z.string().trim().max(240).optional(),
     startsAt: z.coerce.date(),
@@ -30,4 +37,3 @@ export function normalizePublicSlug(value: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
-

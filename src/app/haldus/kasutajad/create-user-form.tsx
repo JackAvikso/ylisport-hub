@@ -7,12 +7,33 @@ export function CreateUserForm() {
   const [state, action, pending] = useActionState(createUserAction, {});
   return (
     <form action={action} className="inline-form">
-      <label>Kasutajanimi<input name="username" autoComplete="off" required /></label>
-      <label>Ajutine parool<input name="temporaryPassword" type="password" minLength={12} autoComplete="new-password" required /></label>
-      <button className="primary-button" disabled={pending} type="submit">{pending ? "Loon…" : "Loo kasutaja"}</button>
-      {state.error ? <p className="form-error span-all" role="alert">{state.error}</p> : null}
-      {state.success ? <p className="form-success span-all" role="status">{state.success}</p> : null}
+      <label>
+        Kasutajanimi
+        <input name="username" autoComplete="off" required />
+      </label>
+      <label>
+        Ajutine parool
+        <input
+          name="temporaryPassword"
+          type="password"
+          minLength={12}
+          autoComplete="new-password"
+          required
+        />
+      </label>
+      <button className="primary-button" disabled={pending} type="submit">
+        {pending ? "Loon…" : "Loo kasutaja"}
+      </button>
+      {state.error ? (
+        <p className="form-error span-all" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p className="form-success span-all" role="status">
+          {state.success}
+        </p>
+      ) : null}
     </form>
   );
 }
-

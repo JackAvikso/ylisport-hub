@@ -14,13 +14,21 @@ export function LoginForm() {
       </label>
       <label>
         Parool
-        <input name="password" type="password" autoComplete="current-password" required />
+        <input
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
       </label>
-      {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}
+      {state.error ? (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
       <button className="primary-button" disabled={pending} type="submit">
         {pending ? "Sisenen…" : "Logi sisse"}
       </button>
     </form>
   );
 }
-

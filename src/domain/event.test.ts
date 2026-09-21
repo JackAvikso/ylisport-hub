@@ -3,9 +3,9 @@ import { eventInputSchema, normalizePublicSlug } from "./event";
 
 describe("ürituse andmed", () => {
   it("normaliseerib eestikeelse nime avalikuks aadressiks", () => {
-    expect(normalizePublicSlug("Eesti Üliõpilaste Meistrivõistlused 2026")).toBe(
-      "eesti-uliopilaste-meistrivoistlused-2026",
-    );
+    expect(
+      normalizePublicSlug("Eesti Üliõpilaste Meistrivõistlused 2026"),
+    ).toBe("eesti-uliopilaste-meistrivoistlused-2026");
   });
 
   it("lubab korrektse kuupäevavahemiku", () => {
@@ -30,4 +30,3 @@ describe("ürituse andmed", () => {
     ).toBe(false);
   });
 });
-

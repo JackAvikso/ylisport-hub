@@ -1,4 +1,5 @@
-export type AuthRole = "system_admin" | "admin" | "entrant" | "representative" | "viewer";
+export type AuthRole =
+  "system_admin" | "admin" | "entrant" | "representative" | "viewer";
 
 export const actions = [
   "event:create",
@@ -40,7 +41,11 @@ const permissions: Record<AuthRole, ReadonlySet<Action>> = {
     "export:create",
     "public:view",
   ]),
-  representative: new Set(["participant:view", "registration:manage_own_school", "public:view"]),
+  representative: new Set([
+    "participant:view",
+    "registration:manage_own_school",
+    "public:view",
+  ]),
   viewer: new Set(["public:view"]),
 };
 
@@ -53,4 +58,3 @@ export function assertCan(role: AuthRole, action: Action): void {
     throw new Error("Sul puudub selle toimingu tegemiseks õigus.");
   }
 }
-

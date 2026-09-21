@@ -3,7 +3,8 @@ import { actions, can } from "./permissions";
 
 describe("rollipõhised õigused", () => {
   it("annab süsteemiadministraatorile kõik õigused", () => {
-    for (const action of actions) expect(can("system_admin", action)).toBe(true);
+    for (const action of actions)
+      expect(can("system_admin", action)).toBe(true);
   });
 
   it("ei luba sisestajal osalejaid muuta, ala kustutada ega auditit vaadata", () => {
@@ -29,4 +30,3 @@ describe("rollipõhised õigused", () => {
     }
   });
 });
-

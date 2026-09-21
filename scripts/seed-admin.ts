@@ -10,15 +10,31 @@ if (!password) throw new Error("Määra ADMIN_PASSWORD (vähemalt 12 märki).");
 
 const db = getDatabase();
 const passwordHash = await hashPassword(password);
-const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.username, username)).limit(1);
+const [existing] = await db
+  .select({ id: users.id })
+  .from(users)
+  .where(eq(users.username, username))
+  .limit(1);
 
 if (existing) {
-  await db.update(users).set({ passwordHash, isSystemAdmin: true, status: "active", mustChangePassword: true }).where(eq(users.id, existing.id));
+  await db
+    .update(users)
+    .set({
+      passwordHash,
+      isSystemAdmin: true,
+      status: "active",
+      mustChangePassword: true,
+    })
+    .where(eq(users.id, existing.id));
   console.log(`Administraatori ${username} parool uuendatud.`);
 } else {
-  await db.insert(users).values({ username, passwordHash, isSystemAdmin: true, mustChangePassword: true });
+  await db.insert(users).values({
+    username,
+    passwordHash,
+    isSystemAdmin: true,
+    mustChangePassword: true,
+  });
   console.log(`Administraator ${username} loodud.`);
 }
 
 await closeDatabase();
-

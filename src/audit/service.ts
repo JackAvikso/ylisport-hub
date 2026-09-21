@@ -24,4 +24,3 @@ export async function writeAuditLog(input: AuditInput): Promise<void> {
     metadata: input.metadata,
   });
 }
-

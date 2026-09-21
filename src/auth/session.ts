@@ -45,7 +45,9 @@ export async function deleteCurrentSession(): Promise<void> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (token) {
-    await getDatabase().delete(sessions).where(eq(sessions.tokenHash, hashSessionToken(token)));
+    await getDatabase()
+      .delete(sessions)
+      .where(eq(sessions.tokenHash, hashSessionToken(token)));
   }
   cookieStore.delete(SESSION_COOKIE);
 }
@@ -75,7 +77,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     .limit(1);
 
   if (!row) return null;
-  await db.update(sessions).set({ lastSeenAt: new Date() }).where(eq(sessions.id, row.sessionId));
+  await db
+    .update(sessions)
+    .set({ lastSeenAt: new Date() })
+    .where(eq(sessions.id, row.sessionId));
 
   return {
     sessionId: row.sessionId,
@@ -103,7 +108,9 @@ export type EventAccess = {
   role: "admin" | "entrant" | "representative";
 };
 
-export async function requireEventAccess(eventId: string): Promise<EventAccess> {
+export async function requireEventAccess(
+  eventId: string,
+): Promise<EventAccess> {
   const user = await requireCurrentUser();
   if (user.isSystemAdmin) return { user, role: "admin" };
 
@@ -119,14 +126,23 @@ export async function requireEventAccess(eventId: string): Promise<EventAccess> 
 
 export async function requireEventAdmin(eventId: string): Promise<EventAccess> {
   const access = await requireEventAccess(eventId);
-  if (access.role !== "admin") redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  if (access.role !== "admin")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
   return access;
 }
 
-export async function requireEventEditor(eventId: string): Promise<EventAccess> {
+export async function requireEventEditor(
+  eventId: string,
+): Promise<EventAccess> {
   const access = await requireEventAccess(eventId);
-  if (access.role === "representative") redirect(`/haldus/uritused/${eventId}?error=forbidden`);
-  const [event] = await getDatabase().select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
-  if (!event || event.status === "finished") redirect(`/haldus/uritused/${eventId}?error=event-finished`);
+  if (access.role === "representative")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  const [event] = await getDatabase()
+    .select({ status: events.status })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (!event || event.status === "finished")
+    redirect(`/haldus/uritused/${eventId}?error=event-finished`);
   return access;
 }

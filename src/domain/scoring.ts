@@ -1,4 +1,6 @@
-export const PERFORMANCE_POINT_SCALE = [12, 10, 8, 7, 6, 5, 4, 3, 2, 1] as const;
+export const PERFORMANCE_POINT_SCALE = [
+  12, 10, 8, 7, 6, 5, 4, 3, 2, 1,
+] as const;
 
 export type PlaceRange = {
   from: number;
@@ -27,17 +29,22 @@ function average(values: readonly number[]): number {
 }
 
 export function formatPlace(place: PlaceRange): string {
-  return place.from === place.to ? `${place.from}.` : `${place.from}.–${place.to}.`;
+  return place.from === place.to
+    ? `${place.from}.`
+    : `${place.from}.–${place.to}.`;
 }
 
 /**
  * Loob juba paremusjärjekorda seatud võtmetest võistluskohtade vahemikud.
  * Võrdsed järjestusvõtmed jagavad kõiki nende poolt hõivatud kohti.
  */
-export function assignPlaceRanges<T>(items: readonly T[], isTied: (left: T, right: T) => boolean): PlaceRange[] {
+export function assignPlaceRanges<T>(
+  items: readonly T[],
+  isTied: (left: T, right: T) => boolean,
+): PlaceRange[] {
   const ranges: PlaceRange[] = [];
 
-  for (let start = 0; start < items.length; ) {
+  for (let start = 0; start < items.length;) {
     let end = start;
     while (end + 1 < items.length && isTied(items[start], items[end + 1])) {
       end += 1;
@@ -57,7 +64,9 @@ export function assignPlaceRanges<T>(items: readonly T[], isTied: (left: T, righ
  * Kontrollib käsitsi sisestatud kohtade standardset võistlusjärjestust.
  * Näiteks 1, 1, 3 on lubatud; 1, 1, 2 või 1, 3 ei ole.
  */
-export function validateManualPlaces(places: readonly number[]): { valid: true } | { valid: false; message: string } {
+export function validateManualPlaces(
+  places: readonly number[],
+): { valid: true } | { valid: false; message: string } {
   if (places.length === 0) return { valid: true };
   if (places.some((place) => !Number.isInteger(place) || place < 1)) {
     return { valid: false, message: "Koht peab olema positiivne täisarv." };
@@ -77,7 +86,10 @@ export function validateManualPlaces(places: readonly number[]): { valid: true }
     }
 
     let groupSize = 1;
-    while (index + groupSize < sorted.length && sorted[index + groupSize] === current) {
+    while (
+      index + groupSize < sorted.length &&
+      sorted[index + groupSize] === current
+    ) {
       groupSize += 1;
     }
     expected += groupSize;
@@ -92,12 +104,14 @@ export function validateManualPlaces(places: readonly number[]): { valid: true }
  * Kõrgkool saab ainult oma parima tulemuse eest punkte ega hoia järgmiste koolide
  * kohti kinni. Sama tulemusega erinevad koolid jagavad nende koolikohtade punkte.
  */
-export function calculatePerformanceAwards(entries: readonly RankedEntry[]): PerformanceAward[] {
+export function calculatePerformanceAwards(
+  entries: readonly RankedEntry[],
+): PerformanceAward[] {
   const seenInstitutions = new Set<string>();
   const awards: PerformanceAward[] = [];
   let schoolPosition = 1;
 
-  for (let index = 0; index < entries.length; ) {
+  for (let index = 0; index < entries.length;) {
     const groupPlace = entries[index].place;
     const group: RankedEntry[] = [];
 
@@ -112,7 +126,10 @@ export function calculatePerformanceAwards(entries: readonly RankedEntry[]): Per
 
     const firstNewEntryByInstitution = new Map<string, RankedEntry>();
     for (const entry of group) {
-      if (!seenInstitutions.has(entry.institutionId) && !firstNewEntryByInstitution.has(entry.institutionId)) {
+      if (
+        !seenInstitutions.has(entry.institutionId) &&
+        !firstNewEntryByInstitution.has(entry.institutionId)
+      ) {
         firstNewEntryByInstitution.set(entry.institutionId, entry);
       }
     }
@@ -125,7 +142,9 @@ export function calculatePerformanceAwards(entries: readonly RankedEntry[]): Per
       to: schoolPosition + newSchools.length - 1,
     };
     const sharedPoints = average(
-      Array.from({ length: newSchools.length }, (_, offset) => pointsForPosition(schoolPosition + offset)),
+      Array.from({ length: newSchools.length }, (_, offset) =>
+        pointsForPosition(schoolPosition + offset),
+      ),
     );
 
     for (const entry of newSchools) {
@@ -142,4 +161,3 @@ export function calculatePerformanceAwards(entries: readonly RankedEntry[]): Per
 
   return awards;
 }
-

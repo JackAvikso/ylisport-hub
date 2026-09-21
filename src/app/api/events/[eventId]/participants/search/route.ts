@@ -4,19 +4,37 @@ import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { institutions, participants } from "@/db/schema";
 
-export async function GET(request: Request, { params }: { params: Promise<{ eventId: string }> }) {
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ eventId: string }> },
+) {
   const { eventId } = await params;
   await requireEventAccess(eventId);
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (query.length < 2) return NextResponse.json({ participants: [] });
   const pattern = `%${query.replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
   const rows = await getDatabase()
-    .select({ id: participants.id, externalId: participants.externalId, fullName: participants.fullName, sex: participants.sex, institutionId: participants.institutionId, institutionName: institutions.name })
+    .select({
+      id: participants.id,
+      externalId: participants.externalId,
+      fullName: participants.fullName,
+      sex: participants.sex,
+      institutionId: participants.institutionId,
+      institutionName: institutions.name,
+    })
     .from(participants)
     .leftJoin(institutions, eq(institutions.id, participants.institutionId))
-    .where(and(eq(participants.eventId, eventId), eq(participants.hasImportError, false), or(ilike(participants.fullName, pattern), ilike(participants.externalId, pattern))))
+    .where(
+      and(
+        eq(participants.eventId, eventId),
+        eq(participants.hasImportError, false),
+        or(
+          ilike(participants.fullName, pattern),
+          ilike(participants.externalId, pattern),
+        ),
+      ),
+    )
     .orderBy(asc(participants.fullName))
     .limit(12);
   return NextResponse.json({ participants: rows });
 }
-

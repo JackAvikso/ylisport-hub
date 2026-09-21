@@ -1,4 +1,8 @@
-import { assignPlaceRanges, calculatePerformanceAwards, type PlaceRange } from "./scoring";
+import {
+  assignPlaceRanges,
+  calculatePerformanceAwards,
+  type PlaceRange,
+} from "./scoring";
 
 export type ResultRankingConfig = {
   resultType: "points" | "manual_place" | "time" | "points_and_time";
@@ -21,7 +25,10 @@ export type RankedResult = ResultCandidate & {
   displayStatus: "ranked" | "missing" | "dsq" | "dns";
 };
 
-export function hasCompleteResult(result: ResultCandidate, config: ResultRankingConfig): boolean {
+export function hasCompleteResult(
+  result: ResultCandidate,
+  config: ResultRankingConfig,
+): boolean {
   if (result.status !== "valid") return false;
   if (config.resultType === "points") return result.points != null;
   if (config.resultType === "manual_place") return result.manualPlace != null;
@@ -29,46 +36,144 @@ export function hasCompleteResult(result: ResultCandidate, config: ResultRanking
   return result.points != null && result.elapsedCentiseconds != null;
 }
 
-function numericCompare(left: number, right: number, direction: "ascending" | "descending"): number {
+function numericCompare(
+  left: number,
+  right: number,
+  direction: "ascending" | "descending",
+): number {
   return direction === "ascending" ? left - right : right - left;
 }
 
-function compare(left: ResultCandidate, right: ResultCandidate, config: ResultRankingConfig): number {
-  if (config.resultType === "manual_place") return left.manualPlace! - right.manualPlace!;
-  if (config.resultType === "points") return numericCompare(left.points!, right.points!, config.pointsDirection ?? "descending");
-  if (config.resultType === "time") return left.elapsedCentiseconds! - right.elapsedCentiseconds!;
+function compare(
+  left: ResultCandidate,
+  right: ResultCandidate,
+  config: ResultRankingConfig,
+): number {
+  if (config.resultType === "manual_place")
+    return left.manualPlace! - right.manualPlace!;
+  if (config.resultType === "points")
+    return numericCompare(
+      left.points!,
+      right.points!,
+      config.pointsDirection ?? "descending",
+    );
+  if (config.resultType === "time")
+    return left.elapsedCentiseconds! - right.elapsedCentiseconds!;
   if (config.combinedPrimary === "time") {
-    return left.elapsedCentiseconds! - right.elapsedCentiseconds! || numericCompare(left.points!, right.points!, config.pointsDirection ?? "descending");
+    return (
+      left.elapsedCentiseconds! - right.elapsedCentiseconds! ||
+      numericCompare(
+        left.points!,
+        right.points!,
+        config.pointsDirection ?? "descending",
+      )
+    );
   }
-  return numericCompare(left.points!, right.points!, config.pointsDirection ?? "descending") || left.elapsedCentiseconds! - right.elapsedCentiseconds!;
+  return (
+    numericCompare(
+      left.points!,
+      right.points!,
+      config.pointsDirection ?? "descending",
+    ) || left.elapsedCentiseconds! - right.elapsedCentiseconds!
+  );
 }
 
-function tied(left: ResultCandidate, right: ResultCandidate, config: ResultRankingConfig): boolean {
-  if (config.resultType === "manual_place") return left.manualPlace === right.manualPlace;
+function tied(
+  left: ResultCandidate,
+  right: ResultCandidate,
+  config: ResultRankingConfig,
+): boolean {
+  if (config.resultType === "manual_place")
+    return left.manualPlace === right.manualPlace;
   if (config.resultType === "points") return left.points === right.points;
-  if (config.resultType === "time") return left.elapsedCentiseconds === right.elapsedCentiseconds;
-  return left.points === right.points && left.elapsedCentiseconds === right.elapsedCentiseconds;
+  if (config.resultType === "time")
+    return left.elapsedCentiseconds === right.elapsedCentiseconds;
+  return (
+    left.points === right.points &&
+    left.elapsedCentiseconds === right.elapsedCentiseconds
+  );
 }
 
-export function rankResults(candidates: readonly ResultCandidate[], config: ResultRankingConfig, includePerformance: boolean): RankedResult[] {
-  const rankedCandidates = candidates.filter((candidate) => hasCompleteResult(candidate, config)).sort((left, right) => compare(left, right, config));
-  const places = assignPlaceRanges(rankedCandidates, (left, right) => tied(left, right, config));
-  const base: RankedResult[] = rankedCandidates.map((candidate, index) => ({ ...candidate, place: places[index], performancePoints: null, displayStatus: "ranked" }));
+export function rankResults(
+  candidates: readonly ResultCandidate[],
+  config: ResultRankingConfig,
+  includePerformance: boolean,
+): RankedResult[] {
+  const rankedCandidates = candidates
+    .filter((candidate) => hasCompleteResult(candidate, config))
+    .sort((left, right) => compare(left, right, config));
+  const places = assignPlaceRanges(rankedCandidates, (left, right) =>
+    tied(left, right, config),
+  );
+  const base: RankedResult[] = rankedCandidates.map((candidate, index) => ({
+    ...candidate,
+    place: places[index],
+    performancePoints: null,
+    displayStatus: "ranked",
+  }));
   if (includePerformance) {
-    const awards = calculatePerformanceAwards(base.filter((item): item is RankedResult & { institutionId: string; place: PlaceRange } => Boolean(item.institutionId && item.place)).map((item) => ({ entryId: item.entryId, institutionId: item.institutionId, place: item.place })));
-    const awardMap = new Map(awards.map((award) => [award.entryId, award.points]));
-    for (const item of base) item.performancePoints = awardMap.get(item.entryId) ?? null;
+    const awards = calculatePerformanceAwards(
+      base
+        .filter(
+          (
+            item,
+          ): item is RankedResult & {
+            institutionId: string;
+            place: PlaceRange;
+          } => Boolean(item.institutionId && item.place),
+        )
+        .map((item) => ({
+          entryId: item.entryId,
+          institutionId: item.institutionId,
+          place: item.place,
+        })),
+    );
+    const awardMap = new Map(
+      awards.map((award) => [award.entryId, award.points]),
+    );
+    for (const item of base)
+      item.performancePoints = awardMap.get(item.entryId) ?? null;
   }
-  const missing = candidates.filter((candidate) => candidate.status === "missing" || (candidate.status === "valid" && !hasCompleteResult(candidate, config))).map((candidate) => ({ ...candidate, place: null, performancePoints: null, displayStatus: "missing" as const }));
-  const dsq = candidates.filter((candidate) => candidate.status === "dsq").map((candidate) => ({ ...candidate, place: null, performancePoints: null, displayStatus: "dsq" as const }));
-  const dns = candidates.filter((candidate) => candidate.status === "dns").map((candidate) => ({ ...candidate, place: null, performancePoints: null, displayStatus: "dns" as const }));
+  const missing = candidates
+    .filter(
+      (candidate) =>
+        candidate.status === "missing" ||
+        (candidate.status === "valid" && !hasCompleteResult(candidate, config)),
+    )
+    .map((candidate) => ({
+      ...candidate,
+      place: null,
+      performancePoints: null,
+      displayStatus: "missing" as const,
+    }));
+  const dsq = candidates
+    .filter((candidate) => candidate.status === "dsq")
+    .map((candidate) => ({
+      ...candidate,
+      place: null,
+      performancePoints: null,
+      displayStatus: "dsq" as const,
+    }));
+  const dns = candidates
+    .filter((candidate) => candidate.status === "dns")
+    .map((candidate) => ({
+      ...candidate,
+      place: null,
+      performancePoints: null,
+      displayStatus: "dns" as const,
+    }));
   return [...base, ...missing, ...dsq, ...dns];
 }
 
-export function calculateElapsed(startCentiseconds: number | null, finishCentiseconds: number | null, separateStart: boolean): number | null {
+export function calculateElapsed(
+  startCentiseconds: number | null,
+  finishCentiseconds: number | null,
+  separateStart: boolean,
+): number | null {
   if (finishCentiseconds == null) return null;
   if (!separateStart) return finishCentiseconds;
-  if (startCentiseconds == null || finishCentiseconds < startCentiseconds) return null;
+  if (startCentiseconds == null || finishCentiseconds < startCentiseconds)
+    return null;
   return finishCentiseconds - startCentiseconds;
 }
 
@@ -78,10 +183,33 @@ export function formatCentiseconds(total: number | null): string {
   const minutes = Math.floor((total % 360_000) / 6_000);
   const seconds = Math.floor((total % 6_000) / 100);
   const centiseconds = total % 100;
-  return [hours > 0 ? `${hours}:` : "", hours > 0 ? String(minutes).padStart(2, "0") : String(minutes), ":", String(seconds).padStart(2, "0"), ",", String(centiseconds).padStart(2, "0")].join("");
+  return [
+    hours > 0 ? `${hours}:` : "",
+    hours > 0 ? String(minutes).padStart(2, "0") : String(minutes),
+    ":",
+    String(seconds).padStart(2, "0"),
+    ",",
+    String(centiseconds).padStart(2, "0"),
+  ].join("");
 }
 
-export function timePartsToCentiseconds(hours: number, minutes: number, secondsWithHundredths: number): number | null {
-  if (![hours, minutes, secondsWithHundredths].every(Number.isFinite) || hours < 0 || !Number.isInteger(hours) || minutes < 0 || minutes >= 60 || !Number.isInteger(minutes) || secondsWithHundredths < 0 || secondsWithHundredths >= 60) return null;
-  return hours * 360_000 + minutes * 6_000 + Math.round(secondsWithHundredths * 100);
+export function timePartsToCentiseconds(
+  hours: number,
+  minutes: number,
+  secondsWithHundredths: number,
+): number | null {
+  if (
+    ![hours, minutes, secondsWithHundredths].every(Number.isFinite) ||
+    hours < 0 ||
+    !Number.isInteger(hours) ||
+    minutes < 0 ||
+    minutes >= 60 ||
+    !Number.isInteger(minutes) ||
+    secondsWithHundredths < 0 ||
+    secondsWithHundredths >= 60
+  )
+    return null;
+  return (
+    hours * 360_000 + minutes * 6_000 + Math.round(secondsWithHundredths * 100)
+  );
 }

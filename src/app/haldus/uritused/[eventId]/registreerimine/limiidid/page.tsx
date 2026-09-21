@@ -5,22 +5,130 @@ import { getDatabase } from "@/db/client";
 import { entries, institutions, registrationLimits, sports } from "@/db/schema";
 import { LimitsForm } from "./limits-form";
 
-export default async function RegistrationLimitsPage({ params, searchParams }: { params: Promise<{ eventId: string }>; searchParams: Promise<{ sportId?: string }> }) {
+export default async function RegistrationLimitsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ sportId?: string }>;
+}) {
   const { eventId } = await params;
   const { sportId } = await searchParams;
   await requireEventAdmin(eventId);
   const db = getDatabase();
   const [sportRows, institutionRows] = await Promise.all([
-    db.select().from(sports).where(and(eq(sports.eventId, eventId), eq(sports.openToRepresentatives, true))).orderBy(asc(sports.displayOrder)),
-    db.select({ id: institutions.id, name: institutions.name }).from(institutions).where(eq(institutions.eventId, eventId)).orderBy(asc(institutions.name)),
+    db
+      .select()
+      .from(sports)
+      .where(
+        and(
+          eq(sports.eventId, eventId),
+          eq(sports.openToRepresentatives, true),
+        ),
+      )
+      .orderBy(asc(sports.displayOrder)),
+    db
+      .select({ id: institutions.id, name: institutions.name })
+      .from(institutions)
+      .where(eq(institutions.eventId, eventId))
+      .orderBy(asc(institutions.name)),
   ]);
-  const selected = sportRows.find((sport) => sport.id === sportId) ?? sportRows[0];
-  const [limitRows, usageRows] = selected ? await Promise.all([
-    db.select().from(registrationLimits).where(eq(registrationLimits.sportId, selected.id)),
-    db.select({ institutionId: entries.representedInstitutionId, category: entries.category, used: count() }).from(entries).where(and(eq(entries.sportId, selected.id), ne(entries.status, "withdrawn"))).groupBy(entries.representedInstitutionId, entries.category),
-  ]) : [[], []];
-  const values = Object.fromEntries(limitRows.map((row) => [`${row.institutionId}_${row.category}`, row.maximumEntries]));
-  const usage = Object.fromEntries(usageRows.map((row) => [`${row.institutionId}_${row.category}`, row.used]));
-  return <><header className="page-header"><div><span className="eyebrow">REGISTREERIMINE</span><h1>Registreerimislimiidid</h1><p>Tühi lahter tähendab 0. Muudatus rakendub kohe ega kustuta olemasolevaid registreeringuid.</p></div><Link className="secondary-button" href={`/haldus/uritused/${eventId}/registreerimine`}>Tagasi ülevaatesse</Link></header>{sportRows.length === 0 ? <section className="empty-state"><h2>Esindajatele avatud alasid ei ole</h2><p>Lülita spordiala põhiseadetes sisse „Ava kõrgkooli esindajatele registreerimiseks“.</p></section> : <><nav className="sport-tabs">{sportRows.map((sport) => <Link className={sport.id === selected?.id ? "active" : ""} href={`?sportId=${sport.id}`} key={sport.id}>{sport.displayOrder}. {sport.name}</Link>)}</nav>{selected ? <><div className="section-heading"><div><h2>{selected.name}</h2><p>{selected.form === "team" ? "Limiit tähendab võistkondade arvu." : "Limiit tähendab individuaalosalejate arvu."}</p></div></div><LimitsForm eventId={eventId} sportId={selected.id} sexMode={selected.sexMode} institutions={institutionRows} values={values} usage={usage} /></> : null}</>}</>;
+  const selected =
+    sportRows.find((sport) => sport.id === sportId) ?? sportRows[0];
+  const [limitRows, usageRows] = selected
+    ? await Promise.all([
+        db
+          .select()
+          .from(registrationLimits)
+          .where(eq(registrationLimits.sportId, selected.id)),
+        db
+          .select({
+            institutionId: entries.representedInstitutionId,
+            category: entries.category,
+            used: count(),
+          })
+          .from(entries)
+          .where(
+            and(
+              eq(entries.sportId, selected.id),
+              ne(entries.status, "withdrawn"),
+            ),
+          )
+          .groupBy(entries.representedInstitutionId, entries.category),
+      ])
+    : [[], []];
+  const values = Object.fromEntries(
+    limitRows.map((row) => [
+      `${row.institutionId}_${row.category}`,
+      row.maximumEntries,
+    ]),
+  );
+  const usage = Object.fromEntries(
+    usageRows.map((row) => [`${row.institutionId}_${row.category}`, row.used]),
+  );
+  return (
+    <>
+      <header className="page-header">
+        <div>
+          <span className="eyebrow">REGISTREERIMINE</span>
+          <h1>Registreerimislimiidid</h1>
+          <p>
+            Tühi lahter tähendab 0. Muudatus rakendub kohe ega kustuta
+            olemasolevaid registreeringuid.
+          </p>
+        </div>
+        <Link
+          className="secondary-button"
+          href={`/haldus/uritused/${eventId}/registreerimine`}
+        >
+          Tagasi ülevaatesse
+        </Link>
+      </header>
+      {sportRows.length === 0 ? (
+        <section className="empty-state">
+          <h2>Esindajatele avatud alasid ei ole</h2>
+          <p>
+            Lülita spordiala põhiseadetes sisse „Ava kõrgkooli esindajatele
+            registreerimiseks“.
+          </p>
+        </section>
+      ) : (
+        <>
+          <nav className="sport-tabs">
+            {sportRows.map((sport) => (
+              <Link
+                className={sport.id === selected?.id ? "active" : ""}
+                href={`?sportId=${sport.id}`}
+                key={sport.id}
+              >
+                {sport.displayOrder}. {sport.name}
+              </Link>
+            ))}
+          </nav>
+          {selected ? (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>{selected.name}</h2>
+                  <p>
+                    {selected.form === "team"
+                      ? "Limiit tähendab võistkondade arvu."
+                      : "Limiit tähendab individuaalosalejate arvu."}
+                  </p>
+                </div>
+              </div>
+              <LimitsForm
+                eventId={eventId}
+                sportId={selected.id}
+                sexMode={selected.sexMode}
+                institutions={institutionRows}
+                values={values}
+                usage={usage}
+              />
+            </>
+          ) : null}
+        </>
+      )}
+    </>
+  );
 }
-

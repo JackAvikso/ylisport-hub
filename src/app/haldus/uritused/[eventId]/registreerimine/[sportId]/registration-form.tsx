@@ -4,10 +4,45 @@ import { useActionState, useEffect, useState } from "react";
 import { createRegistrationAction, updateRegistrationAction } from "../actions";
 import { ParticipantPicker } from "./participant-picker";
 
-type InitialEntry = { id: string; teamName: string | null; representedInstitutionId: string | null; members: Array<{ id: string; externalId: string; fullName: string; sex: "M" | "N"; institutionId: string; institutionName: string }> };
+type InitialEntry = {
+  id: string;
+  teamName: string | null;
+  representedInstitutionId: string | null;
+  members: Array<{
+    id: string;
+    externalId: string;
+    fullName: string;
+    sex: "M" | "N";
+    institutionId: string;
+    institutionName: string;
+  }>;
+};
 
-export function RegistrationForm({ eventId, sportId, form, teamMaxSize, role, ownInstitutionId, institutions, initialEntry, deadlineIso }: { eventId: string; sportId: string; form: "individual" | "team"; teamMaxSize: number | null; role: "admin" | "entrant" | "representative"; ownInstitutionId: string | null; institutions: Array<{ id: string; name: string }>; initialEntry?: InitialEntry; deadlineIso: string }) {
-  const [state, action, pending] = useActionState(initialEntry ? updateRegistrationAction : createRegistrationAction, {});
+export function RegistrationForm({
+  eventId,
+  sportId,
+  form,
+  teamMaxSize,
+  role,
+  ownInstitutionId,
+  institutions,
+  initialEntry,
+  deadlineIso,
+}: {
+  eventId: string;
+  sportId: string;
+  form: "individual" | "team";
+  teamMaxSize: number | null;
+  role: "admin" | "entrant" | "representative";
+  ownInstitutionId: string | null;
+  institutions: Array<{ id: string; name: string }>;
+  initialEntry?: InitialEntry;
+  deadlineIso: string;
+}) {
+  const [state, action, pending] = useActionState(
+    initialEntry ? updateRegistrationAction : createRegistrationAction,
+    {},
+  );
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (role !== "representative") return;
@@ -16,17 +51,102 @@ export function RegistrationForm({ eventId, sportId, form, teamMaxSize, role, ow
   }, [role]);
   const remainingMs = new Date(deadlineIso).getTime() - now;
   const deadlinePassed = role === "representative" && remainingMs <= 0;
-  return <form action={action} className="form-card registration-form">
-    <fieldset disabled={pending || deadlinePassed}>
-    <input name="eventId" type="hidden" value={eventId} /><input name="sportId" type="hidden" value={sportId} />{initialEntry ? <input name="entryId" type="hidden" value={initialEntry.id} /> : null}
-    {role === "representative" ? <input name="representedInstitutionId" type="hidden" value={ownInstitutionId ?? ""} /> : <label>Esindatav kõrgkool *<select name="representedInstitutionId" required defaultValue={initialEntry?.representedInstitutionId ?? ""}><option value="" disabled>Vali kõrgkool</option>{institutions.map((institution) => <option key={institution.id} value={institution.id}>{institution.name}</option>)}</select></label>}
-    {form === "team" ? <label>Võistkonna nimi *<input name="teamName" required maxLength={240} defaultValue={initialEntry?.teamName ?? ""} /></label> : null}
-    <ParticipantPicker eventId={eventId} multiple={form === "team"} maximum={form === "team" ? (teamMaxSize ?? 10) : 1} initial={initialEntry?.members} />
-    {state.needsLimitConfirmation ? <label className="toggle-row warning-toggle"><input name="confirmOverLimit" type="checkbox" />Kinnitan teadliku registreerimislimiidi ületamise</label> : null}
-    </fieldset>
-    {role === "representative" && remainingMs > 0 && remainingMs <= 30 * 60_000 ? <p className="deadline-warning">Registreerimine sulgub {Math.ceil(remainingMs / 60_000)} minuti pärast.</p> : null}
-    {deadlinePassed ? <p className="form-error" role="alert">Registreerimistähtaeg on möödunud. Salvestamata muudatusi ei rakendata.</p> : null}
-    {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}{state.success ? <p className="form-success" role="status">{state.success}</p> : null}
-    <div className="form-actions"><button className="primary-button" disabled={pending || deadlinePassed} type="submit">{pending ? "Salvestan…" : initialEntry ? "Salvesta muudatused" : form === "team" ? "Lisa võistkond" : "Lisa osaleja"}</button></div>
-  </form>;
+  return (
+    <form action={action} className="form-card registration-form">
+      <fieldset disabled={pending || deadlinePassed}>
+        <input name="eventId" type="hidden" value={eventId} />
+        <input name="sportId" type="hidden" value={sportId} />
+        {initialEntry ? (
+          <input name="entryId" type="hidden" value={initialEntry.id} />
+        ) : null}
+        {role === "representative" ? (
+          <input
+            name="representedInstitutionId"
+            type="hidden"
+            value={ownInstitutionId ?? ""}
+          />
+        ) : (
+          <label>
+            Esindatav kõrgkool *
+            <select
+              name="representedInstitutionId"
+              required
+              defaultValue={initialEntry?.representedInstitutionId ?? ""}
+            >
+              <option value="" disabled>
+                Vali kõrgkool
+              </option>
+              {institutions.map((institution) => (
+                <option key={institution.id} value={institution.id}>
+                  {institution.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {form === "team" ? (
+          <label>
+            Võistkonna nimi *
+            <input
+              name="teamName"
+              required
+              maxLength={240}
+              defaultValue={initialEntry?.teamName ?? ""}
+            />
+          </label>
+        ) : null}
+        <ParticipantPicker
+          eventId={eventId}
+          multiple={form === "team"}
+          maximum={form === "team" ? (teamMaxSize ?? 10) : 1}
+          initial={initialEntry?.members}
+        />
+        {state.needsLimitConfirmation ? (
+          <label className="toggle-row warning-toggle">
+            <input name="confirmOverLimit" type="checkbox" />
+            Kinnitan teadliku registreerimislimiidi ületamise
+          </label>
+        ) : null}
+      </fieldset>
+      {role === "representative" &&
+      remainingMs > 0 &&
+      remainingMs <= 30 * 60_000 ? (
+        <p className="deadline-warning">
+          Registreerimine sulgub {Math.ceil(remainingMs / 60_000)} minuti
+          pärast.
+        </p>
+      ) : null}
+      {deadlinePassed ? (
+        <p className="form-error" role="alert">
+          Registreerimistähtaeg on möödunud. Salvestamata muudatusi ei
+          rakendata.
+        </p>
+      ) : null}
+      {state.error ? (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p className="form-success" role="status">
+          {state.success}
+        </p>
+      ) : null}
+      <div className="form-actions">
+        <button
+          className="primary-button"
+          disabled={pending || deadlinePassed}
+          type="submit"
+        >
+          {pending
+            ? "Salvestan…"
+            : initialEntry
+              ? "Salvesta muudatused"
+              : form === "team"
+                ? "Lisa võistkond"
+                : "Lisa osaleja"}
+        </button>
+      </div>
+    </form>
+  );
 }

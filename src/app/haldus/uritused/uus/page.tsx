@@ -6,10 +6,15 @@ export default async function NewEventPage() {
   return (
     <>
       <header className="page-header">
-        <div><span className="eyebrow">ÜRITUSED</span><h1>Loo uus üritus</h1><p>Üritus koondab osalejad, spordialad, registreeringud ja tulemused.</p></div>
+        <div>
+          <span className="eyebrow">ÜRITUSED</span>
+          <h1>Loo uus üritus</h1>
+          <p>
+            Üritus koondab osalejad, spordialad, registreeringud ja tulemused.
+          </p>
+        </div>
       </header>
       <EventForm />
     </>
   );
 }
-

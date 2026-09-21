@@ -9,18 +9,66 @@ export function EventForm() {
   return (
     <form action={action} className="form-card">
       <div className="form-grid">
-        <label className="span-two">Ürituse nimi *<input name="name" defaultValue={state.fields?.name} required /></label>
-        <label>Avaliku aadressi lõpp *<input name="publicSlug" defaultValue={state.fields?.publicSlug} placeholder="uliopilasmangud-2026" required /></label>
-        <label>Toimumiskoht<input name="location" defaultValue={state.fields?.location} /></label>
-        <label>Algus *<input name="startsAt" type="datetime-local" defaultValue={state.fields?.startsAt} required /></label>
-        <label>Lõpp *<input name="endsAt" type="datetime-local" defaultValue={state.fields?.endsAt} required /></label>
-        <label className="span-two">Kirjeldus<textarea name="description" defaultValue={state.fields?.description} rows={5} /></label>
-        <label className="span-two">Ürituse logo (PNG või JPG, kuni 2 MB)<input name="logo" type="file" accept="image/png,image/jpeg" /></label>
+        <label className="span-two">
+          Ürituse nimi *
+          <input name="name" defaultValue={state.fields?.name} required />
+        </label>
+        <label>
+          Avaliku aadressi lõpp *
+          <input
+            name="publicSlug"
+            defaultValue={state.fields?.publicSlug}
+            placeholder="uliopilasmangud-2026"
+            required
+          />
+        </label>
+        <label>
+          Toimumiskoht
+          <input name="location" defaultValue={state.fields?.location} />
+        </label>
+        <label>
+          Algus *
+          <input
+            name="startsAt"
+            type="datetime-local"
+            defaultValue={state.fields?.startsAt}
+            required
+          />
+        </label>
+        <label>
+          Lõpp *
+          <input
+            name="endsAt"
+            type="datetime-local"
+            defaultValue={state.fields?.endsAt}
+            required
+          />
+        </label>
+        <label className="span-two">
+          Kirjeldus
+          <textarea
+            name="description"
+            defaultValue={state.fields?.description}
+            rows={5}
+          />
+        </label>
+        <label className="span-two">
+          Ürituse logo (PNG või JPG, kuni 2 MB)
+          <input name="logo" type="file" accept="image/png,image/jpeg" />
+        </label>
       </div>
-      {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}
+      {state.error ? (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
       <div className="form-actions">
-        <a className="secondary-button" href="/haldus">Tühista</a>
-        <button className="primary-button" disabled={pending} type="submit">{pending ? "Salvestan…" : "Loo üritus"}</button>
+        <a className="secondary-button" href="/haldus">
+          Tühista
+        </a>
+        <button className="primary-button" disabled={pending} type="submit">
+          {pending ? "Salvestan…" : "Loo üritus"}
+        </button>
       </div>
     </form>
   );

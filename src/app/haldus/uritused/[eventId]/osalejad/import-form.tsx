@@ -8,12 +8,52 @@ export function ParticipantImportForm({ eventId }: { eventId: string }) {
   return (
     <form action={action} className="upload-form">
       <input name="eventId" type="hidden" value={eventId} />
-      <label>Osalejate Excel (.xlsx)<input name="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required /></label>
-      <button className="primary-button" disabled={pending} type="submit">{pending ? "Impordin…" : "Impordi osalejad"}</button>
-      <a className="secondary-button" href={`/api/events/${eventId}/participants/template`}>Laadi näidisfail</a>
-      {state.error ? <p className="form-error span-all" role="alert">{state.error}</p> : null}
-      {state.summary ? <div className={state.summary.invalid ? "import-summary has-errors span-all" : "import-summary span-all"} role="status"><strong>Imporditi {state.summary.imported} rida</strong><span>Korras: {state.summary.valid} · parandamist vajab: {state.summary.invalid}</span>{state.summary.issues.length ? <ul>{state.summary.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul> : null}</div> : null}
+      <label>
+        Osalejate Excel (.xlsx)
+        <input
+          name="file"
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          required
+        />
+      </label>
+      <button className="primary-button" disabled={pending} type="submit">
+        {pending ? "Impordin…" : "Impordi osalejad"}
+      </button>
+      <a
+        className="secondary-button"
+        href={`/api/events/${eventId}/participants/template`}
+      >
+        Laadi näidisfail
+      </a>
+      {state.error ? (
+        <p className="form-error span-all" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.summary ? (
+        <div
+          className={
+            state.summary.invalid
+              ? "import-summary has-errors span-all"
+              : "import-summary span-all"
+          }
+          role="status"
+        >
+          <strong>Imporditi {state.summary.imported} rida</strong>
+          <span>
+            Korras: {state.summary.valid} · parandamist vajab:{" "}
+            {state.summary.invalid}
+          </span>
+          {state.summary.issues.length ? (
+            <ul>
+              {state.summary.issues.map((issue) => (
+                <li key={issue}>{issue}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
     </form>
   );
 }
-

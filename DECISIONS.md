@@ -18,4 +18,3 @@
 - Objektisalvestuse teenusepakkuja.
 - E-posti saatmine ja paroolitaaste e-posti kaudu.
 - Kõrgkooli esindaja eraldi telefonioptimeerimine.
-

@@ -15,28 +15,75 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
-export const eventStatus = pgEnum("event_status", ["draft", "active", "finished"]);
+export const eventStatus = pgEnum("event_status", [
+  "draft",
+  "active",
+  "finished",
+]);
 export const userStatus = pgEnum("user_status", ["active", "blocked"]);
-export const eventRole = pgEnum("event_role", ["admin", "entrant", "representative"]);
+export const eventRole = pgEnum("event_role", [
+  "admin",
+  "entrant",
+  "representative",
+]);
 export const sex = pgEnum("sex", ["M", "N"]);
 export const sportForm = pgEnum("sport_form", ["individual", "team"]);
 export const sexMode = pgEnum("sex_mode", ["mixed", "separate"]);
-export const resultType = pgEnum("result_type", ["points", "manual_place", "time", "points_and_time"]);
-export const sortDirection = pgEnum("sort_direction", ["ascending", "descending"]);
+export const resultType = pgEnum("result_type", [
+  "points",
+  "manual_place",
+  "time",
+  "points_and_time",
+]);
+export const sortDirection = pgEnum("sort_direction", [
+  "ascending",
+  "descending",
+]);
 export const combinedPrimary = pgEnum("combined_primary", ["points", "time"]);
 export const entryCategory = pgEnum("entry_category", ["M", "N", "mixed"]);
 export const entryKind = pgEnum("entry_kind", ["individual", "team"]);
-export const entryStatus = pgEnum("entry_status", ["registered", "incomplete", "withdrawn"]);
-export const resultStatus = pgEnum("result_status", ["missing", "valid", "dsq", "dns"]);
-export const publicationState = pgEnum("publication_state", ["hidden", "preliminary", "final"]);
-export const resultLifecycle = pgEnum("result_lifecycle", ["empty", "editing", "locked", "final"]);
-export const publicationKind = pgEnum("publication_kind", ["sport", "performance", "activity"]);
-export const exportState = pgEnum("export_state", ["queued", "running", "completed", "failed"]);
+export const entryStatus = pgEnum("entry_status", [
+  "registered",
+  "incomplete",
+  "withdrawn",
+]);
+export const resultStatus = pgEnum("result_status", [
+  "missing",
+  "valid",
+  "dsq",
+  "dns",
+]);
+export const publicationState = pgEnum("publication_state", [
+  "hidden",
+  "preliminary",
+  "final",
+]);
+export const resultLifecycle = pgEnum("result_lifecycle", [
+  "empty",
+  "editing",
+  "locked",
+  "final",
+]);
+export const publicationKind = pgEnum("publication_kind", [
+  "sport",
+  "performance",
+  "activity",
+]);
+export const exportState = pgEnum("export_state", [
+  "queued",
+  "running",
+  "completed",
+  "failed",
+]);
 export const exportFormat = pgEnum("export_format", ["xlsx", "pdf", "zip"]);
 
 const timestamps = {
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 };
 
 export const users = pgTable(
@@ -63,10 +110,17 @@ export const sessions = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [uniqueIndex("sessions_token_hash_unique").on(table.tokenHash), index("sessions_user_idx").on(table.userId)],
+  (table) => [
+    uniqueIndex("sessions_token_hash_unique").on(table.tokenHash),
+    index("sessions_user_idx").on(table.userId),
+  ],
 );
 
 export const loginAttempts = pgTable(
@@ -75,11 +129,18 @@ export const loginAttempts = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     keyHash: varchar("key_hash", { length: 64 }).notNull(),
     attempts: integer("attempts").notNull().default(0),
-    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     blockedUntil: timestamp("blocked_until", { withTimezone: true }),
-    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [uniqueIndex("login_attempts_key_unique").on(table.keyHash), index("login_attempts_blocked_idx").on(table.blockedUntil)],
+  (table) => [
+    uniqueIndex("login_attempts_key_unique").on(table.keyHash),
+    index("login_attempts_blocked_idx").on(table.blockedUntil),
+  ],
 );
 
 export const events = pgTable(
@@ -94,7 +155,9 @@ export const events = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     status: eventStatus("status").notNull().default("draft"),
-    representativeRegistrationOpen: boolean("representative_registration_open").notNull().default(false),
+    representativeRegistrationOpen: boolean("representative_registration_open")
+      .notNull()
+      .default(false),
     ...timestamps,
   },
   (table) => [uniqueIndex("events_public_slug_unique").on(table.publicSlug)],
@@ -110,9 +173,14 @@ export const eventUsers = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     role: eventRole("role").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [primaryKey({ columns: [table.eventId, table.userId] }), index("event_users_role_idx").on(table.eventId, table.role)],
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.userId] }),
+    index("event_users_role_idx").on(table.eventId, table.role),
+  ],
 );
 
 export const institutions = pgTable(
@@ -126,7 +194,12 @@ export const institutions = pgTable(
     normalizedName: varchar("normalized_name", { length: 240 }).notNull(),
     ...timestamps,
   },
-  (table) => [uniqueIndex("institutions_event_name_unique").on(table.eventId, table.normalizedName)],
+  (table) => [
+    uniqueIndex("institutions_event_name_unique").on(
+      table.eventId,
+      table.normalizedName,
+    ),
+  ],
 );
 
 export const participants = pgTable(
@@ -139,17 +212,28 @@ export const participants = pgTable(
     externalId: varchar("external_id", { length: 80 }),
     fullName: varchar("full_name", { length: 240 }),
     sex: sex("sex"),
-    institutionId: uuid("institution_id").references(() => institutions.id, { onDelete: "restrict" }),
+    institutionId: uuid("institution_id").references(() => institutions.id, {
+      onDelete: "restrict",
+    }),
     comment: text("comment"),
     sourceRow: integer("source_row"),
     hasImportError: boolean("has_import_error").notNull().default(false),
-    importErrors: jsonb("import_errors").$type<string[]>().notNull().default([]),
+    importErrors: jsonb("import_errors")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     ...timestamps,
   },
   (table) => [
-    index("participants_event_external_id_idx").on(table.eventId, table.externalId),
+    index("participants_event_external_id_idx").on(
+      table.eventId,
+      table.externalId,
+    ),
     index("participants_event_name_idx").on(table.eventId, table.fullName),
-    index("participants_event_institution_idx").on(table.eventId, table.institutionId),
+    index("participants_event_institution_idx").on(
+      table.eventId,
+      table.institutionId,
+    ),
   ],
 );
 
@@ -170,17 +254,31 @@ export const sports = pgTable(
     resultType: resultType("result_type").notNull(),
     pointsDirection: sortDirection("points_direction"),
     combinedPrimary: combinedPrimary("combined_primary"),
-    timeHasSeparateStart: boolean("time_has_separate_start").notNull().default(false),
-    includeInPerformance: boolean("include_in_performance").notNull().default(true),
-    openToRepresentatives: boolean("open_to_representatives").notNull().default(false),
+    timeHasSeparateStart: boolean("time_has_separate_start")
+      .notNull()
+      .default(false),
+    includeInPerformance: boolean("include_in_performance")
+      .notNull()
+      .default(true),
+    openToRepresentatives: boolean("open_to_representatives")
+      .notNull()
+      .default(false),
     registrationPaused: boolean("registration_paused").notNull().default(false),
     settingsLocked: boolean("settings_locked").notNull().default(false),
-    resultLifecycle: resultLifecycle("result_lifecycle").notNull().default("empty"),
+    resultLifecycle: resultLifecycle("result_lifecycle")
+      .notNull()
+      .default("empty"),
     ...timestamps,
   },
   (table) => [
-    uniqueIndex("sports_event_name_unique").on(table.eventId, table.normalizedName),
-    uniqueIndex("sports_event_order_unique").on(table.eventId, table.displayOrder),
+    uniqueIndex("sports_event_name_unique").on(
+      table.eventId,
+      table.normalizedName,
+    ),
+    uniqueIndex("sports_event_order_unique").on(
+      table.eventId,
+      table.displayOrder,
+    ),
     index("sports_event_start_idx").on(table.eventId, table.startsAt),
   ],
 );
@@ -197,11 +295,16 @@ export const representativeAssignments = pgTable(
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institutions.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.eventId, table.userId] }),
-    index("representative_assignments_institution_idx").on(table.eventId, table.institutionId),
+    index("representative_assignments_institution_idx").on(
+      table.eventId,
+      table.institutionId,
+    ),
   ],
 );
 
@@ -219,7 +322,13 @@ export const registrationLimits = pgTable(
     maximumEntries: integer("maximum_entries").notNull(),
     ...timestamps,
   },
-  (table) => [uniqueIndex("registration_limits_scope_unique").on(table.sportId, table.institutionId, table.category)],
+  (table) => [
+    uniqueIndex("registration_limits_scope_unique").on(
+      table.sportId,
+      table.institutionId,
+      table.category,
+    ),
+  ],
 );
 
 export const entries = pgTable(
@@ -232,17 +341,32 @@ export const entries = pgTable(
     kind: entryKind("kind").notNull(),
     teamName: varchar("team_name", { length: 240 }),
     normalizedTeamName: varchar("normalized_team_name", { length: 240 }),
-    representedInstitutionId: uuid("represented_institution_id").references(() => institutions.id, { onDelete: "restrict" }),
+    representedInstitutionId: uuid("represented_institution_id").references(
+      () => institutions.id,
+      { onDelete: "restrict" },
+    ),
     category: entryCategory("category").notNull(),
     status: entryStatus("status").notNull().default("registered"),
-    registeredByUserId: uuid("registered_by_user_id").references(() => users.id, { onDelete: "set null" }),
-    registrationWarningCodes: jsonb("registration_warning_codes").$type<string[]>().notNull().default([]),
+    registeredByUserId: uuid("registered_by_user_id").references(
+      () => users.id,
+      { onDelete: "set null" },
+    ),
+    registrationWarningCodes: jsonb("registration_warning_codes")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     ...timestamps,
   },
   (table) => [
-    uniqueIndex("entries_sport_team_name_unique").on(table.sportId, table.normalizedTeamName),
+    uniqueIndex("entries_sport_team_name_unique").on(
+      table.sportId,
+      table.normalizedTeamName,
+    ),
     index("entries_sport_category_idx").on(table.sportId, table.category),
-    index("entries_represented_institution_idx").on(table.sportId, table.representedInstitutionId),
+    index("entries_represented_institution_idx").on(
+      table.sportId,
+      table.representedInstitutionId,
+    ),
   ],
 );
 
@@ -256,11 +380,16 @@ export const entryMembers = pgTable(
       .notNull()
       .references(() => participants.id, { onDelete: "cascade" }),
     memberOrder: integer("member_order").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.entryId, table.participantId] }),
-    uniqueIndex("entry_members_order_unique").on(table.entryId, table.memberOrder),
+    uniqueIndex("entry_members_order_unique").on(
+      table.entryId,
+      table.memberOrder,
+    ),
     index("entry_members_participant_idx").on(table.participantId),
   ],
 );
@@ -280,25 +409,37 @@ export const results = pgTable(
     elapsedCentiseconds: integer("elapsed_centiseconds"),
     rankFrom: integer("rank_from"),
     rankTo: integer("rank_to"),
-    performancePoints: numeric("performance_points", { precision: 8, scale: 2 }),
+    performancePoints: numeric("performance_points", {
+      precision: 8,
+      scale: 2,
+    }),
     version: integer("version").notNull().default(1),
     ...timestamps,
   },
-  (table) => [uniqueIndex("results_entry_unique").on(table.entryId), index("results_status_idx").on(table.status)],
+  (table) => [
+    uniqueIndex("results_entry_unique").on(table.entryId),
+    index("results_status_idx").on(table.status),
+  ],
 );
 
 export const resultImportErrors = pgTable(
   "result_import_errors",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    sportId: uuid("sport_id").notNull().references(() => sports.id, { onDelete: "cascade" }),
+    sportId: uuid("sport_id")
+      .notNull()
+      .references(() => sports.id, { onDelete: "cascade" }),
     sourceRow: integer("source_row").notNull(),
     rawData: jsonb("raw_data").$type<Record<string, unknown>>().notNull(),
     errors: jsonb("errors").$type<string[]>().notNull(),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("result_import_errors_sport_idx").on(table.sportId, table.resolvedAt)],
+  (table) => [
+    index("result_import_errors_sport_idx").on(table.sportId, table.resolvedAt),
+  ],
 );
 
 export const sportLocks = pgTable(
@@ -313,8 +454,12 @@ export const sportLocks = pgTable(
     sessionId: uuid("session_id")
       .notNull()
       .references(() => sessions.id, { onDelete: "cascade" }),
-    acquiredAt: timestamp("acquired_at", { withTimezone: true }).notNull().defaultNow(),
-    heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }).notNull().defaultNow(),
+    acquiredAt: timestamp("acquired_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    heartbeatAt: timestamp("heartbeat_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (table) => [index("sport_locks_expiry_idx").on(table.expiresAt)],
@@ -327,33 +472,51 @@ export const publications = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
-    sportId: uuid("sport_id").references(() => sports.id, { onDelete: "cascade" }),
+    sportId: uuid("sport_id").references(() => sports.id, {
+      onDelete: "cascade",
+    }),
     kind: publicationKind("kind").notNull(),
     state: publicationState("state").notNull().default("hidden"),
     version: integer("version").notNull().default(1),
     snapshot: jsonb("snapshot").$type<Record<string, unknown>>(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
-    publishedByUserId: uuid("published_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    publishedByUserId: uuid("published_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     ...timestamps,
   },
-  (table) => [index("publications_event_kind_idx").on(table.eventId, table.kind, table.state)],
+  (table) => [
+    index("publications_event_kind_idx").on(
+      table.eventId,
+      table.kind,
+      table.state,
+    ),
+  ],
 );
 
 export const auditLogs = pgTable(
   "audit_logs",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
-    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
-    actorUserId: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    eventId: uuid("event_id").references(() => events.id, {
+      onDelete: "set null",
+    }),
+    actorUserId: uuid("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     action: varchar("action", { length: 120 }).notNull(),
     entityType: varchar("entity_type", { length: 80 }).notNull(),
     entityId: text("entity_id"),
     previousValue: jsonb("previous_value").$type<Record<string, unknown>>(),
     nextValue: jsonb("next_value").$type<Record<string, unknown>>(),
     metadata: jsonb("metadata").$type<Record<string, unknown>>(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("audit_logs_event_created_idx").on(table.eventId, table.createdAt)],
+  (table) => [
+    index("audit_logs_event_created_idx").on(table.eventId, table.createdAt),
+  ],
 );
 
 export const exportJobs = pgTable(
@@ -363,8 +526,12 @@ export const exportJobs = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
-    sportId: uuid("sport_id").references(() => sports.id, { onDelete: "cascade" }),
-    requestedByUserId: uuid("requested_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    sportId: uuid("sport_id").references(() => sports.id, {
+      onDelete: "cascade",
+    }),
+    requestedByUserId: uuid("requested_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     format: exportFormat("format").notNull(),
     state: exportState("state").notNull().default("queued"),
     inputVersion: integer("input_version").notNull(),
@@ -373,7 +540,9 @@ export const exportJobs = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     invalidatedAt: timestamp("invalidated_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [index("export_jobs_state_idx").on(table.state, table.createdAt)],
 );

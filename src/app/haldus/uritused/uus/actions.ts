@@ -8,9 +8,15 @@ import { eventInputSchema } from "@/domain/event";
 import { redirect } from "next/navigation";
 import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 
-export type CreateEventState = { error?: string; fields?: Record<string, string> };
+export type CreateEventState = {
+  error?: string;
+  fields?: Record<string, string>;
+};
 
-export async function createEventAction(_previous: CreateEventState, formData: FormData): Promise<CreateEventState> {
+export async function createEventAction(
+  _previous: CreateEventState,
+  formData: FormData,
+): Promise<CreateEventState> {
   const user = await requireSystemAdmin();
   const startsAtInput = String(formData.get("startsAt") ?? "");
   const endsAtInput = String(formData.get("endsAt") ?? "");
@@ -26,17 +32,53 @@ export async function createEventAction(_previous: CreateEventState, formData: F
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Kontrolli sisestatud andmeid.",
-      fields: { name: raw.name, publicSlug: raw.publicSlug, description: raw.description ?? "", location: raw.location ?? "", startsAt: startsAtInput, endsAt: endsAtInput },
+      fields: {
+        name: raw.name,
+        publicSlug: raw.publicSlug,
+        description: raw.description ?? "",
+        location: raw.location ?? "",
+        startsAt: startsAtInput,
+        endsAt: endsAtInput,
+      },
     };
   }
 
   const db = getDatabase();
-  const [duplicate] = await db.select({ id: events.id }).from(events).where(eq(events.publicSlug, parsed.data.publicSlug)).limit(1);
-  if (duplicate) return { error: "See avaliku aadressi lõpp on juba kasutusel.", fields: { name: raw.name, publicSlug: raw.publicSlug, description: raw.description ?? "", location: raw.location ?? "", startsAt: startsAtInput, endsAt: endsAtInput } };
+  const [duplicate] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(eq(events.publicSlug, parsed.data.publicSlug))
+    .limit(1);
+  if (duplicate)
+    return {
+      error: "See avaliku aadressi lõpp on juba kasutusel.",
+      fields: {
+        name: raw.name,
+        publicSlug: raw.publicSlug,
+        description: raw.description ?? "",
+        location: raw.location ?? "",
+        startsAt: startsAtInput,
+        endsAt: endsAtInput,
+      },
+    };
   const logo = formData.get("logo");
   let logoPath: string | null = null;
   if (logo instanceof File && logo.size > 0) {
-    if (logo.size > 2 * 1024 * 1024 || (logo.type !== "image/png" && logo.type !== "image/jpeg")) return { error: "Logo peab olema PNG- või JPG-fail suurusega kuni 2 MB.", fields: { name: raw.name, publicSlug: raw.publicSlug, description: raw.description ?? "", location: raw.location ?? "", startsAt: startsAtInput, endsAt: endsAtInput } };
+    if (
+      logo.size > 2 * 1024 * 1024 ||
+      (logo.type !== "image/png" && logo.type !== "image/jpeg")
+    )
+      return {
+        error: "Logo peab olema PNG- või JPG-fail suurusega kuni 2 MB.",
+        fields: {
+          name: raw.name,
+          publicSlug: raw.publicSlug,
+          description: raw.description ?? "",
+          location: raw.location ?? "",
+          startsAt: startsAtInput,
+          endsAt: endsAtInput,
+        },
+      };
     logoPath = `data:${logo.type};base64,${Buffer.from(await logo.arrayBuffer()).toString("base64")}`;
   }
   const eventId = await db.transaction(async (tx) => {
@@ -52,7 +94,9 @@ export async function createEventAction(_previous: CreateEventState, formData: F
         logoPath,
       })
       .returning({ id: events.id });
-    await tx.insert(eventUsers).values({ eventId: event.id, userId: user.id, role: "admin" });
+    await tx
+      .insert(eventUsers)
+      .values({ eventId: event.id, userId: user.id, role: "admin" });
     await tx.insert(auditLogs).values({
       eventId: event.id,
       actorUserId: user.id,

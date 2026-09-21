@@ -30,7 +30,11 @@ export default async function ManagementHomePage() {
           <h1>Üritused</h1>
           <p>Vali olemasolev üritus või loo uus võistluskeskkond.</p>
         </div>
-        {user.isSystemAdmin ? <Link className="primary-button" href="/haldus/uritused/uus">Loo üritus</Link> : null}
+        {user.isSystemAdmin ? (
+          <Link className="primary-button" href="/haldus/uritused/uus">
+            Loo üritus
+          </Link>
+        ) : null}
       </header>
 
       <section className="data-panel">
@@ -47,7 +51,13 @@ export default async function ManagementHomePage() {
                   <strong>{event.name}</strong>
                   <small>{event.location || "Toimumiskoht määramata"}</small>
                 </span>
-                <span className={`state state-${event.status}`}>{event.status === "draft" ? "Ettevalmistamisel" : event.status === "active" ? "Aktiivne" : "Lõpetatud"}</span>
+                <span className={`state state-${event.status}`}>
+                  {event.status === "draft"
+                    ? "Ettevalmistamisel"
+                    : event.status === "active"
+                      ? "Aktiivne"
+                      : "Lõpetatud"}
+                </span>
               </Link>
             ))}
           </div>

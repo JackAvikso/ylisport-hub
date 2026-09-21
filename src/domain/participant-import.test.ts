@@ -1,8 +1,15 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { createParticipantTemplate, parseParticipantWorkbook, PARTICIPANT_HEADERS } from "./participant-import";
+import {
+  createParticipantTemplate,
+  parseParticipantWorkbook,
+  PARTICIPANT_HEADERS,
+} from "./participant-import";
 
-async function workbookBuffer(rows: unknown[][], headers: readonly string[] = PARTICIPANT_HEADERS): Promise<ArrayBuffer> {
+async function workbookBuffer(
+  rows: unknown[][],
+  headers: readonly string[] = PARTICIPANT_HEADERS,
+): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet("Osalejad");
   sheet.addRow([...headers]);
@@ -12,29 +19,61 @@ async function workbookBuffer(rows: unknown[][], headers: readonly string[] = PA
 
 describe("osalejate Exceli import", () => {
   it("loeb korrektse rea ja ühtlustab soo suurtäheks", async () => {
-    const result = await parseParticipantWorkbook(await workbookBuffer([["001", "Mari Maasik", "n", "Tartu Ülikool", "Kapten"]]));
+    const result = await parseParticipantWorkbook(
+      await workbookBuffer([
+        ["001", "Mari Maasik", "n", "Tartu Ülikool", "Kapten"],
+      ]),
+    );
     expect(result.headerErrors).toEqual([]);
-    expect(result.rows[0]).toMatchObject({ externalId: "001", fullName: "Mari Maasik", sex: "N", institutionName: "Tartu Ülikool", comment: "Kapten", errors: [] });
+    expect(result.rows[0]).toMatchObject({
+      externalId: "001",
+      fullName: "Mari Maasik",
+      sex: "N",
+      institutionName: "Tartu Ülikool",
+      comment: "Kapten",
+      errors: [],
+    });
   });
 
   it("säilitab vigase rea ja kirjeldab kõiki vigu", async () => {
-    const result = await parseParticipantWorkbook(await workbookBuffer([["", "", "X", "", ""]]));
+    const result = await parseParticipantWorkbook(
+      await workbookBuffer([["", "", "X", "", ""]]),
+    );
     expect(result.rows).toHaveLength(1);
-    expect(result.rows[0].errors).toEqual(["ID puudub", "Nimi puudub", "Sugu peab olema M või N", "Kõrgkool puudub"]);
+    expect(result.rows[0].errors).toEqual([
+      "ID puudub",
+      "Nimi puudub",
+      "Sugu peab olema M või N",
+      "Kõrgkool puudub",
+    ]);
   });
 
   it("märgib kõik failis korduva ID-ga read", async () => {
-    const result = await parseParticipantWorkbook(await workbookBuffer([["7", "Mari", "N", "Kool A"], ["7", "Jaan", "M", "Kool B"]]));
-    expect(result.rows.every((row) => row.errors.includes("ID kordub impordifailis"))).toBe(true);
+    const result = await parseParticipantWorkbook(
+      await workbookBuffer([
+        ["7", "Mari", "N", "Kool A"],
+        ["7", "Jaan", "M", "Kool B"],
+      ]),
+    );
+    expect(
+      result.rows.every((row) =>
+        row.errors.includes("ID kordub impordifailis"),
+      ),
+    ).toBe(true);
   });
 
   it("märgib olemasoleva ID, kuid ei katkesta importi", async () => {
-    const result = await parseParticipantWorkbook(await workbookBuffer([["7", "Mari", "N", "Kool A"]]), new Set(["7"]));
+    const result = await parseParticipantWorkbook(
+      await workbookBuffer([["7", "Mari", "N", "Kool A"]]),
+      new Set(["7"]),
+    );
     expect(result.rows[0].errors).toContain("ID on juba osalejate nimekirjas");
   });
 
   it("annab vale veerupäise kohta arusaadava vea", async () => {
-    const result = await parseParticipantWorkbook(await workbookBuffer([], ["Vale", "Nimi", "Sugu", "Kool", "Kommentaar"]));
+    const result = await parseParticipantWorkbook(
+      await workbookBuffer([], ["Vale", "Nimi", "Sugu", "Kool", "Kommentaar"]),
+    );
     expect(result.headerErrors).toHaveLength(4);
   });
 

@@ -3,7 +3,15 @@
 import { useActionState, useState } from "react";
 import { resetPasswordAction, setUserBlockedAction } from "./actions";
 
-export function UserActions({ userId, blocked, disabled }: { userId: string; blocked: boolean; disabled: boolean }) {
+export function UserActions({
+  userId,
+  blocked,
+  disabled,
+}: {
+  userId: string;
+  blocked: boolean;
+  disabled: boolean;
+}) {
   const [resetOpen, setResetOpen] = useState(false);
   const [state, resetAction, pending] = useActionState(resetPasswordAction, {});
 
@@ -14,16 +22,36 @@ export function UserActions({ userId, blocked, disabled }: { userId: string; blo
       <form action={setUserBlockedAction}>
         <input name="userId" type="hidden" value={userId} />
         <input name="blocked" type="hidden" value={String(!blocked)} />
-        <button className="link-button" type="submit">{blocked ? "Aktiveeri" : "Blokeeri"}</button>
+        <button className="link-button" type="submit">
+          {blocked ? "Aktiveeri" : "Blokeeri"}
+        </button>
       </form>
-      <button className="link-button" type="button" onClick={() => setResetOpen((value) => !value)}>Lähtesta parool</button>
+      <button
+        className="link-button"
+        type="button"
+        onClick={() => setResetOpen((value) => !value)}
+      >
+        Lähtesta parool
+      </button>
       {resetOpen ? (
         <form action={resetAction} className="password-reset-form">
           <input name="userId" type="hidden" value={userId} />
-          <input name="temporaryPassword" type="password" minLength={12} placeholder="Uus ajutine parool" required />
-          <button className="secondary-button" disabled={pending} type="submit">Salvesta</button>
-          {state.error ? <small className="error-text">{state.error}</small> : null}
-          {state.success ? <small className="success-text">{state.success}</small> : null}
+          <input
+            name="temporaryPassword"
+            type="password"
+            minLength={12}
+            placeholder="Uus ajutine parool"
+            required
+          />
+          <button className="secondary-button" disabled={pending} type="submit">
+            Salvesta
+          </button>
+          {state.error ? (
+            <small className="error-text">{state.error}</small>
+          ) : null}
+          {state.success ? (
+            <small className="success-text">{state.success}</small>
+          ) : null}
         </form>
       ) : null}
     </div>

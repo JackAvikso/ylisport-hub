@@ -5,283 +5,1045 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEventAccess, requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { auditLogs, entries, entryMembers, events, exportJobs, institutions, participants, publications, registrationLimits, representativeAssignments, results, sportLocks, sports } from "@/db/schema";
-import { deriveEntryCategory, registrationAvailability, registrationWarnings } from "@/domain/registration";
+import {
+  auditLogs,
+  entries,
+  entryMembers,
+  events,
+  exportJobs,
+  institutions,
+  participants,
+  publications,
+  registrationLimits,
+  representativeAssignments,
+  results,
+  sportLocks,
+  sports,
+} from "@/db/schema";
+import {
+  deriveEntryCategory,
+  registrationAvailability,
+  registrationWarnings,
+} from "@/domain/registration";
 import { normalizeSportName, registrationDeadline } from "@/domain/sport";
-import { acquireSportLock, forceReleaseSportLock, releaseSportLock, renewSportLock, SportLockError } from "@/registration/lock-service";
+import {
+  acquireSportLock,
+  forceReleaseSportLock,
+  releaseSportLock,
+  renewSportLock,
+  SportLockError,
+} from "@/registration/lock-service";
 import { recalculateSportRankings } from "@/results/service";
 
-export type RegistrationActionState = { error?: string; success?: string; needsLimitConfirmation?: boolean };
+export type RegistrationActionState = {
+  error?: string;
+  success?: string;
+  needsLimitConfirmation?: boolean;
+};
 
-async function requireOwnActiveLock(sportId: string, userId: string, sessionId: string): Promise<boolean> {
-  const [lock] = await getDatabase().select({ sportId: sportLocks.sportId }).from(sportLocks).where(and(eq(sportLocks.sportId, sportId), eq(sportLocks.ownerUserId, userId), eq(sportLocks.sessionId, sessionId), gt(sportLocks.expiresAt, new Date()))).limit(1);
+async function requireOwnActiveLock(
+  sportId: string,
+  userId: string,
+  sessionId: string,
+): Promise<boolean> {
+  const [lock] = await getDatabase()
+    .select({ sportId: sportLocks.sportId })
+    .from(sportLocks)
+    .where(
+      and(
+        eq(sportLocks.sportId, sportId),
+        eq(sportLocks.ownerUserId, userId),
+        eq(sportLocks.sessionId, sessionId),
+        gt(sportLocks.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
   return Boolean(lock);
 }
 
-export async function openRegistrationEditorAction(formData: FormData): Promise<void> {
+export async function openRegistrationEditorAction(
+  formData: FormData,
+): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAccess(eventId);
   const db = getDatabase();
   const [[sport], [event], [publication]] = await Promise.all([
-    db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1),
+    db
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .limit(1),
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
-    db.select({ state: publications.state }).from(publications).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport"))).limit(1),
+    db
+      .select({ state: publications.state })
+      .from(publications)
+      .where(
+        and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
+      )
+      .limit(1),
   ]);
-  if (!sport || !event) redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Spordiala ei leitud.")}`);
-  if (event.status === "finished") redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Lõpetatud üritust ei saa muuta.")}`);
-  if (publication && publication.state !== "hidden") redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Avaldatud tulemused tuleb enne tulemuste vaatest avalikust maha võtta.")}`);
-  if (access.role === "representative" && (!event.representativeRegistrationOpen || !sport.openToRepresentatives || sport.registrationPaused || registrationDeadline(sport.startsAt) <= new Date())) {
-    redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Registreerimine ei ole sellel alal praegu muutmiseks avatud.")}`);
+  if (!sport || !event)
+    redirect(
+      `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Spordiala ei leitud.")}`,
+    );
+  if (event.status === "finished")
+    redirect(
+      `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Lõpetatud üritust ei saa muuta.")}`,
+    );
+  if (publication && publication.state !== "hidden")
+    redirect(
+      `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Avaldatud tulemused tuleb enne tulemuste vaatest avalikust maha võtta.")}`,
+    );
+  if (
+    access.role === "representative" &&
+    (!event.representativeRegistrationOpen ||
+      !sport.openToRepresentatives ||
+      sport.registrationPaused ||
+      registrationDeadline(sport.startsAt) <= new Date())
+  ) {
+    redirect(
+      `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Registreerimine ei ole sellel alal praegu muutmiseks avatud.")}`,
+    );
   }
   try {
-    await acquireSportLock({ eventId, sportId, userId: access.user.id, sessionId: access.user.sessionId });
+    await acquireSportLock({
+      eventId,
+      sportId,
+      userId: access.user.id,
+      sessionId: access.user.sessionId,
+    });
   } catch (error) {
-    const message = error instanceof SportLockError ? error.message + (error.owner ? ` Kasutaja: ${error.owner}.` : "") : "Muutmislukku ei õnnestunud võtta.";
-    redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent(message)}`);
+    const message =
+      error instanceof SportLockError
+        ? error.message + (error.owner ? ` Kasutaja: ${error.owner}.` : "")
+        : "Muutmislukku ei õnnestunud võtta.";
+    redirect(
+      `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent(message)}`,
+    );
   }
   redirect(`/haldus/uritused/${eventId}/registreerimine/${sportId}?edit=1`);
 }
 
-export async function heartbeatSportLockAction(eventId: string, sportId: string): Promise<boolean> {
+export async function heartbeatSportLockAction(
+  eventId: string,
+  sportId: string,
+): Promise<boolean> {
   const access = await requireEventAccess(eventId);
-  const [sport] = await getDatabase().select({ id: sports.id }).from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1);
+  const [sport] = await getDatabase()
+    .select({ id: sports.id })
+    .from(sports)
+    .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+    .limit(1);
   if (!sport) return false;
-  return renewSportLock({ sportId, userId: access.user.id, sessionId: access.user.sessionId });
+  return renewSportLock({
+    sportId,
+    userId: access.user.id,
+    sessionId: access.user.sessionId,
+  });
 }
 
-export async function closeRegistrationEditorAction(formData: FormData): Promise<void> {
+export async function closeRegistrationEditorAction(
+  formData: FormData,
+): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAccess(eventId);
-  const [sport] = await getDatabase().select({ id: sports.id }).from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1);
+  const [sport] = await getDatabase()
+    .select({ id: sports.id })
+    .from(sports)
+    .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+    .limit(1);
   if (!sport) redirect(`/haldus/uritused/${eventId}/registreerimine`);
-  await releaseSportLock({ sportId, userId: access.user.id, sessionId: access.user.sessionId });
+  await releaseSportLock({
+    sportId,
+    userId: access.user.id,
+    sessionId: access.user.sessionId,
+  });
   redirect(`/haldus/uritused/${eventId}/registreerimine`);
 }
 
-export async function forceReleaseSportLockAction(formData: FormData): Promise<void> {
+export async function forceReleaseSportLockAction(
+  formData: FormData,
+): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAdmin(eventId);
-  const [sport] = await getDatabase().select({ id: sports.id }).from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1);
+  const [sport] = await getDatabase()
+    .select({ id: sports.id })
+    .from(sports)
+    .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+    .limit(1);
   if (!sport) return;
-  await forceReleaseSportLock({ eventId, sportId, actorUserId: access.user.id });
+  await forceReleaseSportLock({
+    eventId,
+    sportId,
+    actorUserId: access.user.id,
+  });
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
 }
 
-export async function saveRegistrationLimitsAction(_previous: RegistrationActionState, formData: FormData): Promise<RegistrationActionState> {
+export async function saveRegistrationLimitsAction(
+  _previous: RegistrationActionState,
+  formData: FormData,
+): Promise<RegistrationActionState> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAdmin(eventId);
   const db = getDatabase();
-  const [event] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
-  if (!event || event.status === "finished") return { error: "Lõpetatud ürituse limiite ei saa muuta." };
-  const [sport] = await db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId), eq(sports.openToRepresentatives, true))).limit(1);
+  const [event] = await db
+    .select({ status: events.status })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (!event || event.status === "finished")
+    return { error: "Lõpetatud ürituse limiite ei saa muuta." };
+  const [sport] = await db
+    .select()
+    .from(sports)
+    .where(
+      and(
+        eq(sports.id, sportId),
+        eq(sports.eventId, eventId),
+        eq(sports.openToRepresentatives, true),
+      ),
+    )
+    .limit(1);
   if (!sport) return { error: "Esindajatele avatud spordiala ei leitud." };
-  const schoolRows = await db.select({ id: institutions.id }).from(institutions).where(eq(institutions.eventId, eventId));
-  const categories = sport.sexMode === "mixed" ? (["mixed"] as const) : (["M", "N"] as const);
-  const values: Array<{ sportId: string; institutionId: string; category: "M" | "N" | "mixed"; maximumEntries: number }> = [];
+  const schoolRows = await db
+    .select({ id: institutions.id })
+    .from(institutions)
+    .where(eq(institutions.eventId, eventId));
+  const categories =
+    sport.sexMode === "mixed" ? (["mixed"] as const) : (["M", "N"] as const);
+  const values: Array<{
+    sportId: string;
+    institutionId: string;
+    category: "M" | "N" | "mixed";
+    maximumEntries: number;
+  }> = [];
   for (const school of schoolRows) {
     for (const category of categories) {
-      const raw = String(formData.get(`limit_${school.id}_${category}`) ?? "").trim();
+      const raw = String(
+        formData.get(`limit_${school.id}_${category}`) ?? "",
+      ).trim();
       const maximumEntries = raw === "" ? 0 : Number(raw);
-      if (!Number.isInteger(maximumEntries) || maximumEntries < 0 || maximumEntries > 9999) return { error: "Limiit peab olema täisarv 0–9999." };
-      values.push({ sportId, institutionId: school.id, category, maximumEntries });
+      if (
+        !Number.isInteger(maximumEntries) ||
+        maximumEntries < 0 ||
+        maximumEntries > 9999
+      )
+        return { error: "Limiit peab olema täisarv 0–9999." };
+      values.push({
+        sportId,
+        institutionId: school.id,
+        category,
+        maximumEntries,
+      });
     }
   }
   await db.transaction(async (tx) => {
     for (const value of values) {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${value.sportId}:${value.institutionId}:${value.category}`}, 0))`);
-      await tx.insert(registrationLimits).values(value).onConflictDoUpdate({ target: [registrationLimits.sportId, registrationLimits.institutionId, registrationLimits.category], set: { maximumEntries: value.maximumEntries, updatedAt: new Date() } });
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`${value.sportId}:${value.institutionId}:${value.category}`}, 0))`,
+      );
+      await tx
+        .insert(registrationLimits)
+        .values(value)
+        .onConflictDoUpdate({
+          target: [
+            registrationLimits.sportId,
+            registrationLimits.institutionId,
+            registrationLimits.category,
+          ],
+          set: { maximumEntries: value.maximumEntries, updatedAt: new Date() },
+        });
     }
-    await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: "registration_limits.updated", entityType: "sport", entityId: sportId, nextValue: { limits: values } });
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "registration_limits.updated",
+      entityType: "sport",
+      entityId: sportId,
+      nextValue: { limits: values },
+    });
   });
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/limiidid`);
   return { success: "Registreerimislimiidid salvestatud." };
 }
 
-export async function createRegistrationAction(_previous: RegistrationActionState, formData: FormData): Promise<RegistrationActionState> {
+export async function createRegistrationAction(
+  _previous: RegistrationActionState,
+  formData: FormData,
+): Promise<RegistrationActionState> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAccess(eventId);
-  if (!(await requireOwnActiveLock(sportId, access.user.id, access.user.sessionId))) return { error: "Muutmislukk on aegunud või kuulub teisele kasutajale. Ava ala uuesti muutmiseks." };
+  if (
+    !(await requireOwnActiveLock(
+      sportId,
+      access.user.id,
+      access.user.sessionId,
+    ))
+  )
+    return {
+      error:
+        "Muutmislukk on aegunud või kuulub teisele kasutajale. Ava ala uuesti muutmiseks.",
+    };
   const db = getDatabase();
   const [[sport], [event]] = await Promise.all([
-    db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1),
+    db
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .limit(1),
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
   ]);
   if (!sport || !event) return { error: "Spordiala ei leitud." };
-  if (event.status === "finished") return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
+  if (event.status === "finished")
+    return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
 
-  let representedInstitutionId = String(formData.get("representedInstitutionId") ?? "");
+  let representedInstitutionId = String(
+    formData.get("representedInstitutionId") ?? "",
+  );
   if (access.role === "representative") {
-    const [assignment] = await db.select({ institutionId: representativeAssignments.institutionId }).from(representativeAssignments).where(and(eq(representativeAssignments.eventId, eventId), eq(representativeAssignments.userId, access.user.id))).limit(1);
+    const [assignment] = await db
+      .select({ institutionId: representativeAssignments.institutionId })
+      .from(representativeAssignments)
+      .where(
+        and(
+          eq(representativeAssignments.eventId, eventId),
+          eq(representativeAssignments.userId, access.user.id),
+        ),
+      )
+      .limit(1);
     if (!assignment) return { error: "Kasutajale ei ole kõrgkooli määratud." };
     representedInstitutionId = assignment.institutionId;
   }
-  const [representedInstitution] = await db.select({ id: institutions.id }).from(institutions).where(and(eq(institutions.id, representedInstitutionId), eq(institutions.eventId, eventId))).limit(1);
+  const [representedInstitution] = await db
+    .select({ id: institutions.id })
+    .from(institutions)
+    .where(
+      and(
+        eq(institutions.id, representedInstitutionId),
+        eq(institutions.eventId, eventId),
+      ),
+    )
+    .limit(1);
   if (!representedInstitution) return { error: "Vali esindatav kõrgkool." };
 
-  const participantIds = formData.getAll("participantId").map(String).filter(Boolean);
+  const participantIds = formData
+    .getAll("participantId")
+    .map(String)
+    .filter(Boolean);
   const uniqueIds = [...new Set(participantIds)];
-  if (uniqueIds.length !== participantIds.length) return { error: "Sama osalejat ei saa ühte võistkonda mitu korda lisada." };
-  if (sport.form === "individual" && uniqueIds.length !== 1) return { error: "Individuaalalal vali täpselt üks osaleja." };
-  if (sport.form === "team" && (uniqueIds.length < 2 || uniqueIds.length > (sport.teamMaxSize ?? 10))) return { error: `Võistkonnas peab olema 2–${sport.teamMaxSize} liiget.` };
-  const memberRows = uniqueIds.length ? await db.select().from(participants).where(and(eq(participants.eventId, eventId), inArray(participants.id, uniqueIds))) : [];
-  if (memberRows.length !== uniqueIds.length || memberRows.some((member) => !member.sex || !member.institutionId || !member.externalId || !member.fullName)) return { error: "Kõik valitud osalejad peavad olema veatud ja täielike alusandmetega." };
-  const orderedMembers = uniqueIds.map((id) => memberRows.find((member) => member.id === id)!);
-  if (sport.form === "individual" && access.role === "representative" && orderedMembers[0].institutionId !== representedInstitutionId) return { error: "Individuaalalale saab esindaja lisada ainult oma kõrgkooli osaleja." };
-  const category = deriveEntryCategory(sport.sexMode, orderedMembers.map((member) => member.sex!));
-  if (!category) return { error: "Meeste ja naiste eraldi arvestusega alale ei saa lisada segasoolist võistkonda." };
+  if (uniqueIds.length !== participantIds.length)
+    return { error: "Sama osalejat ei saa ühte võistkonda mitu korda lisada." };
+  if (sport.form === "individual" && uniqueIds.length !== 1)
+    return { error: "Individuaalalal vali täpselt üks osaleja." };
+  if (
+    sport.form === "team" &&
+    (uniqueIds.length < 2 || uniqueIds.length > (sport.teamMaxSize ?? 10))
+  )
+    return { error: `Võistkonnas peab olema 2–${sport.teamMaxSize} liiget.` };
+  const memberRows = uniqueIds.length
+    ? await db
+        .select()
+        .from(participants)
+        .where(
+          and(
+            eq(participants.eventId, eventId),
+            inArray(participants.id, uniqueIds),
+          ),
+        )
+    : [];
+  if (
+    memberRows.length !== uniqueIds.length ||
+    memberRows.some(
+      (member) =>
+        !member.sex ||
+        !member.institutionId ||
+        !member.externalId ||
+        !member.fullName,
+    )
+  )
+    return {
+      error:
+        "Kõik valitud osalejad peavad olema veatud ja täielike alusandmetega.",
+    };
+  const orderedMembers = uniqueIds.map((id) =>
+    memberRows.find((member) => member.id === id)!,
+  );
+  if (
+    sport.form === "individual" &&
+    access.role === "representative" &&
+    orderedMembers[0].institutionId !== representedInstitutionId
+  )
+    return {
+      error:
+        "Individuaalalale saab esindaja lisada ainult oma kõrgkooli osaleja.",
+    };
+  const category = deriveEntryCategory(
+    sport.sexMode,
+    orderedMembers.map((member) => member.sex!),
+  );
+  if (!category)
+    return {
+      error:
+        "Meeste ja naiste eraldi arvestusega alale ei saa lisada segasoolist võistkonda.",
+    };
 
-  const teamName = sport.form === "team" ? String(formData.get("teamName") ?? "").trim() : null;
-  if (sport.form === "team" && !teamName) return { error: "Sisesta võistkonna nimi." };
+  const teamName =
+    sport.form === "team"
+      ? String(formData.get("teamName") ?? "").trim()
+      : null;
+  if (sport.form === "team" && !teamName)
+    return { error: "Sisesta võistkonna nimi." };
   if (teamName) {
-    const [sameName] = await db.select({ id: entries.id }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.normalizedTeamName, normalizeSportName(teamName)))).limit(1);
-    if (sameName) return { error: "Sama nimega võistkond on sellel spordialal juba olemas." };
+    const [sameName] = await db
+      .select({ id: entries.id })
+      .from(entries)
+      .where(
+        and(
+          eq(entries.sportId, sportId),
+          eq(entries.normalizedTeamName, normalizeSportName(teamName)),
+        ),
+      )
+      .limit(1);
+    if (sameName)
+      return {
+        error: "Sama nimega võistkond on sellel spordialal juba olemas.",
+      };
   }
 
   const [[limitRow], [{ used }], duplicateRows] = await Promise.all([
-    db.select({ maximum: registrationLimits.maximumEntries }).from(registrationLimits).where(and(eq(registrationLimits.sportId, sportId), eq(registrationLimits.institutionId, representedInstitutionId), eq(registrationLimits.category, category))).limit(1),
-    db.select({ used: count() }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.representedInstitutionId, representedInstitutionId), eq(entries.category, category), ne(entries.status, "withdrawn"))),
-    db.select({ participantId: entryMembers.participantId }).from(entryMembers).innerJoin(entries, eq(entries.id, entryMembers.entryId)).where(and(eq(entries.sportId, sportId), inArray(entryMembers.participantId, uniqueIds), ne(entries.status, "withdrawn"))),
+    db
+      .select({ maximum: registrationLimits.maximumEntries })
+      .from(registrationLimits)
+      .where(
+        and(
+          eq(registrationLimits.sportId, sportId),
+          eq(registrationLimits.institutionId, representedInstitutionId),
+          eq(registrationLimits.category, category),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ used: count() })
+      .from(entries)
+      .where(
+        and(
+          eq(entries.sportId, sportId),
+          eq(entries.representedInstitutionId, representedInstitutionId),
+          eq(entries.category, category),
+          ne(entries.status, "withdrawn"),
+        ),
+      ),
+    db
+      .select({ participantId: entryMembers.participantId })
+      .from(entryMembers)
+      .innerJoin(entries, eq(entries.id, entryMembers.entryId))
+      .where(
+        and(
+          eq(entries.sportId, sportId),
+          inArray(entryMembers.participantId, uniqueIds),
+          ne(entries.status, "withdrawn"),
+        ),
+      ),
   ]);
   const maximum = limitRow?.maximum ?? 0;
-  const availability = registrationAvailability({ role: access.role, masterOpen: event.representativeRegistrationOpen, sportOpen: sport.openToRepresentatives, paused: sport.registrationPaused, deadline: registrationDeadline(sport.startsAt), now: new Date(), lockedByOther: false, used, limit: maximum });
-  if (access.role === "representative" && !availability.editable) return { error: `Registreeringut ei saa salvestada: ${availability.reason}.` };
+  const availability = registrationAvailability({
+    role: access.role,
+    masterOpen: event.representativeRegistrationOpen,
+    sportOpen: sport.openToRepresentatives,
+    paused: sport.registrationPaused,
+    deadline: registrationDeadline(sport.startsAt),
+    now: new Date(),
+    lockedByOther: false,
+    used,
+    limit: maximum,
+  });
+  if (access.role === "representative" && !availability.editable)
+    return {
+      error: `Registreeringut ei saa salvestada: ${availability.reason}.`,
+    };
   const overLimit = used >= maximum;
-  if (access.role !== "representative" && overLimit && formData.get("confirmOverLimit") !== "on") return { error: `Limiit ${maximum} on täis. Kinnita teadlik ületamine ja salvesta uuesti.`, needsLimitConfirmation: true };
-  const warnings = registrationWarnings({ representedInstitutionId, participantInstitutionIds: orderedMembers.map((member) => member.institutionId), duplicateOnSport: duplicateRows.length > 0, overLimit });
+  if (
+    access.role !== "representative" &&
+    overLimit &&
+    formData.get("confirmOverLimit") !== "on"
+  )
+    return {
+      error: `Limiit ${maximum} on täis. Kinnita teadlik ületamine ja salvesta uuesti.`,
+      needsLimitConfirmation: true,
+    };
+  const warnings = registrationWarnings({
+    representedInstitutionId,
+    participantInstitutionIds: orderedMembers.map(
+      (member) => member.institutionId,
+    ),
+    duplicateOnSport: duplicateRows.length > 0,
+    overLimit,
+  });
 
   let capacityConflict = false;
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`);
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`,
+    );
     const [[liveLimit], [{ liveUsed }]] = await Promise.all([
-      tx.select({ maximum: registrationLimits.maximumEntries }).from(registrationLimits).where(and(eq(registrationLimits.sportId, sportId), eq(registrationLimits.institutionId, representedInstitutionId), eq(registrationLimits.category, category))).limit(1),
-      tx.select({ liveUsed: count() }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.representedInstitutionId, representedInstitutionId), eq(entries.category, category), ne(entries.status, "withdrawn"))),
+      tx
+        .select({ maximum: registrationLimits.maximumEntries })
+        .from(registrationLimits)
+        .where(
+          and(
+            eq(registrationLimits.sportId, sportId),
+            eq(registrationLimits.institutionId, representedInstitutionId),
+            eq(registrationLimits.category, category),
+          ),
+        )
+        .limit(1),
+      tx
+        .select({ liveUsed: count() })
+        .from(entries)
+        .where(
+          and(
+            eq(entries.sportId, sportId),
+            eq(entries.representedInstitutionId, representedInstitutionId),
+            eq(entries.category, category),
+            ne(entries.status, "withdrawn"),
+          ),
+        ),
     ]);
-    if (access.role === "representative" && liveUsed >= (liveLimit?.maximum ?? 0)) { capacityConflict = true; return; }
-    const [entry] = await tx.insert(entries).values({ sportId, kind: sport.form, teamName, normalizedTeamName: teamName ? normalizeSportName(teamName) : null, representedInstitutionId, category, status: "registered", registeredByUserId: access.user.id, registrationWarningCodes: warnings }).returning({ id: entries.id });
-    await tx.insert(entryMembers).values(orderedMembers.map((member, index) => ({ entryId: entry.id, participantId: member.id, memberOrder: index + 1 })));
+    if (
+      access.role === "representative" &&
+      liveUsed >= (liveLimit?.maximum ?? 0)
+    ) {
+      capacityConflict = true;
+      return;
+    }
+    const [entry] = await tx
+      .insert(entries)
+      .values({
+        sportId,
+        kind: sport.form,
+        teamName,
+        normalizedTeamName: teamName ? normalizeSportName(teamName) : null,
+        representedInstitutionId,
+        category,
+        status: "registered",
+        registeredByUserId: access.user.id,
+        registrationWarningCodes: warnings,
+      })
+      .returning({ id: entries.id });
+    await tx.insert(entryMembers).values(
+      orderedMembers.map((member, index) => ({
+        entryId: entry.id,
+        participantId: member.id,
+        memberOrder: index + 1,
+      })),
+    );
     await tx.insert(results).values({ entryId: entry.id, status: "missing" });
     await recalculateSportRankings(tx, sport);
-    await tx.update(sports).set({ settingsLocked: true, resultLifecycle: sport.resultLifecycle === "empty" || sport.resultLifecycle === "final" ? "editing" : sport.resultLifecycle, updatedAt: new Date() }).where(eq(sports.id, sportId));
-    await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport")));
-    await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));
-    await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: "registration.created", entityType: "entry", entityId: entry.id, nextValue: { sportId, representedInstitutionId, category, teamName, participantIds: uniqueIds, warnings } });
+    await tx
+      .update(sports)
+      .set({
+        settingsLocked: true,
+        resultLifecycle:
+          sport.resultLifecycle === "empty" || sport.resultLifecycle === "final"
+            ? "editing"
+            : sport.resultLifecycle,
+        updatedAt: new Date(),
+      })
+      .where(eq(sports.id, sportId));
+    await tx
+      .update(publications)
+      .set({
+        state: "hidden",
+        snapshot: null,
+        version: sql`${publications.version} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
+      );
+    await tx
+      .update(exportJobs)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(exportJobs.eventId, eventId),
+          or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId)),
+        ),
+      );
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "registration.created",
+      entityType: "entry",
+      entityId: entry.id,
+      nextValue: {
+        sportId,
+        representedInstitutionId,
+        category,
+        teamName,
+        participantIds: uniqueIds,
+        warnings,
+      },
+    });
   });
-  if (capacityConflict) return { error: "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet." };
+  if (capacityConflict)
+    return {
+      error:
+        "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet.",
+    };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
-  return { success: "Registreering salvestatud. Tulemuste vaates on selle olek „Tulemus puudub“." };
+  return {
+    success:
+      "Registreering salvestatud. Tulemuste vaates on selle olek „Tulemus puudub“.",
+  };
 }
 
-export async function updateRegistrationAction(_previous: RegistrationActionState, formData: FormData): Promise<RegistrationActionState> {
+export async function updateRegistrationAction(
+  _previous: RegistrationActionState,
+  formData: FormData,
+): Promise<RegistrationActionState> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const entryId = String(formData.get("entryId") ?? "");
   const access = await requireEventAccess(eventId);
-  if (!(await requireOwnActiveLock(sportId, access.user.id, access.user.sessionId))) return { error: "Muutmislukk on aegunud või kuulub teisele kasutajale. Ava ala uuesti muutmiseks." };
+  if (
+    !(await requireOwnActiveLock(
+      sportId,
+      access.user.id,
+      access.user.sessionId,
+    ))
+  )
+    return {
+      error:
+        "Muutmislukk on aegunud või kuulub teisele kasutajale. Ava ala uuesti muutmiseks.",
+    };
   const db = getDatabase();
   const [[sport], [event], [existing]] = await Promise.all([
-    db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1),
+    db
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .limit(1),
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
-    db.select({ entry: entries, resultStatus: results.status }).from(entries).leftJoin(results, eq(results.entryId, entries.id)).where(and(eq(entries.id, entryId), eq(entries.sportId, sportId))).limit(1),
+    db
+      .select({ entry: entries, resultStatus: results.status })
+      .from(entries)
+      .leftJoin(results, eq(results.entryId, entries.id))
+      .where(and(eq(entries.id, entryId), eq(entries.sportId, sportId)))
+      .limit(1),
   ]);
-  if (!sport || !event || !existing) return { error: "Registreeringut ei leitud." };
-  if (event.status === "finished") return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
+  if (!sport || !event || !existing)
+    return { error: "Registreeringut ei leitud." };
+  if (event.status === "finished")
+    return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
 
-  let representedInstitutionId = String(formData.get("representedInstitutionId") ?? "");
+  let representedInstitutionId = String(
+    formData.get("representedInstitutionId") ?? "",
+  );
   if (access.role === "representative") {
-    const [assignment] = await db.select({ institutionId: representativeAssignments.institutionId }).from(representativeAssignments).where(and(eq(representativeAssignments.eventId, eventId), eq(representativeAssignments.userId, access.user.id))).limit(1);
-    if (!assignment || existing.entry.representedInstitutionId !== assignment.institutionId) return { error: "Saad muuta ainult oma kõrgkooli registreeringuid." };
-    if (existing.resultStatus !== "missing") return { error: "Tulemusega registreeringut saab muuta ainult administraator või sisestaja." };
+    const [assignment] = await db
+      .select({ institutionId: representativeAssignments.institutionId })
+      .from(representativeAssignments)
+      .where(
+        and(
+          eq(representativeAssignments.eventId, eventId),
+          eq(representativeAssignments.userId, access.user.id),
+        ),
+      )
+      .limit(1);
+    if (
+      !assignment ||
+      existing.entry.representedInstitutionId !== assignment.institutionId
+    )
+      return { error: "Saad muuta ainult oma kõrgkooli registreeringuid." };
+    if (existing.resultStatus !== "missing")
+      return {
+        error:
+          "Tulemusega registreeringut saab muuta ainult administraator või sisestaja.",
+      };
     representedInstitutionId = assignment.institutionId;
   }
-  const [representedInstitution] = await db.select({ id: institutions.id }).from(institutions).where(and(eq(institutions.id, representedInstitutionId), eq(institutions.eventId, eventId))).limit(1);
+  const [representedInstitution] = await db
+    .select({ id: institutions.id })
+    .from(institutions)
+    .where(
+      and(
+        eq(institutions.id, representedInstitutionId),
+        eq(institutions.eventId, eventId),
+      ),
+    )
+    .limit(1);
   if (!representedInstitution) return { error: "Vali esindatav kõrgkool." };
 
-  const participantIds = formData.getAll("participantId").map(String).filter(Boolean);
+  const participantIds = formData
+    .getAll("participantId")
+    .map(String)
+    .filter(Boolean);
   const uniqueIds = [...new Set(participantIds)];
-  if (uniqueIds.length !== participantIds.length) return { error: "Sama osalejat ei saa ühte võistkonda mitu korda lisada." };
-  if (sport.form === "individual" && uniqueIds.length !== 1) return { error: "Individuaalalal vali täpselt üks osaleja." };
-  if (sport.form === "team" && (uniqueIds.length < 2 || uniqueIds.length > (sport.teamMaxSize ?? 10))) return { error: `Võistkonnas peab olema 2–${sport.teamMaxSize} liiget.` };
-  const memberRows = uniqueIds.length ? await db.select().from(participants).where(and(eq(participants.eventId, eventId), inArray(participants.id, uniqueIds))) : [];
-  if (memberRows.length !== uniqueIds.length || memberRows.some((member) => !member.sex || !member.institutionId || !member.externalId || !member.fullName)) return { error: "Kõik valitud osalejad peavad olema veatud ja täielike alusandmetega." };
-  const orderedMembers = uniqueIds.map((id) => memberRows.find((member) => member.id === id)!);
-  if (sport.form === "individual" && access.role === "representative" && orderedMembers[0].institutionId !== representedInstitutionId) return { error: "Individuaalalale saab esindaja lisada ainult oma kõrgkooli osaleja." };
-  const category = deriveEntryCategory(sport.sexMode, orderedMembers.map((member) => member.sex!));
-  if (!category) return { error: "Meeste ja naiste eraldi arvestusega alale ei saa lisada segasoolist võistkonda." };
-  const teamName = sport.form === "team" ? String(formData.get("teamName") ?? "").trim() : null;
-  if (sport.form === "team" && !teamName) return { error: "Sisesta võistkonna nimi." };
+  if (uniqueIds.length !== participantIds.length)
+    return { error: "Sama osalejat ei saa ühte võistkonda mitu korda lisada." };
+  if (sport.form === "individual" && uniqueIds.length !== 1)
+    return { error: "Individuaalalal vali täpselt üks osaleja." };
+  if (
+    sport.form === "team" &&
+    (uniqueIds.length < 2 || uniqueIds.length > (sport.teamMaxSize ?? 10))
+  )
+    return { error: `Võistkonnas peab olema 2–${sport.teamMaxSize} liiget.` };
+  const memberRows = uniqueIds.length
+    ? await db
+        .select()
+        .from(participants)
+        .where(
+          and(
+            eq(participants.eventId, eventId),
+            inArray(participants.id, uniqueIds),
+          ),
+        )
+    : [];
+  if (
+    memberRows.length !== uniqueIds.length ||
+    memberRows.some(
+      (member) =>
+        !member.sex ||
+        !member.institutionId ||
+        !member.externalId ||
+        !member.fullName,
+    )
+  )
+    return {
+      error:
+        "Kõik valitud osalejad peavad olema veatud ja täielike alusandmetega.",
+    };
+  const orderedMembers = uniqueIds.map((id) =>
+    memberRows.find((member) => member.id === id)!,
+  );
+  if (
+    sport.form === "individual" &&
+    access.role === "representative" &&
+    orderedMembers[0].institutionId !== representedInstitutionId
+  )
+    return {
+      error:
+        "Individuaalalale saab esindaja lisada ainult oma kõrgkooli osaleja.",
+    };
+  const category = deriveEntryCategory(
+    sport.sexMode,
+    orderedMembers.map((member) => member.sex!),
+  );
+  if (!category)
+    return {
+      error:
+        "Meeste ja naiste eraldi arvestusega alale ei saa lisada segasoolist võistkonda.",
+    };
+  const teamName =
+    sport.form === "team"
+      ? String(formData.get("teamName") ?? "").trim()
+      : null;
+  if (sport.form === "team" && !teamName)
+    return { error: "Sisesta võistkonna nimi." };
   if (teamName) {
-    const [sameName] = await db.select({ id: entries.id }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.normalizedTeamName, normalizeSportName(teamName)), ne(entries.id, entryId))).limit(1);
-    if (sameName) return { error: "Sama nimega võistkond on sellel spordialal juba olemas." };
+    const [sameName] = await db
+      .select({ id: entries.id })
+      .from(entries)
+      .where(
+        and(
+          eq(entries.sportId, sportId),
+          eq(entries.normalizedTeamName, normalizeSportName(teamName)),
+          ne(entries.id, entryId),
+        ),
+      )
+      .limit(1);
+    if (sameName)
+      return {
+        error: "Sama nimega võistkond on sellel spordialal juba olemas.",
+      };
   }
 
   const [[limitRow], [{ used }], duplicateRows] = await Promise.all([
-    db.select({ maximum: registrationLimits.maximumEntries }).from(registrationLimits).where(and(eq(registrationLimits.sportId, sportId), eq(registrationLimits.institutionId, representedInstitutionId), eq(registrationLimits.category, category))).limit(1),
-    db.select({ used: count() }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.representedInstitutionId, representedInstitutionId), eq(entries.category, category), ne(entries.status, "withdrawn"), ne(entries.id, entryId))),
-    db.select({ participantId: entryMembers.participantId }).from(entryMembers).innerJoin(entries, eq(entries.id, entryMembers.entryId)).where(and(eq(entries.sportId, sportId), inArray(entryMembers.participantId, uniqueIds), ne(entries.status, "withdrawn"), ne(entries.id, entryId))),
+    db
+      .select({ maximum: registrationLimits.maximumEntries })
+      .from(registrationLimits)
+      .where(
+        and(
+          eq(registrationLimits.sportId, sportId),
+          eq(registrationLimits.institutionId, representedInstitutionId),
+          eq(registrationLimits.category, category),
+        ),
+      )
+      .limit(1),
+    db
+      .select({ used: count() })
+      .from(entries)
+      .where(
+        and(
+          eq(entries.sportId, sportId),
+          eq(entries.representedInstitutionId, representedInstitutionId),
+          eq(entries.category, category),
+          ne(entries.status, "withdrawn"),
+          ne(entries.id, entryId),
+        ),
+      ),
+    db
+      .select({ participantId: entryMembers.participantId })
+      .from(entryMembers)
+      .innerJoin(entries, eq(entries.id, entryMembers.entryId))
+      .where(
+        and(
+          eq(entries.sportId, sportId),
+          inArray(entryMembers.participantId, uniqueIds),
+          ne(entries.status, "withdrawn"),
+          ne(entries.id, entryId),
+        ),
+      ),
   ]);
   const maximum = limitRow?.maximum ?? 0;
-  const availability = registrationAvailability({ role: access.role, masterOpen: event.representativeRegistrationOpen, sportOpen: sport.openToRepresentatives, paused: sport.registrationPaused, deadline: registrationDeadline(sport.startsAt), now: new Date(), lockedByOther: false, used, limit: maximum });
-  if (access.role === "representative" && !availability.editable) return { error: `Registreeringut ei saa salvestada: ${availability.reason}.` };
+  const availability = registrationAvailability({
+    role: access.role,
+    masterOpen: event.representativeRegistrationOpen,
+    sportOpen: sport.openToRepresentatives,
+    paused: sport.registrationPaused,
+    deadline: registrationDeadline(sport.startsAt),
+    now: new Date(),
+    lockedByOther: false,
+    used,
+    limit: maximum,
+  });
+  if (access.role === "representative" && !availability.editable)
+    return {
+      error: `Registreeringut ei saa salvestada: ${availability.reason}.`,
+    };
   const overLimit = used >= maximum;
-  if (access.role !== "representative" && overLimit && formData.get("confirmOverLimit") !== "on") return { error: `Limiit ${maximum} on täis. Kinnita teadlik ületamine ja salvesta uuesti.`, needsLimitConfirmation: true };
-  const warnings = registrationWarnings({ representedInstitutionId, participantInstitutionIds: orderedMembers.map((member) => member.institutionId), duplicateOnSport: duplicateRows.length > 0, overLimit });
+  if (
+    access.role !== "representative" &&
+    overLimit &&
+    formData.get("confirmOverLimit") !== "on"
+  )
+    return {
+      error: `Limiit ${maximum} on täis. Kinnita teadlik ületamine ja salvesta uuesti.`,
+      needsLimitConfirmation: true,
+    };
+  const warnings = registrationWarnings({
+    representedInstitutionId,
+    participantInstitutionIds: orderedMembers.map(
+      (member) => member.institutionId,
+    ),
+    duplicateOnSport: duplicateRows.length > 0,
+    overLimit,
+  });
 
   let capacityConflict = false;
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`);
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`,
+    );
     const [[liveLimit], [{ liveUsed }]] = await Promise.all([
-      tx.select({ maximum: registrationLimits.maximumEntries }).from(registrationLimits).where(and(eq(registrationLimits.sportId, sportId), eq(registrationLimits.institutionId, representedInstitutionId), eq(registrationLimits.category, category))).limit(1),
-      tx.select({ liveUsed: count() }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.representedInstitutionId, representedInstitutionId), eq(entries.category, category), ne(entries.status, "withdrawn"), ne(entries.id, entryId))),
+      tx
+        .select({ maximum: registrationLimits.maximumEntries })
+        .from(registrationLimits)
+        .where(
+          and(
+            eq(registrationLimits.sportId, sportId),
+            eq(registrationLimits.institutionId, representedInstitutionId),
+            eq(registrationLimits.category, category),
+          ),
+        )
+        .limit(1),
+      tx
+        .select({ liveUsed: count() })
+        .from(entries)
+        .where(
+          and(
+            eq(entries.sportId, sportId),
+            eq(entries.representedInstitutionId, representedInstitutionId),
+            eq(entries.category, category),
+            ne(entries.status, "withdrawn"),
+            ne(entries.id, entryId),
+          ),
+        ),
     ]);
-    if (access.role === "representative" && liveUsed >= (liveLimit?.maximum ?? 0)) { capacityConflict = true; return; }
-    await tx.update(entries).set({ teamName, normalizedTeamName: teamName ? normalizeSportName(teamName) : null, representedInstitutionId, category, registrationWarningCodes: warnings, updatedAt: new Date() }).where(eq(entries.id, entryId));
+    if (
+      access.role === "representative" &&
+      liveUsed >= (liveLimit?.maximum ?? 0)
+    ) {
+      capacityConflict = true;
+      return;
+    }
+    await tx
+      .update(entries)
+      .set({
+        teamName,
+        normalizedTeamName: teamName ? normalizeSportName(teamName) : null,
+        representedInstitutionId,
+        category,
+        registrationWarningCodes: warnings,
+        updatedAt: new Date(),
+      })
+      .where(eq(entries.id, entryId));
     await tx.delete(entryMembers).where(eq(entryMembers.entryId, entryId));
-    await tx.insert(entryMembers).values(orderedMembers.map((member, index) => ({ entryId, participantId: member.id, memberOrder: index + 1 })));
+    await tx.insert(entryMembers).values(
+      orderedMembers.map((member, index) => ({
+        entryId,
+        participantId: member.id,
+        memberOrder: index + 1,
+      })),
+    );
     await recalculateSportRankings(tx, sport);
-    await tx.update(sports).set({ resultLifecycle: sport.resultLifecycle === "final" ? "editing" : sport.resultLifecycle, updatedAt: new Date() }).where(eq(sports.id, sportId));
-    await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport")));
-    await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));
-    await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: "registration.updated", entityType: "entry", entityId: entryId, previousValue: { entry: existing.entry }, nextValue: { representedInstitutionId, category, teamName, participantIds: uniqueIds, warnings } });
+    await tx
+      .update(sports)
+      .set({
+        resultLifecycle:
+          sport.resultLifecycle === "final" ? "editing" : sport.resultLifecycle,
+        updatedAt: new Date(),
+      })
+      .where(eq(sports.id, sportId));
+    await tx
+      .update(publications)
+      .set({
+        state: "hidden",
+        snapshot: null,
+        version: sql`${publications.version} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
+      );
+    await tx
+      .update(exportJobs)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(exportJobs.eventId, eventId),
+          or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId)),
+        ),
+      );
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "registration.updated",
+      entityType: "entry",
+      entityId: entryId,
+      previousValue: { entry: existing.entry },
+      nextValue: {
+        representedInstitutionId,
+        category,
+        teamName,
+        participantIds: uniqueIds,
+        warnings,
+      },
+    });
   });
-  if (capacityConflict) return { error: "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet." };
+  if (capacityConflict)
+    return {
+      error:
+        "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet.",
+    };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
   return { success: "Registreeringu muudatused salvestatud." };
 }
 
-export async function deleteRegistrationAction(formData: FormData): Promise<void> {
+export async function deleteRegistrationAction(
+  formData: FormData,
+): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const entryId = String(formData.get("entryId") ?? "");
   const access = await requireEventAccess(eventId);
-  if (!(await requireOwnActiveLock(sportId, access.user.id, access.user.sessionId))) return;
+  if (
+    !(await requireOwnActiveLock(
+      sportId,
+      access.user.id,
+      access.user.sessionId,
+    ))
+  )
+    return;
   const db = getDatabase();
-  const [event] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  const [event] = await db
+    .select({ status: events.status })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
   if (!event || event.status === "finished") return;
   const [[row], [sport]] = await Promise.all([
-    db.select({ entry: entries, resultStatus: results.status }).from(entries).leftJoin(results, eq(results.entryId, entries.id)).where(and(eq(entries.id, entryId), eq(entries.sportId, sportId))).limit(1),
-    db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1),
+    db
+      .select({ entry: entries, resultStatus: results.status })
+      .from(entries)
+      .leftJoin(results, eq(results.entryId, entries.id))
+      .where(and(eq(entries.id, entryId), eq(entries.sportId, sportId)))
+      .limit(1),
+    db
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .limit(1),
   ]);
   if (!row || !sport) return;
   if (access.role === "representative") {
-    const [assignment] = await db.select({ institutionId: representativeAssignments.institutionId }).from(representativeAssignments).where(and(eq(representativeAssignments.eventId, eventId), eq(representativeAssignments.userId, access.user.id))).limit(1);
-    if (!assignment || row.entry.representedInstitutionId !== assignment.institutionId || row.resultStatus !== "missing") return;
+    const [assignment] = await db
+      .select({ institutionId: representativeAssignments.institutionId })
+      .from(representativeAssignments)
+      .where(
+        and(
+          eq(representativeAssignments.eventId, eventId),
+          eq(representativeAssignments.userId, access.user.id),
+        ),
+      )
+      .limit(1);
+    if (
+      !assignment ||
+      row.entry.representedInstitutionId !== assignment.institutionId ||
+      row.resultStatus !== "missing"
+    )
+      return;
   }
-  if (row.resultStatus !== "missing" && formData.get("confirmResultDeletion") !== "on") return;
+  if (
+    row.resultStatus !== "missing" &&
+    formData.get("confirmResultDeletion") !== "on"
+  )
+    return;
   await db.transaction(async (tx) => {
     await tx.delete(entries).where(eq(entries.id, entryId));
     await recalculateSportRankings(tx, sport);
-    await tx.update(sports).set({ resultLifecycle: "editing", updatedAt: new Date() }).where(and(eq(sports.id, sportId), eq(sports.resultLifecycle, "final")));
-    await tx.update(publications).set({ state: "hidden", snapshot: null, version: sql`${publications.version} + 1`, updatedAt: new Date() }).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport")));
-    await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));
-    await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: "registration.deleted", entityType: "entry", entityId: entryId, previousValue: { entry: row.entry, resultStatus: row.resultStatus } });
+    await tx
+      .update(sports)
+      .set({ resultLifecycle: "editing", updatedAt: new Date() })
+      .where(and(eq(sports.id, sportId), eq(sports.resultLifecycle, "final")));
+    await tx
+      .update(publications)
+      .set({
+        state: "hidden",
+        snapshot: null,
+        version: sql`${publications.version} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
+      );
+    await tx
+      .update(exportJobs)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(exportJobs.eventId, eventId),
+          or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId)),
+        ),
+      );
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "registration.deleted",
+      entityType: "entry",
+      entityId: entryId,
+      previousValue: { entry: row.entry, resultStatus: row.resultStatus },
+    });
   });
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);

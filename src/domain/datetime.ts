@@ -11,14 +11,30 @@ function offsetAt(instant: Date): number {
     second: "2-digit",
     hourCycle: "h23",
   }).formatToParts(instant);
-  const value = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
-  return Date.UTC(value("year"), value("month") - 1, value("day"), value("hour"), value("minute"), value("second")) - instant.getTime();
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  return (
+    Date.UTC(
+      value("year"),
+      value("month") - 1,
+      value("day"),
+      value("hour"),
+      value("minute"),
+      value("second"),
+    ) - instant.getTime()
+  );
 }
 
 export function parseEstonianDateTimeLocal(value: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) return new Date(Number.NaN);
-  const localAsUtc = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]));
+  const localAsUtc = Date.UTC(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4]),
+    Number(match[5]),
+  );
   let instant = new Date(localAsUtc - offsetAt(new Date(localAsUtc)));
   instant = new Date(localAsUtc - offsetAt(instant));
   return instant;
@@ -34,7 +50,7 @@ export function formatEstonianDateTimeLocal(value: Date): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(value);
-  const text = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  const text = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
   return `${text("year")}-${text("month")}-${text("day")}T${text("hour")}:${text("minute")}`;
 }
-

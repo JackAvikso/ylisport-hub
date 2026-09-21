@@ -17,7 +17,10 @@ export async function hashPassword(password: string): Promise<string> {
   return hash(password, PASSWORD_OPTIONS);
 }
 
-export async function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
+export async function verifyPassword(
+  passwordHash: string,
+  password: string,
+): Promise<boolean> {
   try {
     return await verify(passwordHash, password, PASSWORD_OPTIONS);
   } catch {

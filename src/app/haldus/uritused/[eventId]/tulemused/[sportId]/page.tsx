@@ -193,7 +193,9 @@ export default async function ResultSportPage({
       : (["M", "N"] as const);
   return (
     <>
-      {!editing ? <LiveResultRefresh eventId={eventId} sportId={sportId} /> : null}
+      {!editing ? (
+        <LiveResultRefresh eventId={eventId} sportId={sportId} />
+      ) : null}
       <header className="page-header">
         <div>
           <span className="eyebrow">TULEMUSED</span>
@@ -288,7 +290,10 @@ export default async function ResultSportPage({
           </>
         ) : (
           <>
-            <Link className="secondary-button" href={`/api/events/${eventId}/sports/${sportId}/pdf`}>
+            <Link
+              className="secondary-button"
+              href={`/api/events/${eventId}/sports/${sportId}/pdf`}
+            >
               Laadi PDF
             </Link>
             <form action={takeDownAndEditAction}>

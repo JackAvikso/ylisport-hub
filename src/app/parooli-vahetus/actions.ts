@@ -23,7 +23,10 @@ export async function changePasswordAction(
   try {
     passwordHash = await hashPassword(password);
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "Parooli ei saanud muuta." };
+    return {
+      error:
+        error instanceof Error ? error.message : "Parooli ei saanud muuta.",
+    };
   }
 
   await getDatabase()
@@ -33,4 +36,3 @@ export async function changePasswordAction(
 
   redirect("/haldus");
 }
-

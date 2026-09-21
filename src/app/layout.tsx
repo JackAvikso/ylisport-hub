@@ -6,11 +6,12 @@ export const metadata: Metadata = {
   description: "Spordivõistluste tulemuste keskne haldus ja avaldamine",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="et">
       <body>{children}</body>
     </html>
   );
 }
-

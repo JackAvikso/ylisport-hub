@@ -27,4 +27,3 @@ export async function closeDatabase() {
   connection = undefined;
   database = undefined;
 }
-

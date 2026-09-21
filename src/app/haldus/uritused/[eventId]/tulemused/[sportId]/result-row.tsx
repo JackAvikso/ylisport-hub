@@ -4,23 +4,179 @@ import { useActionState, useState } from "react";
 import { saveResultAction } from "../actions";
 
 type ResultType = "points" | "manual_place" | "time" | "points_and_time";
-type RowResult = { status: "missing" | "valid" | "dsq" | "dns"; points: string | null; manualPlace: number | null; startCentiseconds: number | null; finishCentiseconds: number | null; version: number };
+type RowResult = {
+  status: "missing" | "valid" | "dsq" | "dns";
+  points: string | null;
+  manualPlace: number | null;
+  startCentiseconds: number | null;
+  finishCentiseconds: number | null;
+  version: number;
+};
 
 function timeParts(value: number | null) {
   if (value == null) return { hour: "", minute: "", second: "" };
-  const hour = Math.floor(value / 360_000); const minute = Math.floor((value % 360_000) / 6_000); const second = (value % 6_000) / 100;
-  return { hour: String(hour), minute: String(minute), second: second.toFixed(2).replace(/\.00$/, "") };
+  const hour = Math.floor(value / 360_000);
+  const minute = Math.floor((value % 360_000) / 6_000);
+  const second = (value % 6_000) / 100;
+  return {
+    hour: String(hour),
+    minute: String(minute),
+    second: second.toFixed(2).replace(/\.00$/, ""),
+  };
 }
 
-function TimeFields({ prefix, label, value }: { prefix: string; label: string; value: number | null }) {
+function TimeFields({
+  prefix,
+  label,
+  value,
+}: {
+  prefix: string;
+  label: string;
+  value: number | null;
+}) {
   const parts = timeParts(value);
-  return <fieldset className="time-fields"><legend>{label}</legend><label>Tund<input name={`${prefix}Hour`} type="number" min="0" defaultValue={parts.hour} /></label><label>Minut<input name={`${prefix}Minute`} type="number" min="0" max="59" defaultValue={parts.minute} /></label><label>Sekund/sajandik<input name={`${prefix}Second`} type="number" min="0" max="59.99" step="0.01" defaultValue={parts.second} /></label></fieldset>;
+  return (
+    <fieldset className="time-fields">
+      <legend>{label}</legend>
+      <label>
+        Tund
+        <input
+          name={`${prefix}Hour`}
+          type="number"
+          min="0"
+          defaultValue={parts.hour}
+        />
+      </label>
+      <label>
+        Minut
+        <input
+          name={`${prefix}Minute`}
+          type="number"
+          min="0"
+          max="59"
+          defaultValue={parts.minute}
+        />
+      </label>
+      <label>
+        Sekund/sajandik
+        <input
+          name={`${prefix}Second`}
+          type="number"
+          min="0"
+          max="59.99"
+          step="0.01"
+          defaultValue={parts.second}
+        />
+      </label>
+    </fieldset>
+  );
 }
 
-export function ResultRow({ eventId, sportId, entryId, label, detail, result, resultType, timeHasSeparateStart, editable }: { eventId: string; sportId: string; entryId: string; label: string; detail: string; result: RowResult; resultType: ResultType; timeHasSeparateStart: boolean; editable: boolean }) {
+export function ResultRow({
+  eventId,
+  sportId,
+  entryId,
+  label,
+  detail,
+  result,
+  resultType,
+  timeHasSeparateStart,
+  editable,
+}: {
+  eventId: string;
+  sportId: string;
+  entryId: string;
+  label: string;
+  detail: string;
+  result: RowResult;
+  resultType: ResultType;
+  timeHasSeparateStart: boolean;
+  editable: boolean;
+}) {
   const [state, action, pending] = useActionState(saveResultAction, {});
-  const [status, setStatus] = useState(result.status === "missing" ? "valid" : result.status);
+  const [status, setStatus] = useState(
+    result.status === "missing" ? "valid" : result.status,
+  );
   const terminal = status === "dsq" || status === "dns";
-  return <form action={action} className={`result-entry-row ${state.error ? "row-error" : ""}`}><input name="eventId" type="hidden" value={eventId} /><input name="sportId" type="hidden" value={sportId} /><input name="entryId" type="hidden" value={entryId} /><input name="version" type="hidden" value={result.version} /><div className="result-entry-identity"><strong>{label}</strong><small>{detail}</small></div><fieldset disabled={!editable || pending} className="result-entry-fields"><label>Olek<select name="status" value={status} onChange={(event) => setStatus(event.target.value as typeof status)}><option value="valid">Tulemus</option><option value="missing">Tulemus puudub</option><option value="dsq">DSQ</option><option value="dns">DNS</option></select></label>{!terminal && (resultType === "points" || resultType === "points_and_time") ? <label>Punktid<input name="points" type="number" step="0.0001" defaultValue={result.points ?? ""} /></label> : null}{!terminal && resultType === "manual_place" ? <label>Koht<input name="manualPlace" type="number" min="1" step="1" defaultValue={result.manualPlace ?? ""} /></label> : null}{!terminal && (resultType === "time" || resultType === "points_and_time") ? <>{timeHasSeparateStart ? <TimeFields prefix="start" label="Stardiaeg" value={result.startCentiseconds} /> : null}<TimeFields prefix="finish" label={timeHasSeparateStart ? "Lõpuaeg" : "Aeg"} value={result.finishCentiseconds} /></> : null}</fieldset>{editable ? <button className="secondary-button" disabled={pending} type="submit">{pending ? "Salvestan…" : "Salvesta"}</button> : null}{state.error ? <p className="form-error">{state.error}</p> : state.success ? <p className="inline-success">Salvestatud</p> : null}</form>;
+  return (
+    <form
+      action={action}
+      className={`result-entry-row ${state.error ? "row-error" : ""}`}
+    >
+      <input name="eventId" type="hidden" value={eventId} />
+      <input name="sportId" type="hidden" value={sportId} />
+      <input name="entryId" type="hidden" value={entryId} />
+      <input name="version" type="hidden" value={result.version} />
+      <div className="result-entry-identity">
+        <strong>{label}</strong>
+        <small>{detail}</small>
+      </div>
+      <fieldset disabled={!editable || pending} className="result-entry-fields">
+        <label>
+          Olek
+          <select
+            name="status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value as typeof status)}
+          >
+            <option value="valid">Tulemus</option>
+            <option value="missing">Tulemus puudub</option>
+            <option value="dsq">DSQ</option>
+            <option value="dns">DNS</option>
+          </select>
+        </label>
+        {!terminal &&
+        (resultType === "points" || resultType === "points_and_time") ? (
+          <label>
+            Punktid
+            <input
+              name="points"
+              type="number"
+              step="0.0001"
+              defaultValue={result.points ?? ""}
+            />
+          </label>
+        ) : null}
+        {!terminal && resultType === "manual_place" ? (
+          <label>
+            Koht
+            <input
+              name="manualPlace"
+              type="number"
+              min="1"
+              step="1"
+              defaultValue={result.manualPlace ?? ""}
+            />
+          </label>
+        ) : null}
+        {!terminal &&
+        (resultType === "time" || resultType === "points_and_time") ? (
+          <>
+            {timeHasSeparateStart ? (
+              <TimeFields
+                prefix="start"
+                label="Stardiaeg"
+                value={result.startCentiseconds}
+              />
+            ) : null}
+            <TimeFields
+              prefix="finish"
+              label={timeHasSeparateStart ? "Lõpuaeg" : "Aeg"}
+              value={result.finishCentiseconds}
+            />
+          </>
+        ) : null}
+      </fieldset>
+      {editable ? (
+        <button className="secondary-button" disabled={pending} type="submit">
+          {pending ? "Salvestan…" : "Salvesta"}
+        </button>
+      ) : null}
+      {state.error ? (
+        <p className="form-error">{state.error}</p>
+      ) : state.success ? (
+        <p className="inline-success">Salvestatud</p>
+      ) : null}
+    </form>
+  );
 }
-
