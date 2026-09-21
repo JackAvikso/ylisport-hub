@@ -106,4 +106,7 @@
 - 2000 osaleja ja 50 kategooria sünteetiline ekspordiproov valmis selles arvutis: Excel 0,5 s / 325 kB; PDF 4,8 s / 3,85 MB / 414 lehekülge; tippmälu 727 MB.
 - Tootmissõltuvuste audit ei leia teadaolevaid turvanõrkusi; ExcelJS-i kaudne `uuid` sõltuvus on lukustatud parandatud 11.1.1+ versioonile.
 - Prettieri vorminduskontroll on nüüd kohustusliku `pnpm check` kvaliteedivärava osa.
-- Hetkeseis: 70 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.
+- Individuaalse aktiivsuse sisevaade on üks kuni 2000 reaga vertikaalselt ja horisontaalselt keritav koguvaade; DOM-is hoitakse jõudluse jaoks ainult nähtavaid ridu koos puhverridadega.
+- Aktiivsus- ja paremuskoondi serveriarvutus kasutab nüüd ühekordselt ehitatud lahtriindekseid, vältides iga 2000 × 50 lahtri jaoks kogu osalusloendi korduvat läbimist.
+- Aktiivsuse regressioonitestid kinnitavad, et sama ala korduvosalus loetakse üks kord, kehtiv tulemus on DNS-ist ülimuslik, DSQ loeb ning puuduv tulemus mitte.
+- Hetkeseis: 72 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.

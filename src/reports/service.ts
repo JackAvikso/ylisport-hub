@@ -124,19 +124,19 @@ export async function getPerformanceReport(
     visibleSports.filter((sport) => sport.include).map((sport) => sport.id),
   );
   const columns = numberedColumns(visibleSports, true, included);
+  const awardsByCell = new Map(
+    awardRows.map((row) => [
+      `${row.sportId}_${row.category}_${row.institutionId}`,
+      row.points,
+    ]),
+  );
   const base = institutionRows.map((institution) => {
     const cells = Object.fromEntries(
       columns.map((column) => {
-        const award = awardRows.find(
-          (row) =>
-            row.sportId === column.sportId &&
-            row.category === column.category &&
-            row.institutionId === institution.id,
+        const points = awardsByCell.get(
+          `${column.sportId}_${column.category}_${institution.id}`,
         );
-        return [
-          column.key,
-          award?.points == null ? null : Number(award.points),
-        ];
+        return [column.key, points == null ? null : Number(points)];
       }),
     );
     return {
@@ -159,13 +159,21 @@ type ActivityOccurrence = {
   status: "missing" | "valid" | "dsq" | "dns";
 };
 
-function activityCell(
+export function activityCell(
   occurrences: ActivityOccurrence[],
 ): "1" | "DSQ" | "DNS" | null {
   if (occurrences.some((row) => row.status === "valid")) return "1";
   if (occurrences.some((row) => row.status === "dsq")) return "DSQ";
   if (occurrences.some((row) => row.status === "dns")) return "DNS";
   return null;
+}
+
+function activityKey(
+  participantId: string,
+  sportId: string,
+  category: "M" | "N" | "mixed",
+): string {
+  return `${participantId}_${sportId}_${category}`;
 }
 
 export async function getActivityReport(
@@ -229,6 +237,23 @@ export async function getActivityReport(
     ? sportRows.filter((sport) => publishedSportIds.has(sport.id))
     : sportRows;
   const columns = numberedColumns(visibleSports);
+  const occurrencesByCell = new Map<string, ActivityOccurrence[]>();
+  for (const occurrence of occurrenceRows) {
+    const key = activityKey(
+      occurrence.participantId,
+      occurrence.sportId,
+      occurrence.category,
+    );
+    const existing = occurrencesByCell.get(key);
+    if (existing) existing.push(occurrence);
+    else occurrencesByCell.set(key, [occurrence]);
+  }
+  const activityFor = (participantId: string, column: ReportColumn) =>
+    activityCell(
+      occurrencesByCell.get(
+        activityKey(participantId, column.sportId, column.category),
+      ) ?? [],
+    );
   const collator = new Intl.Collator("et-EE", {
     numeric: true,
     sensitivity: "base",
@@ -256,14 +281,7 @@ export async function getActivityReport(
       const cells = Object.fromEntries(
         columns.map((column) => [
           column.key,
-          activityCell(
-            occurrenceRows.filter(
-              (row) =>
-                row.participantId === participant.id &&
-                row.sportId === column.sportId &&
-                row.category === column.category,
-            ),
-          ),
+          activityFor(participant.id, column),
         ]),
       );
       return {
@@ -287,14 +305,7 @@ export async function getActivityReport(
     const cells = Object.fromEntries(
       columns.map((column) => {
         const count = schoolParticipants.reduce((sum, participantId) => {
-          const value = activityCell(
-            occurrenceRows.filter(
-              (row) =>
-                row.participantId === participantId &&
-                row.sportId === column.sportId &&
-                row.category === column.category,
-            ),
-          );
+          const value = activityFor(participantId, column);
           return sum + (value === "1" || value === "DSQ" ? 1 : 0);
         }, 0);
         return [column.key, count === 0 ? null : count];

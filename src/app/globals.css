@@ -1682,6 +1682,19 @@ legend {
   left: 530px;
   min-width: 75px;
 }
+.participant-report tbody tr:not(.virtual-spacer) td {
+  height: 39px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.participant-report .virtual-spacer td {
+  position: static;
+  height: 0;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
 .wide-report-table td:nth-child(-n + 5) {
   background: #fbfcfd;
 }

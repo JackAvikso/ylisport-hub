@@ -19,7 +19,6 @@ export default async function ReportsPage({
   searchParams: Promise<{
     view?: string;
     q?: string;
-    page?: string;
     institution?: string;
     category?: string;
     state?: string;
@@ -67,10 +66,6 @@ export default async function ReportsPage({
     }
     return true;
   });
-  const page = Math.max(1, Number(query.page) || 1);
-  const pageSize = 100;
-  const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const schools = [
     ...new Map(
       activity.participantRows.map((row) => [
@@ -79,13 +74,6 @@ export default async function ReportsPage({
       ]),
     ).entries(),
   ].sort((a, b) => a[1].localeCompare(b[1], "et"));
-  const pageQuery = new URLSearchParams({
-    view,
-    ...(query.q ? { q: query.q } : {}),
-    ...(query.institution ? { institution: query.institution } : {}),
-    ...(query.category ? { category: query.category } : {}),
-    ...(query.state ? { state: query.state } : {}),
-  });
   return (
     <>
       <header className="page-header">
@@ -192,35 +180,14 @@ export default async function ReportsPage({
             </button>
           </form>
           <div className="report-range">
-            Kuvatakse {(page - 1) * pageSize + (pageRows.length ? 1 : 0)}–
-            {(page - 1) * pageSize + pageRows.length} / {filtered.length}
+            Filtrile vastab {filtered.length} osalejat. Kõik read on samas
+            keritavas vaates.
           </div>
           <ParticipantActivityTable
             columns={activity.columns}
-            rows={pageRows}
+            rows={filtered}
             highlight={search}
           />
-          <div className="pagination">
-            {page > 1 ? (
-              <Link
-                className="secondary-button"
-                href={`?${pageQuery.toString()}&page=${page - 1}`}
-              >
-                Eelmine
-              </Link>
-            ) : null}
-            <span>
-              {page}/{pageCount}
-            </span>
-            {page < pageCount ? (
-              <Link
-                className="secondary-button"
-                href={`?${pageQuery.toString()}&page=${page + 1}`}
-              >
-                Järgmine
-              </Link>
-            ) : null}
-          </div>
         </>
       ) : view === "activity-schools" ? (
         <SchoolReportTable
