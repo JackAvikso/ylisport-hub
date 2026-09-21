@@ -48,3 +48,5 @@ pnpm test:e2e
 Funktsionaalsed nõuded on failis `outputs/nouete-vahekokkuvote-v0.2.md` ja tehniline lähteplaan failis `outputs/rakenduse-tehniline-ettevalmistus-v0.1.md`.
 
 Käitus-, varundus- ja taastamisjuhend on failis `docs/OPERATIONS.md`; proovivõistluse kontrollnimekiri failis `docs/ACCEPTANCE-TESTS.md`. Kohaliku PostgreSQL-i puudumisel saab teha lintimise, tüübikontrolli, ühiktestid, tootmisbuildi ja andmebaasist sõltumatud brauseri suitsutestid, kuid migratsioonide ning sisselogitud tervikteekondade lõplik kontroll vajab PostgreSQL-i.
+
+`.github/workflows/ci.yml` käivitab PostgreSQL 17-ga migratsioonid, demoandmete külvi ning administraatori, sisestaja ja kõrgkooli esindaja sisselogitud brauseritestid.

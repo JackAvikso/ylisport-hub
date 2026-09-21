@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: spordiarvestus
+          POSTGRES_USER: spordiarvestus
+          POSTGRES_PASSWORD: spordiarvestus
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U spordiarvestus -d spordiarvestus"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://spordiarvestus:spordiarvestus@127.0.0.1:5432/spordiarvestus
+      SESSION_SECRET: ci-only-session-secret-with-at-least-32-characters
+      DEMO_PASSWORD: ci-demo-password
+      E2E_DEMO_PASSWORD: ci-demo-password
+      TZ: Europe/Tallinn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - run: pnpm db:seed-demo
+      - run: pnpm check
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
