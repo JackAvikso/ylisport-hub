@@ -170,10 +170,18 @@ export default async function ResultSportPage({
       detail: `${members.map((member) => `${member.externalId} ${member.fullName}`).join(" · ")} · ${row.representedInstitutionName ?? "Kõrgkool puudub"}`,
       members: members.map((member) => ({
         id: member.participantId,
-        label: `${member.externalId} · ${member.fullName} · ${member.sex} · ${member.institutionName ?? "Kõrgkool puudub"}`,
+        externalId: member.externalId ?? "—",
+        name: member.fullName ?? "—",
+        sex: member.sex ?? "—",
+        institution: member.institutionName ?? "Kõrgkool puudub",
       })),
       isTeam: row.entry.kind === "team",
       search: `${row.entry.teamName ?? ""} ${row.representedInstitutionName ?? ""} ${members.map((member) => `${member.externalId} ${member.fullName} ${member.institutionName ?? ""}`).join(" ")}`,
+      sortKey:
+        row.entry.teamName ??
+        members[0]?.externalId ??
+        members[0]?.fullName ??
+        "",
       errors,
       warnings,
       duplicate,

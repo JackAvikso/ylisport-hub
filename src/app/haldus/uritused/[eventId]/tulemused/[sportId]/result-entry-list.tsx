@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ResultRow } from "./result-row";
 import { deleteRegistrationAction } from "../../registreerimine/actions";
 import Link from "next/link";
@@ -9,9 +9,16 @@ type Row = {
   entryId: string;
   label: string;
   detail: string;
-  members: Array<{ id: string; label: string }>;
+  members: Array<{
+    id: string;
+    externalId: string;
+    name: string;
+    sex: string;
+    institution: string;
+  }>;
   isTeam: boolean;
   search: string;
+  sortKey: string;
   errors: string[];
   warnings: string[];
   duplicate: boolean;
@@ -39,6 +46,46 @@ export function ResultEntryList({
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("order");
   const [issuesFirst, setIssuesFirst] = useState(false);
+  const filtersLoaded = useRef(false);
+  const storageKey = `result-filters:${common.eventId}:${common.sportId}`;
+  useEffect(() => {
+    filtersLoaded.current = false;
+    let saved:
+      | {
+          filter?: string;
+          query?: string;
+          institution?: string;
+          category?: string;
+          sort?: string;
+          issuesFirst?: boolean;
+        }
+      | null = null;
+    try {
+      saved = JSON.parse(window.sessionStorage.getItem(storageKey) ?? "null");
+    } catch {
+      window.sessionStorage.removeItem(storageKey);
+    }
+    if (saved) {
+      queueMicrotask(() => {
+        setFilter(saved.filter ?? "all");
+        setQuery(saved.query ?? "");
+        setInstitution(saved.institution ?? "");
+        setCategory(saved.category ?? "");
+        setSort(saved.sort ?? "order");
+        setIssuesFirst(Boolean(saved.issuesFirst));
+        filtersLoaded.current = true;
+      });
+    } else {
+      filtersLoaded.current = true;
+    }
+  }, [storageKey]);
+  useEffect(() => {
+    if (!filtersLoaded.current) return;
+    window.sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ filter, query, institution, category, sort, issuesFirst }),
+    );
+  }, [category, filter, institution, issuesFirst, query, sort, storageKey]);
   const counts = useMemo(
     () => ({
       missing: rows.filter(
@@ -120,7 +167,10 @@ export function ResultEntryList({
         if (issueOrder) return issueOrder;
       }
       if (sort === "id")
-        return left.search.localeCompare(right.search, "et", { numeric: true });
+        return left.sortKey.localeCompare(right.sortKey, "et", {
+          numeric: true,
+          sensitivity: "base",
+        });
       if (sort === "status")
         return (
           left.result.status.localeCompare(right.result.status, "et") ||
@@ -183,7 +233,7 @@ export function ResultEntryList({
               onChange={(event) => setSort(event.target.value)}
             >
               <option value="order">Sisestamise järjekord</option>
-              <option value="id">ID / nimi</option>
+              <option value="id">ID / võistkond</option>
               <option value="start">Stardiaeg</option>
               <option value="status">Staatus</option>
             </select>

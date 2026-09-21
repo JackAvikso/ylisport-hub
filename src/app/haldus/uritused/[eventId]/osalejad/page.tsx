@@ -1,10 +1,11 @@
-import { and, asc, count, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { institutions, participants } from "@/db/schema";
 import { ParticipantImportForm } from "./import-form";
 import { ParticipantRow } from "./participant-row";
+import { ParticipantFilters } from "./participant-filters";
 
 const PAGE_SIZE = 50;
 
@@ -13,7 +14,12 @@ export default async function ParticipantsPage({
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ q?: string; errors?: string; page?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    errors?: string;
+    page?: string;
+    sort?: string;
+  }>;
 }) {
   const { eventId } = await params;
   const query = await searchParams;
@@ -22,6 +28,11 @@ export default async function ParticipantsPage({
   const search = query.q?.trim() ?? "";
   const errorsOnly = query.errors === "1";
   const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
+  const sort = new Set(["id_asc", "id_desc", "name_asc", "name_desc"]).has(
+    query.sort ?? "",
+  )
+    ? query.sort!
+    : "id_asc";
   const conditions = [eq(participants.eventId, eventId)];
   if (search)
     conditions.push(
@@ -33,6 +44,16 @@ export default async function ParticipantsPage({
   if (errorsOnly) conditions.push(eq(participants.hasImportError, true));
   const where = and(...conditions);
   const db = getDatabase();
+  const numericId = sql<number>`case when coalesce(${participants.externalId}, '') ~ '^[0-9]+$' then ${participants.externalId}::numeric end`;
+  const numericBucket = sql<number>`case when coalesce(${participants.externalId}, '') ~ '^[0-9]+$' then 0 else 1 end`;
+  const rowOrder =
+    sort === "name_asc"
+      ? [asc(participants.fullName), asc(participants.externalId)]
+      : sort === "name_desc"
+        ? [desc(participants.fullName), asc(participants.externalId)]
+        : sort === "id_desc"
+          ? [asc(numericBucket), desc(numericId), desc(participants.externalId)]
+          : [asc(numericBucket), asc(numericId), asc(participants.externalId)];
   const [schoolList, [{ total }], rows] = await Promise.all([
     db
       .select({ id: institutions.id, name: institutions.name })
@@ -55,7 +76,7 @@ export default async function ParticipantsPage({
       .from(participants)
       .leftJoin(institutions, eq(institutions.id, participants.institutionId))
       .where(where)
-      .orderBy(asc(participants.externalId), asc(participants.fullName))
+      .orderBy(...rowOrder)
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
   ]);
@@ -80,28 +101,24 @@ export default async function ParticipantsPage({
         </section>
       ) : null}
       <section className="data-panel participants-panel">
-        <form className="filter-bar">
-          <input
-            name="q"
-            defaultValue={search}
-            placeholder="Otsi ID või nime"
-          />
-          <label className="checkbox-label">
-            <input
-              name="errors"
-              type="checkbox"
-              value="1"
-              defaultChecked={errorsOnly}
-            />{" "}
-            Ainult vead
-          </label>
-          <button className="secondary-button" type="submit">
-            Filtreeri
-          </button>
-        </form>
+        <ParticipantFilters
+          initialSearch={search}
+          initialErrorsOnly={errorsOnly}
+          shown={rows.length}
+          total={total}
+        />
         <div className="participant-row participant-head">
-          <span>ID</span>
-          <span>Nimi</span>
+          <Link
+            href={`?q=${encodeURIComponent(search)}&errors=${errorsOnly ? "1" : ""}&sort=${sort === "id_asc" ? "id_desc" : "id_asc"}`}
+          >
+            ID {sort === "id_asc" ? "↑" : sort === "id_desc" ? "↓" : ""}
+          </Link>
+          <Link
+            href={`?q=${encodeURIComponent(search)}&errors=${errorsOnly ? "1" : ""}&sort=${sort === "name_asc" ? "name_desc" : "name_asc"}`}
+          >
+            Nimi{" "}
+            {sort === "name_asc" ? "↑" : sort === "name_desc" ? "↓" : ""}
+          </Link>
           <span>Sugu</span>
           <span>Kõrgkool</span>
           <span>Kommentaar</span>
@@ -129,7 +146,7 @@ export default async function ParticipantsPage({
             {page > 1 ? (
               <Link
                 className="secondary-button"
-                href={`?q=${encodeURIComponent(search)}&errors=${errorsOnly ? "1" : ""}&page=${page - 1}`}
+                href={`?q=${encodeURIComponent(search)}&errors=${errorsOnly ? "1" : ""}&sort=${sort}&page=${page - 1}`}
               >
                 Eelmine
               </Link>
@@ -137,7 +154,7 @@ export default async function ParticipantsPage({
             {page < pages ? (
               <Link
                 className="secondary-button"
-                href={`?q=${encodeURIComponent(search)}&errors=${errorsOnly ? "1" : ""}&page=${page + 1}`}
+                href={`?q=${encodeURIComponent(search)}&errors=${errorsOnly ? "1" : ""}&sort=${sort}&page=${page + 1}`}
               >
                 Järgmine
               </Link>

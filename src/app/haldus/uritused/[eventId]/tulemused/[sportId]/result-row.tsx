@@ -104,7 +104,13 @@ export function ResultRow({
   entryId: string;
   label: string;
   detail: string;
-  members: Array<{ id: string; label: string }>;
+  members: Array<{
+    id: string;
+    externalId: string;
+    name: string;
+    sex: string;
+    institution: string;
+  }>;
   isTeam: boolean;
   result: RowResult;
   resultType: ResultType;
@@ -130,11 +136,22 @@ export function ResultRow({
       <div className="result-entry-identity">
         <strong>{label}</strong>
         {isTeam ? (
-          <ol className="result-member-list">
+          <div className="result-member-table">
+            <div className="result-member-head">
+              <span>ID</span>
+              <span>Nimi</span>
+              <span>Sugu</span>
+              <span>Kõrgkool</span>
+            </div>
             {members.map((member) => (
-              <li key={member.id}>{member.label}</li>
+              <div className="result-member-item" key={member.id}>
+                <span>{member.externalId}</span>
+                <strong>{member.name}</strong>
+                <span>{member.sex}</span>
+                <span>{member.institution}</span>
+              </div>
             ))}
-          </ol>
+          </div>
         ) : (
           <small>{detail}</small>
         )}

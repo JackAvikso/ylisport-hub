@@ -67,9 +67,7 @@ export default async function RegistrationPage({
     .where(
       and(
         eq(sports.eventId, eventId),
-        ...(access.role === "representative"
-          ? [eq(sports.openToRepresentatives, true)]
-          : []),
+        eq(sports.openToRepresentatives, true),
       ),
     )
     .orderBy(asc(sports.displayOrder));
@@ -246,7 +244,14 @@ export default async function RegistrationPage({
                   <div className="capacity-summary">
                     {summary.map((item) => (
                       <span
-                        className={item.used > item.maximum ? "over" : ""}
+                        className={
+                          item.maximum > 0 && item.used >= item.maximum
+                            ? "full"
+                            : item.maximum > 0 &&
+                                item.used / item.maximum >= 0.8
+                              ? "near-full"
+                              : ""
+                        }
                         key={item.category}
                       >
                         {item.category === "mixed"
