@@ -109,4 +109,7 @@
 - Individuaalse aktiivsuse sisevaade on üks kuni 2000 reaga vertikaalselt ja horisontaalselt keritav koguvaade; DOM-is hoitakse jõudluse jaoks ainult nähtavaid ridu koos puhverridadega.
 - Aktiivsus- ja paremuskoondi serveriarvutus kasutab nüüd ühekordselt ehitatud lahtriindekseid, vältides iga 2000 × 50 lahtri jaoks kogu osalusloendi korduvat läbimist.
 - Aktiivsuse regressioonitestid kinnitavad, et sama ala korduvosalus loetakse üks kord, kehtiv tulemus on DNS-ist ülimuslik, DSQ loeb ning puuduv tulemus mitte.
+- Kõrgkooli esindaja ei pääse enam otseaadressiga osalejahaldusse, spordiala seadetesse, sisemistele tulemustele, SSE-kanalile, koondaruannetesse ega töötajate eksportidesse; server kontrollib töötajaõigust igas vastavas vaates ja API-s.
+- Esindaja üritusetöölaud kuvab ainult tema registreerimispaneeli. Vajalik nime/ID otsing jääb registreerimisvormis alles ning individuaali ja võistkonna koolireegleid rakendatakse endiselt salvestamisel.
+- Üldisest külgribast eemaldati olematutele globaalsetele osaleja-, spordiala-, tulemuse- ja aruandemarsruutidele viinud lingid; moodulid avatakse valitud ürituse töölaualt.
 - Hetkeseis: 72 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.

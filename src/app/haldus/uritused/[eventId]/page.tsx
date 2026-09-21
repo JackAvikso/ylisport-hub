@@ -21,6 +21,62 @@ export default async function EventPage({
     .limit(1);
   if (!event) notFound();
 
+  const modules =
+    access.role === "representative"
+      ? [
+          [
+            "Minu registreeringud",
+            "Registreeri oma kõrgkooli võistkonnad ja individuaalosalejad ning jälgi limiite.",
+            `/haldus/uritused/${event.id}/registreerimine`,
+          ],
+        ]
+      : [
+          [
+            "Osalejad",
+            "Impordi ja halda ürituse osalejaid.",
+            `/haldus/uritused/${event.id}/osalejad`,
+          ],
+          [
+            "Spordialad",
+            "Loo alad, ajakava ja arvestusreeglid.",
+            `/haldus/uritused/${event.id}/spordialad`,
+          ],
+          [
+            "Eelregistreerimine",
+            "Registreeri võistkonnad ja individuaalosalejad ning jälgi limiite.",
+            `/haldus/uritused/${event.id}/registreerimine`,
+          ],
+          [
+            "Tulemused",
+            "Sisesta ning avalda spordialade tulemusi.",
+            `/haldus/uritused/${event.id}/tulemused`,
+          ],
+          [
+            "Aruanded",
+            "Paremus- ja aktiivsusarvestus ning eksport.",
+            `/haldus/uritused/${event.id}/aruanded`,
+          ],
+          ...(access.role === "admin"
+            ? [
+                [
+                  "Üldandmed ja QR-kood",
+                  "Muuda ürituse infot, avalikku aadressi ja logo ning laadi QR-kood.",
+                  `/haldus/uritused/${event.id}/seaded`,
+                ],
+                [
+                  "Kasutajad",
+                  "Määra ürituse administraatorid, sisestajad ja kõrgkoolide esindajad.",
+                  `/haldus/uritused/${event.id}/kasutajad`,
+                ],
+                [
+                  "Auditilogi",
+                  "Vaata ürituse kriitiliste muudatuste ajalugu.",
+                  `/haldus/uritused/${event.id}/audit`,
+                ],
+              ]
+            : []),
+        ];
+
   return (
     <>
       <header className="page-header">
@@ -69,52 +125,7 @@ export default async function EventPage({
         </section>
       ) : null}
       <div className="module-grid event-modules">
-        {[
-          [
-            "Osalejad",
-            "Impordi ja halda ürituse osalejaid.",
-            `/haldus/uritused/${event.id}/osalejad`,
-          ],
-          [
-            "Spordialad",
-            "Loo alad, ajakava ja arvestusreeglid.",
-            `/haldus/uritused/${event.id}/spordialad`,
-          ],
-          [
-            "Eelregistreerimine",
-            "Registreeri võistkonnad ja individuaalosalejad ning jälgi limiite.",
-            `/haldus/uritused/${event.id}/registreerimine`,
-          ],
-          [
-            "Tulemused",
-            "Sisesta ning avalda spordialade tulemusi.",
-            `/haldus/uritused/${event.id}/tulemused`,
-          ],
-          [
-            "Aruanded",
-            "Paremus- ja aktiivsusarvestus ning eksport.",
-            `/haldus/uritused/${event.id}/aruanded`,
-          ],
-          ...(access.role === "admin"
-            ? [
-                [
-                  "Üldandmed ja QR-kood",
-                  "Muuda ürituse infot, avalikku aadressi ja logo ning laadi QR-kood.",
-                  `/haldus/uritused/${event.id}/seaded`,
-                ],
-                [
-                  "Kasutajad",
-                  "Määra ürituse administraatorid, sisestajad ja kõrgkoolide esindajad.",
-                  `/haldus/uritused/${event.id}/kasutajad`,
-                ],
-                [
-                  "Auditilogi",
-                  "Vaata ürituse kriitiliste muudatuste ajalugu.",
-                  `/haldus/uritused/${event.id}/audit`,
-                ],
-              ]
-            : []),
-        ].map(([title, description, href]) => (
+        {modules.map(([title, description, href]) => (
           <Link className="module-card module-link" href={href} key={title}>
             <h2>{title}</h2>
             <p>{description}</p>

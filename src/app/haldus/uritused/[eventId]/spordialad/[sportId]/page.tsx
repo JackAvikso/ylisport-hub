@@ -1,7 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { entries, events, sports } from "@/db/schema";
 import { formatEstonianDateTimeLocal } from "@/domain/datetime";
@@ -21,7 +21,7 @@ export default async function SportPage({
   params: Promise<{ eventId: string; sportId: string }>;
 }) {
   const { eventId, sportId } = await params;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventStaffAccess(eventId);
   const db = getDatabase();
   const [sport] = await db
     .select()

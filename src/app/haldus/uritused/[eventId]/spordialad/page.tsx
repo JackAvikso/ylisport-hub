@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { sports } from "@/db/schema";
 import { moveSportAction } from "./actions";
@@ -18,7 +18,7 @@ export default async function SportsPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventStaffAccess(eventId);
   const rows = await getDatabase()
     .select()
     .from(sports)

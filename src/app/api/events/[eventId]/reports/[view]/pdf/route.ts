@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { createReportPdf } from "@/exports/report-export";
 import { getActivityReport, getPerformanceReport } from "@/reports/service";
 
@@ -8,8 +8,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string; view: string }> },
 ) {
   const { eventId, view } = await params;
-  const access = await requireEventAccess(eventId);
-  if (access.role === "representative") notFound();
+  await requireEventStaffAccess(eventId);
   const file =
     view === "performance"
       ? await getPerformanceReport(eventId).then((report) =>

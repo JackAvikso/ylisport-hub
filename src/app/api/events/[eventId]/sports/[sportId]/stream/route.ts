@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { sports } from "@/db/schema";
 
@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string; sportId: string }> },
 ) {
   const { eventId, sportId } = await params;
-  await requireEventAccess(eventId);
+  await requireEventStaffAccess(eventId);
   const [sport] = await getDatabase()
     .select({ id: sports.id })
     .from(sports)

@@ -131,6 +131,15 @@ export async function requireEventAdmin(eventId: string): Promise<EventAccess> {
   return access;
 }
 
+export async function requireEventStaffAccess(
+  eventId: string,
+): Promise<EventAccess> {
+  const access = await requireEventAccess(eventId);
+  if (access.role === "representative")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  return access;
+}
+
 export async function requireEventEditor(
   eventId: string,
 ): Promise<EventAccess> {

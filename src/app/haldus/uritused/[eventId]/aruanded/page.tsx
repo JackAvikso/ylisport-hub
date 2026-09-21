@@ -1,7 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import {
   ParticipantActivityTable,
   SchoolReportTable,
@@ -26,8 +25,7 @@ export default async function ReportsPage({
 }) {
   const { eventId } = await params;
   const query = await searchParams;
-  const access = await requireEventAccess(eventId);
-  if (access.role === "representative") notFound();
+  await requireEventStaffAccess(eventId);
   const view =
     query.view === "activity-schools" || query.view === "activity-participants"
       ? query.view

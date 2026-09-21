@@ -1,6 +1,6 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import Link from "next/link";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { publications, sportLocks, sports, users } from "@/db/schema";
 import { openResultEditorAction } from "./actions";
@@ -14,7 +14,7 @@ export default async function ResultsPage({
 }) {
   const { eventId } = await params;
   const { error } = await searchParams;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventStaffAccess(eventId);
   if (access.role === "representative")
     return (
       <section className="empty-state">

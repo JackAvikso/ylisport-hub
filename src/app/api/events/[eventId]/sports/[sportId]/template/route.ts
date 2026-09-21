@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { sports } from "@/db/schema";
 import { createSportTemplate } from "@/domain/sport-template";
@@ -10,8 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string; sportId: string }> },
 ) {
   const { eventId, sportId } = await params;
-  const access = await requireEventAccess(eventId);
-  if (access.role === "representative") notFound();
+  await requireEventStaffAccess(eventId);
   const [sport] = await getDatabase()
     .select()
     .from(sports)

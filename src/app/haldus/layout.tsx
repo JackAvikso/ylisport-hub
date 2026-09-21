@@ -17,10 +17,6 @@ export default async function ManagementLayout({
         </Link>
         <nav aria-label="Põhinavigatsioon">
           <Link href="/haldus">Üritused</Link>
-          <Link href="/haldus/osalejad">Osalejad</Link>
-          <Link href="/haldus/spordialad">Spordialad</Link>
-          <Link href="/haldus/tulemused">Tulemused</Link>
-          <Link href="/haldus/aruanded">Aruanded</Link>
           {user.isSystemAdmin ? (
             <Link href="/haldus/kasutajad">Kasutajad</Link>
           ) : null}

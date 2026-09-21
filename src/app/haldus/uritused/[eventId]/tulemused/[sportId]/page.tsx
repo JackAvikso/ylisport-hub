@@ -1,7 +1,7 @@
 import { and, eq, gt, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   publications,
@@ -41,7 +41,7 @@ export default async function ResultSportPage({
 }) {
   const { eventId, sportId } = await params;
   const { error } = await searchParams;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventStaffAccess(eventId);
   if (access.role === "representative") notFound();
   const data = await getSportResultData(eventId, sportId);
   if (!data) notFound();

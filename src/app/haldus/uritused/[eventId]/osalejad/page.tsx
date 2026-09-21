@@ -1,6 +1,6 @@
 import { and, asc, count, eq, ilike, or } from "drizzle-orm";
 import Link from "next/link";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { institutions, participants } from "@/db/schema";
 import { ParticipantImportForm } from "./import-form";
@@ -17,7 +17,7 @@ export default async function ParticipantsPage({
 }) {
   const { eventId } = await params;
   const query = await searchParams;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventStaffAccess(eventId);
   const editable = access.role === "admin";
   const search = query.q?.trim() ?? "";
   const errorsOnly = query.errors === "1";
