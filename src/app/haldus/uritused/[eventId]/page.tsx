@@ -32,12 +32,12 @@ export default async function EventPage({
         ]
       : [
           [
-            "Osalejad",
+            "Osalejate haldus",
             "Impordi ja halda ürituse osalejaid.",
             `/haldus/uritused/${event.id}/osalejad`,
           ],
           [
-            "Spordialad",
+            "Spordialade lisamine",
             "Loo alad, ajakava ja arvestusreeglid.",
             `/haldus/uritused/${event.id}/spordialad`,
           ],
@@ -47,24 +47,24 @@ export default async function EventPage({
             `/haldus/uritused/${event.id}/registreerimine`,
           ],
           [
-            "Tulemused",
+            "Tulemuste lisamine",
             "Sisesta ning avalda spordialade tulemusi.",
             `/haldus/uritused/${event.id}/tulemused`,
           ],
           [
-            "Aruanded",
+            "Üldtulemused",
             "Paremus- ja aktiivsusarvestus ning eksport.",
             `/haldus/uritused/${event.id}/aruanded`,
           ],
           ...(access.role === "admin"
             ? [
                 [
-                  "Üldandmed ja QR-kood",
+                  "Ürituse üldandmed",
                   "Muuda ürituse infot, avalikku aadressi ja logo ning laadi QR-kood.",
                   `/haldus/uritused/${event.id}/seaded`,
                 ],
                 [
-                  "Kasutajad",
+                  "Ürituse kasutajate haldus",
                   "Määra ürituse administraatorid, sisestajad ja kõrgkoolide esindajad.",
                   `/haldus/uritused/${event.id}/kasutajad`,
                 ],
@@ -129,7 +129,9 @@ export default async function EventPage({
           <Link className="module-card module-link" href={href} key={title}>
             <h2>{title}</h2>
             <p>{description}</p>
-            <span>Ava →</span>
+            <span className="module-action">
+              Mine moodulisse <b aria-hidden="true">→</b>
+            </span>
           </Link>
         ))}
       </div>

@@ -38,14 +38,18 @@ test.describe("demo rollide ligipääs", () => {
     await openDemoEvent(page);
     const modules = page.locator(".event-modules");
 
-    await expect(modules.getByRole("link", { name: /Osalejad/ })).toBeVisible();
     await expect(
-      modules.getByRole("link", { name: /Spordialad/ }),
+      modules.getByRole("link", { name: /Osalejate haldus/ }),
     ).toBeVisible();
     await expect(
-      modules.getByRole("link", { name: /Tulemused/ }),
+      modules.getByRole("link", { name: /Spordialade lisamine/ }),
     ).toBeVisible();
-    await expect(modules.getByRole("link", { name: /Aruanded/ })).toBeVisible();
+    await expect(
+      modules.getByRole("link", { name: /Tulemuste lisamine/ }),
+    ).toBeVisible();
+    await expect(
+      modules.getByRole("link", { name: /Üldtulemused/ }),
+    ).toBeVisible();
     await expect(
       modules.getByRole("link", { name: /Kasutajad/ }),
     ).toBeVisible();
@@ -59,12 +63,14 @@ test.describe("demo rollide ligipääs", () => {
     const modules = page.locator(".event-modules");
 
     await expect(
-      modules.getByRole("link", { name: /Spordialad/ }),
+      modules.getByRole("link", { name: /Spordialade lisamine/ }),
     ).toBeVisible();
     await expect(
-      modules.getByRole("link", { name: /Tulemused/ }),
+      modules.getByRole("link", { name: /Tulemuste lisamine/ }),
     ).toBeVisible();
-    await expect(modules.getByRole("link", { name: /Aruanded/ })).toBeVisible();
+    await expect(
+      modules.getByRole("link", { name: /Üldtulemused/ }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: /Üldandmed ja QR-kood/ }),
     ).toHaveCount(0);
@@ -79,12 +85,12 @@ test.describe("demo rollide ligipääs", () => {
     await expect(
       modules.getByRole("link", { name: /Minu registreeringud/ }),
     ).toBeVisible();
-    await expect(modules.getByRole("link", { name: /Osalejad/ })).toHaveCount(
-      0,
-    );
-    await expect(modules.getByRole("link", { name: /Tulemused/ })).toHaveCount(
-      0,
-    );
+    await expect(
+      modules.getByRole("link", { name: /Osalejate haldus/ }),
+    ).toHaveCount(0);
+    await expect(
+      modules.getByRole("link", { name: /Tulemuste lisamine/ }),
+    ).toHaveCount(0);
     const registrationLink = modules.getByRole("link", {
       name: /Minu registreeringud/,
     });
