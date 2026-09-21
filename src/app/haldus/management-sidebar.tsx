@@ -39,6 +39,7 @@ export function ManagementSidebar({
           item(`${base}/registreerimine`, "Eelregistreerimine"),
           item(`${base}/tulemused`, "Tulemuste lisamine"),
           item(`${base}/aruanded`, "Üldtulemused"),
+          item(`${base}/autasustamine`, "Autasustamine"),
           ...(current.role === "admin"
             ? [
                 item(`${base}/kasutajad`, "Ürituse kasutajate haldus"),

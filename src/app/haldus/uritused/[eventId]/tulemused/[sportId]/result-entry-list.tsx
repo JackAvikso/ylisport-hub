@@ -89,9 +89,7 @@ export function ResultEntryList({
   const counts = useMemo(
     () => ({
       missing: rows.filter(
-        (row) =>
-          row.result.status === "missing" ||
-          row.flags.some((flag) => flag.includes("puudu")),
+        (row) => row.result.status === "missing",
       ).length,
       ready: rows.filter(
         (row) =>
@@ -118,16 +116,15 @@ export function ResultEntryList({
     [rows],
   );
   const extraFilters = useMemo(
-    () => [
-      ...new Map(
-        rows
-          .flatMap((row) => row.flags)
-          .map((flag) => [
+    () =>
+      [...new Set(rows.flatMap((row) => row.flags))].map(
+        (flag) =>
+          [
+            flag,
             flag,
             rows.filter((row) => row.flags.includes(flag)).length,
-          ]),
-      ).entries(),
-    ],
+          ] as const,
+      ),
     [rows],
   );
   const shown = rows
@@ -140,8 +137,7 @@ export function ResultEntryList({
         (!category || row.category === category) &&
         (filter === "all" ||
           (filter === "missing" &&
-            (row.result.status === "missing" ||
-              row.flags.some((flag) => flag.includes("puudu")))) ||
+            row.result.status === "missing") ||
           (filter === "ready" &&
             row.result.status === "valid" &&
             row.errors.length === 0 &&
@@ -274,9 +270,7 @@ export function ResultEntryList({
             type="button"
             onClick={() =>
               goTo(
-                (row) =>
-                  row.result.status === "missing" ||
-                  row.flags.some((flag) => flag.includes("puudu")),
+                (row) => row.result.status === "missing",
               )
             }
           >

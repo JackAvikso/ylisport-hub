@@ -137,21 +137,21 @@ export default async function ResultSportPage({
       row.result.status !== "dns" &&
       data.sport.resultType === "points_and_time" &&
       row.result.points == null;
+    const timeFlag = data.sport.timeHasSeparateStart
+      ? startMissing && !finishMissing
+        ? "Stardiaeg puudu"
+        : !startMissing && finishMissing
+          ? "Lõpuaeg puudu"
+          : startMissing && finishMissing && row.result.status === "valid"
+            ? "Aeg puudu"
+            : null
+      : finishMissing && row.result.status === "valid"
+        ? "Aeg puudu"
+        : null;
     const flags = [
-      ...(startMissing ? ["Stardiaeg puudu"] : []),
-      ...(finishMissing
-        ? [data.sport.timeHasSeparateStart ? "Lõpuaeg puudu" : "Aeg puudu"]
-        : []),
-      ...(startMissing && finishMissing ? ["Mõlemad ajad puudu"] : []),
-      ...(startMissing && !finishMissing
-        ? ["Lõpuaeg olemas, stardiaeg puudu"]
-        : []),
-      ...(!startMissing && finishMissing && data.sport.timeHasSeparateStart
-        ? ["Stardiaeg olemas, lõpuaeg puudu"]
-        : []),
-      ...(pointsMissing ? ["Punktid puudu"] : []),
-      ...(pointsMissing && (startMissing || finishMissing)
-        ? ["Mõlemad näitajad puudu"]
+      ...(timeFlag ? [timeFlag] : []),
+      ...(pointsMissing && row.result.status === "valid"
+        ? ["Punktid puudu"]
         : []),
       ...(row.entry.status === "incomplete" ? ["Vähem kui 2 liiget"] : []),
       ...(mixedInstitutions ? ["Eri kõrgkoolide liikmed"] : []),

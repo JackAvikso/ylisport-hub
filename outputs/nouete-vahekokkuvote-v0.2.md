@@ -1029,7 +1029,7 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 
 ## 23. Tööde nimekiri
 
-### Tulemuste sisestamise ajafiltrite täpsustamine
+### Tulemuste sisestamise ajafiltrite täpsustamine – teostatud
 
 - Parandada filtrinuppude kuva nii, et lisaks kirjete arvule oleks alati näha filtri nimetus.
 - Muuta ajapõhised filtrid üksteist välistavaks:
@@ -1038,4 +1038,20 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
   - „Lõpuaeg puudu“ – stardiaeg on olemas, kuid lõpuaeg puudub;
   - „Valmis“ – mõlemad nõutud ajad on olemas.
 - Eemaldada eraldi filter „Mõlemad ajad puudu“, sest see dubleerib filtrit „Sisestamata“.
-- Käesolev punkt on ainult fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
+- Muudatus on rakenduses teostatud.
+
+## 24. Autasustamine
+
+- Administraatori ja sisestaja menüüs on eraldi moodul „Autasustamine“.
+- Vaates kuvatakse kõik spordialad seadistatud järjekorras.
+- Kui ala tulemusi ei ole avaldatud, kuvatakse ala pealkiri ja „Tulemus puudub“.
+- Avaldatud ala juures kuvatakse märge „Esialgsed tulemused“ või „Lõplikud tulemused“ ning esikolmik.
+- Meeste ja naiste eraldi arvestusega alal kuvatakse mõlemad arvestused eraldi; ühisarvestusega alal kuvatakse üks esikolmik.
+- Võistkonna puhul kuvatakse kõik liikmed eraldi ridadel koos ID, nime, soo ja kõrgkooliga.
+- Jagatud koha puhul kuvatakse kõik tulemused, mille jagatud kohavahemik algab 1.–3. kohal. Seega kuvatakse ka kõik 3.–4. koha jagajad.
+- Kõige aktiivsemad mehed ja naised kuvatakse eraldi esikolmikutena pärast aktiivsusarvestuse avaldamist.
+- Aktiivsusarvestuse jagatud kolmanda koha puhul kuvatakse kõik koha jagajad.
+- Ülaosas kuvatakse avaldatud spordialade arv kõigist spordialadest.
+- Vaadet saab filtreerida spordiala ja arvestuskategooria järgi.
+- Autasustamise koondit saab eksportida PDF-i ja Excelisse.
+- Funktsiooni „Auhind üle antud“ ei ole.

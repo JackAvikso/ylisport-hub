@@ -51,6 +51,9 @@ test.describe("demo rollide ligipääs", () => {
       modules.getByRole("link", { name: /Üldtulemused/ }),
     ).toBeVisible();
     await expect(
+      modules.getByRole("link", { name: /Autasustamine/ }),
+    ).toBeVisible();
+    await expect(
       modules.getByRole("link", { name: /Kasutajad/ }),
     ).toBeVisible();
   });
@@ -72,6 +75,9 @@ test.describe("demo rollide ligipääs", () => {
       modules.getByRole("link", { name: /Üldtulemused/ }),
     ).toBeVisible();
     await expect(
+      modules.getByRole("link", { name: /Autasustamine/ }),
+    ).toBeVisible();
+    await expect(
       page.getByRole("link", { name: /Üldandmed ja QR-kood/ }),
     ).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Auditilogi/ })).toHaveCount(0);
@@ -90,6 +96,9 @@ test.describe("demo rollide ligipääs", () => {
     ).toHaveCount(0);
     await expect(
       modules.getByRole("link", { name: /Tulemuste lisamine/ }),
+    ).toHaveCount(0);
+    await expect(
+      modules.getByRole("link", { name: /Autasustamine/ }),
     ).toHaveCount(0);
     const registrationLink = modules.getByRole("link", {
       name: /Minu registreeringud/,

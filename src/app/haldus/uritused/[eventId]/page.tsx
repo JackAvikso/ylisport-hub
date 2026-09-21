@@ -56,6 +56,11 @@ export default async function EventPage({
             "Paremus- ja aktiivsusarvestus ning eksport.",
             `/haldus/uritused/${event.id}/aruanded`,
           ],
+          [
+            "Autasustamine",
+            "Vaata avaldatud alade esikolmikuid ja kõige aktiivsemaid osalejaid.",
+            `/haldus/uritused/${event.id}/autasustamine`,
+          ],
           ...(access.role === "admin"
             ? [
                 [
