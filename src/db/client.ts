@@ -5,6 +5,14 @@ import * as schema from "./schema";
 let connection: ReturnType<typeof postgres> | undefined;
 let database: ReturnType<typeof drizzle<typeof schema>> | undefined;
 
+function getPoolMax() {
+  const value = Number(process.env.DATABASE_POOL_MAX ?? 20);
+  if (!Number.isInteger(value) || value < 1 || value > 50) {
+    throw new Error("DATABASE_POOL_MAX peab olema täisarv vahemikus 1–50.");
+  }
+  return value;
+}
+
 export function getDatabase() {
   if (database) return database;
 
@@ -14,7 +22,7 @@ export function getDatabase() {
   }
 
   connection = postgres(databaseUrl, {
-    max: 10,
+    max: getPoolMax(),
     idle_timeout: 20,
     connect_timeout: 10,
   });

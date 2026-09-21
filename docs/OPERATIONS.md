@@ -10,6 +10,8 @@
 
 Anonüümse demo loomiseks määra vähemalt 12 märgi pikkune `DEMO_PASSWORD` ja käivita `pnpm db:seed-demo`. Olemasoleva demo teadlikuks taasloomiseks määra lisaks `ALLOW_DEMO_RESET=yes`.
 
+`DATABASE_POOL_MAX` määrab ühe rakenduseksemplari PostgreSQL-i ühenduste ülempiiri (vaikimisi 20, lubatud 1–50). Mitme rakenduseksemplari korral jäta nende ühenduste summa koos haldusvaruga alla PostgreSQL-i `max_connections` väärtuse.
+
 ## Varundamine
 
 - Tee vähemalt üks PostgreSQL-i custom-formaadis varukoopia ööpäevas.

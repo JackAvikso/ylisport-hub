@@ -37,42 +37,24 @@ export default async function PublicEventPage({
       .from(sports)
       .where(eq(sports.eventId, event.id))
       .orderBy(asc(sports.displayOrder)),
-    db
-      .select()
-      .from(publications)
-      .where(
-        and(eq(publications.eventId, event.id), eq(publications.kind, "sport")),
-      ),
+    db.select().from(publications).where(eq(publications.eventId, event.id)),
   ]);
   const publishedSportIds = publicationRows
     .filter(
-      (publication) => publication.state !== "hidden" && publication.sportId,
+      (publication) =>
+        publication.kind === "sport" &&
+        publication.state !== "hidden" &&
+        publication.sportId,
     )
     .map((publication) => publication.sportId!);
-  const [[performancePublication], [activityPublication]] = await Promise.all([
-    db
-      .select({ state: publications.state })
-      .from(publications)
-      .where(
-        and(
-          eq(publications.eventId, event.id),
-          eq(publications.kind, "performance"),
-          ne(publications.state, "hidden"),
-        ),
-      )
-      .limit(1),
-    db
-      .select({ state: publications.state })
-      .from(publications)
-      .where(
-        and(
-          eq(publications.eventId, event.id),
-          eq(publications.kind, "activity"),
-          ne(publications.state, "hidden"),
-        ),
-      )
-      .limit(1),
-  ]);
+  const performancePublication = publicationRows.find(
+    (publication) =>
+      publication.kind === "performance" && publication.state !== "hidden",
+  );
+  const activityPublication = publicationRows.find(
+    (publication) =>
+      publication.kind === "activity" && publication.state !== "hidden",
+  );
   let matches: Array<{
     sportId: string;
     entryId: string;
