@@ -112,4 +112,7 @@
 - Kõrgkooli esindaja ei pääse enam otseaadressiga osalejahaldusse, spordiala seadetesse, sisemistele tulemustele, SSE-kanalile, koondaruannetesse ega töötajate eksportidesse; server kontrollib töötajaõigust igas vastavas vaates ja API-s.
 - Esindaja üritusetöölaud kuvab ainult tema registreerimispaneeli. Vajalik nime/ID otsing jääb registreerimisvormis alles ning individuaali ja võistkonna koolireegleid rakendatakse endiselt salvestamisel.
 - Üldisest külgribast eemaldati olematutele globaalsetele osaleja-, spordiala-, tulemuse- ja aruandemarsruutidele viinud lingid; moodulid avatakse valitud ürituse töölaualt.
+- `/api/health` kontrollib nüüd ka PostgreSQL-i ühendust ja tagastab andmebaasi tõrke korral HTTP 503, mitte eksitava `ok` vastuse.
+- Dockeri build kopeerib pnpm 11 tööruumiseaded enne sõltuvuste paigaldust, välistab Windowsi `node_modules`/`.next` buildikontekstist, sisaldab nõutud `public` kausta ning käivitab rakenduse mitte-root kasutajana.
+- Dockerit ja PostgreSQL-i teenust selles arvutis ei leitud ning port 5432 ei vasta; konteineri päris build ja andmebaasi terviktest jäävad seetõttu väliskeskkonnas kontrollitavaks.
 - Hetkeseis: 72 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.

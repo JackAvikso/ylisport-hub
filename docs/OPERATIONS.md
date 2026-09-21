@@ -25,7 +25,7 @@ Näide: `powershell -File scripts/restore.ps1 -InputFile backups/spordiarvestus-
 
 ## Tervisekontroll ja seire
 
-- Rakenduse kontrollpunkt on `/api/health`.
+- Rakenduse kontrollpunkt on `/api/health`; see teeb päringu PostgreSQL-i ning vastab andmebaasi tõrke korral HTTP 503-ga.
 - Jälgi HTTP 5xx vastuseid, andmebaasi ühendusi, kettaruumi, varukoopia vanust ja vastuseaegu.
 - Häirepiirid: tervisekontroll ebaõnnestub kaks korda järjest, varukoopia on üle 26 tunni vana või avaliku lehe p95 vastus ületab 2 sekundit.
 - Pärast taastamist või väljalaset käivita `pnpm check`, `pnpm build` ja PostgreSQL-i olemasolul `pnpm test:e2e`.
