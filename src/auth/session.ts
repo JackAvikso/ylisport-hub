@@ -9,6 +9,7 @@ const SESSION_COOKIE = "spordiarvestus_session";
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
 
 export type CurrentUser = {
+  sessionId: string;
   id: string;
   username: string;
   isSystemAdmin: boolean;
@@ -77,6 +78,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   await db.update(sessions).set({ lastSeenAt: new Date() }).where(eq(sessions.id, row.sessionId));
 
   return {
+    sessionId: row.sessionId,
     id: row.id,
     username: row.username,
     isSystemAdmin: row.isSystemAdmin,

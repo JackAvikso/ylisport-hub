@@ -11,7 +11,7 @@
 ## Järgmised sammud
 
 1. Lisada spordialapõhise Exceli näidisfaili loomine.
-2. Ehitada kõrgkooli esindajate registreerimise ja limiitide moodul.
+2. Lõpetada olemasoleva registreeringu muutmine ja eelregistreerimise vastuvõtutestide audit.
 3. Ehitada tulemuste sisestamise, lukustamise, kinnitamise ja avaldamise põhivoog.
 
 ## Kontrollitud tulemused
@@ -50,3 +50,10 @@
 - Ürituse registreerimise pealüliti ja administraatori alapõhine peatamine/jätkamine on kasutajaliideses ning auditeeritud.
 - `datetime` domeeniteenus teisendab Eesti talve- ja suveaja serveri ajavööndist sõltumatult.
 - Hetkeseis: 49 testi, lint ja tüübikontroll läbivad ning 17 Next.js marsruudi tootmisbuild valmib.
+- Eelregistreerimise ülevaade, kooli- ja M/N-kategooria põhised limiidid ning administraatori limiidihaldus on lisatud.
+- Esindaja saab lubatud ajal otsida osalejat nime või ID järgi, luua individuaal- või võistkonnaregistreeringu ning näha alusandmeid kirjutuskaitstult.
+- Server blokeerib tundmatu/puuduliku osaleja, vale kooli individuaalosaleja, võistkonna vale suuruse, segasoolise M/N-võistkonna, korduva tiiminime, esindaja limiidiületuse, tähtaja ning suletud või peatatud registreerimise.
+- Teise kooli võistkonnaliige, sama ala korduvosalus ja töötaja teadlik limiidiületus salvestatakse kollaste hoiatustena.
+- Registreering loob samas tehingus puuduva tulemuse, lukustab ala põhiseaded ning muudab tulemuse elutsükli sisestamiseks avatuks.
+- Spordialalukul on ühe ala / ühe kasutaja reegel, 45-sekundiline südamelöök, umbes kaheminutiline aegumine, „Salvesta ja sule“ vabastamine ning auditeeritud administraatori sundvabastus.
+- Hetkeseis: 53 testi, lint ja tüübikontroll läbivad ning 21 Next.js marsruudi tootmisbuild valmib.

@@ -832,6 +832,187 @@ legend {
   text-transform: uppercase;
 }
 
+.participant-picker {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+
+.search-options {
+  position: absolute;
+  z-index: 5;
+  top: 70px;
+  right: 0;
+  left: 0;
+  display: grid;
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(12, 39, 61, 0.16);
+}
+
+.search-options button {
+  padding: 11px 13px;
+  text-align: left;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+
+.search-options button:hover {
+  background: var(--green-soft);
+}
+
+.selected-participants {
+  display: grid;
+  gap: 7px;
+}
+
+.selected-participants > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f5f8fa;
+  border-radius: 8px;
+}
+
+.selected-participants button,
+.danger-link {
+  color: #a51f1f;
+}
+
+.warning-toggle,
+.warning-text {
+  color: #785300;
+  background: #fff7d8;
+}
+
+.registration-list,
+.registration-dashboard {
+  display: grid;
+}
+
+.registration-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.registration-row > div {
+  display: grid;
+  gap: 5px;
+}
+
+.registration-row span,
+.registration-row small {
+  color: var(--muted);
+}
+
+.registration-row em {
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 0.78rem;
+  font-style: normal;
+}
+
+.registration-dashboard-row {
+  display: grid;
+  grid-template-columns: 46px minmax(210px, 1fr) minmax(190px, auto) 190px 145px;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 7px;
+  border-bottom: 1px solid var(--line);
+}
+
+.registration-dashboard-row > div:nth-child(2) {
+  display: grid;
+  gap: 4px;
+}
+
+.registration-dashboard-row small,
+.lock-owner {
+  color: var(--muted);
+}
+
+.capacity-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.capacity-summary span {
+  padding: 5px 8px;
+  background: #edf3f6;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.capacity-summary .over,
+.limit-over {
+  color: #9f1c1c;
+  background: #fff0f0;
+}
+
+.sport-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 7px;
+  margin-bottom: 20px;
+  padding-bottom: 5px;
+}
+
+.sport-tabs a {
+  flex: none;
+  padding: 8px 11px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  text-decoration: none;
+}
+
+.sport-tabs a.active {
+  color: white;
+  background: var(--navy);
+}
+
+.limits-grid {
+  display: grid;
+  align-items: center;
+  gap: 7px 12px;
+}
+
+.limits-1 {
+  grid-template-columns: minmax(220px, 1fr) 180px;
+}
+
+.limits-2 {
+  grid-template-columns: minmax(220px, 1fr) 180px 180px;
+}
+
+.limits-grid > * {
+  padding: 8px;
+}
+
+.limits-grid label {
+  display: grid;
+  grid-template-columns: 1fr 48px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 7px;
+}
+
+.limits-grid small {
+  text-align: center;
+  font-weight: 750;
+}
+
 .danger-zone {
   margin-top: 22px;
   padding: 24px;
@@ -951,6 +1132,19 @@ legend {
   .registration-master {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .registration-dashboard-row,
+  .registration-row {
+    grid-template-columns: 1fr;
+  }
+
+  .limits-grid {
+    grid-template-columns: minmax(160px, 1fr) 130px;
+  }
+
+  .limits-2 > :nth-child(3n + 3) {
+    grid-column: 2;
   }
 
   .span-all {

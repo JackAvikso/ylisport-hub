@@ -23,6 +23,7 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
         {[
           ["Osalejad", "Impordi ja halda ürituse osalejaid.", `/haldus/uritused/${event.id}/osalejad`],
           ["Spordialad", "Loo alad, ajakava ja arvestusreeglid.", `/haldus/uritused/${event.id}/spordialad`],
+          ["Eelregistreerimine", "Registreeri võistkonnad ja individuaalosalejad ning jälgi limiite.", `/haldus/uritused/${event.id}/registreerimine`],
           ["Tulemused", "Sisesta ning avalda spordialade tulemusi.", `/haldus/uritused/${event.id}/tulemused`],
           ["Aruanded", "Paremus- ja aktiivsusarvestus ning eksport.", `/haldus/uritused/${event.id}/aruanded`],
           ...(access.role === "admin" ? [
