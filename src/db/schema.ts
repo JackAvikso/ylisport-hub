@@ -44,6 +44,7 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     username: varchar("username", { length: 120 }).notNull(),
     passwordHash: text("password_hash").notNull(),
+    isSystemAdmin: boolean("is_system_admin").notNull().default(false),
     status: userStatus("status").notNull().default("active"),
     mustChangePassword: boolean("must_change_password").notNull().default(true),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -346,4 +347,3 @@ export const exportJobs = pgTable(
   },
   (table) => [index("export_jobs_state_idx").on(table.state, table.createdAt)],
 );
-

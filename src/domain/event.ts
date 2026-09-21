@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+export const eventInputSchema = z
+  .object({
+    name: z.string().trim().min(3, "Ürituse nimi peab olema vähemalt 3 märki.").max(240),
+    publicSlug: z
+      .string()
+      .trim()
+      .min(3, "Avalik aadress peab olema vähemalt 3 märki.")
+      .max(160)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Kasuta ainult väiketähti, numbreid ja sidekriipse."),
+    description: z.string().trim().max(5000).optional(),
+    location: z.string().trim().max(240).optional(),
+    startsAt: z.coerce.date(),
+    endsAt: z.coerce.date(),
+  })
+  .refine((value) => value.endsAt >= value.startsAt, {
+    message: "Ürituse lõpp ei saa olla enne algust.",
+    path: ["endsAt"],
+  });
+
+export type EventInput = z.infer<typeof eventInputSchema>;
+
+export function normalizePublicSlug(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+

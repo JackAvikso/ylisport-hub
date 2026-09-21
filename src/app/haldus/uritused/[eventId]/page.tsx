@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { eq } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { requireEventAccess } from "@/auth/session";
+import { getDatabase } from "@/db/client";
+import { events } from "@/db/schema";
+
+export default async function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
+  const { eventId } = await params;
+  await requireEventAccess(eventId);
+  const [event] = await getDatabase().select().from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event) notFound();
+
+  return (
+    <>
+      <header className="page-header">
+        <div><span className="eyebrow">ÜRITUS</span><h1>{event.name}</h1><p>{event.location || "Toimumiskoht määramata"}</p></div>
+        <span className={`state state-${event.status}`}>{event.status === "draft" ? "Ettevalmistamisel" : event.status === "active" ? "Aktiivne" : "Lõpetatud"}</span>
+      </header>
+      <div className="module-grid event-modules">
+        {[
+          ["Osalejad", "Impordi ja halda ürituse osalejaid.", `/haldus/uritused/${event.id}/osalejad`],
+          ["Spordialad", "Loo alad, ajakava ja arvestusreeglid.", `/haldus/uritused/${event.id}/spordialad`],
+          ["Tulemused", "Sisesta ning avalda spordialade tulemusi.", `/haldus/uritused/${event.id}/tulemused`],
+          ["Aruanded", "Paremus- ja aktiivsusarvestus ning eksport.", `/haldus/uritused/${event.id}/aruanded`],
+        ].map(([title, description, href]) => (
+          <Link className="module-card module-link" href={href} key={title}>
+            <h2>{title}</h2><p>{description}</p><span>Ava →</span>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}
