@@ -1026,3 +1026,16 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - [Võistkonna registreerimine](korgkooli-esindaja-voistkonna-registreerimine-mockup.png)
 - [Individuaalosalejate registreerimine](korgkooli-esindaja-individuaalosalejate-registreerimine-mockup.png)
 - [Suletud registreerimine ja blokeeriv viga](registreerimine-suletud-ja-blokeeriv-viga-mockup.png)
+
+## 23. Tööde nimekiri
+
+### Tulemuste sisestamise ajafiltrite täpsustamine
+
+- Parandada filtrinuppude kuva nii, et lisaks kirjete arvule oleks alati näha filtri nimetus.
+- Muuta ajapõhised filtrid üksteist välistavaks:
+  - „Sisestamata“ – stardi- ega lõpuaega ei ole;
+  - „Stardiaeg puudu“ – lõpuaeg on olemas, kuid stardiaeg puudub;
+  - „Lõpuaeg puudu“ – stardiaeg on olemas, kuid lõpuaeg puudub;
+  - „Valmis“ – mõlemad nõutud ajad on olemas.
+- Eemaldada eraldi filter „Mõlemad ajad puudu“, sest see dubleerib filtrit „Sisestamata“.
+- Käesolev punkt on ainult fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
