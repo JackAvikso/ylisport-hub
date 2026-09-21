@@ -1,9 +1,11 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { verifyPassword } from "@/auth/password";
+import { clearFailedLogins, isLoginBlocked, loginAttemptKey, recordFailedLogin } from "@/auth/login-rate-limit";
 import { createSession, deleteCurrentSession } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { users } from "@/db/schema";
@@ -22,15 +24,27 @@ export async function loginAction(_previous: LoginState, formData: FormData): Pr
   });
   if (!input.success) return { error: "Sisesta kasutajanimi ja parool." };
 
+  const username = input.data.username.toLowerCase();
+  const requestHeaders = await headers();
+  const remoteAddress = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ?? requestHeaders.get("x-real-ip") ?? "unknown";
+  const attemptKey = loginAttemptKey(username, remoteAddress);
+  if (await isLoginBlocked(attemptKey)) {
+    return { error: "Liiga palju ebaõnnestunud katseid. Proovi 15 minuti pärast uuesti." };
+  }
+
   const [user] = await getDatabase()
     .select()
     .from(users)
-    .where(eq(users.username, input.data.username.toLowerCase()))
+    .where(eq(users.username, username))
     .limit(1);
 
   const valid = user?.status === "active" && (await verifyPassword(user.passwordHash, input.data.password));
-  if (!valid) return { error: "Kasutajanimi või parool on vale." };
+  if (!valid) {
+    await recordFailedLogin(attemptKey);
+    return { error: "Kasutajanimi või parool on vale." };
+  }
 
+  await clearFailedLogins(attemptKey);
   await createSession(user.id);
   redirect(user.mustChangePassword ? "/parooli-vahetus" : "/haldus");
 }

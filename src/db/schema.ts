@@ -68,6 +68,19 @@ export const sessions = pgTable(
   (table) => [uniqueIndex("sessions_token_hash_unique").on(table.tokenHash), index("sessions_user_idx").on(table.userId)],
 );
 
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    keyHash: varchar("key_hash", { length: 64 }).notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+    blockedUntil: timestamp("blocked_until", { withTimezone: true }),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("login_attempts_key_unique").on(table.keyHash), index("login_attempts_blocked_idx").on(table.blockedUntil)],
+);
+
 export const events = pgTable(
   "events",
   {
@@ -122,19 +135,18 @@ export const participants = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
-    externalId: varchar("external_id", { length: 80 }).notNull(),
-    fullName: varchar("full_name", { length: 240 }).notNull(),
-    sex: sex("sex").notNull(),
-    institutionId: uuid("institution_id")
-      .notNull()
-      .references(() => institutions.id, { onDelete: "restrict" }),
+    externalId: varchar("external_id", { length: 80 }),
+    fullName: varchar("full_name", { length: 240 }),
+    sex: sex("sex"),
+    institutionId: uuid("institution_id").references(() => institutions.id, { onDelete: "restrict" }),
     comment: text("comment"),
+    sourceRow: integer("source_row"),
     hasImportError: boolean("has_import_error").notNull().default(false),
     importErrors: jsonb("import_errors").$type<string[]>().notNull().default([]),
     ...timestamps,
   },
   (table) => [
-    uniqueIndex("participants_event_external_id_unique").on(table.eventId, table.externalId),
+    index("participants_event_external_id_idx").on(table.eventId, table.externalId),
     index("participants_event_name_idx").on(table.eventId, table.fullName),
     index("participants_event_institution_idx").on(table.eventId, table.institutionId),
   ],

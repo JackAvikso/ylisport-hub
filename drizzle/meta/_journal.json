@@ -15,6 +15,20 @@
       "when": 1789951078213,
       "tag": "0001_skinny_vanisher",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789951693385,
+      "tag": "0002_amazing_rumiko_fujikawa",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1789951972109,
+      "tag": "0003_keen_rachel_grey",
+      "breakpoints": true
     }
   ]
 }

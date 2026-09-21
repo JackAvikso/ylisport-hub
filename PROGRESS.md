@@ -2,7 +2,7 @@
 
 ## Hetkeseis
 
-- Aktiivne kontrollpunkt: 1 – üritused, kontod, sessioonid, rollid ja audit.
+- Aktiivne kontrollpunkt: 2 – osalejate Exceli import, vigade aruanne ja haldus. Kontrollpunkti 1 kood on valmis, kuid päris PostgreSQL-i läbivtest ootab selles arvutis Dockeri/PostgreSQL-i olemasolu.
 - Funktsionaalsed ja tehnilised nõuded on kinnitatud.
 - Püsiv arenduseesmärk ja tunnine jätkamiskontroll on aktiivsed.
 - Keskkonnas on Node.js 24 ja Codexi komplekti kuuluv pnpm.
@@ -10,10 +10,10 @@
 
 ## Järgmised sammud
 
-1. Lisada paroolide räsimine, sessioonid ja serveripoolne rollikontroll.
-2. Lisada üritusepõhiste rollide määramine, konto blokeerimine ja parooli lähtestamine.
-3. Lisada auditilogi vaatamise leht ning sisselogimiskatsete piiramine.
-4. Katsetada esimene autentimise ja ürituse halduse läbiv rada töötava PostgreSQL-iga.
+1. Lisada osaleja kustutamise mõju individuaal- ja võistkonnaosalustele ning selge kinnituse töövoog.
+2. Lisada aktiivse spordiala luku ning avaldatud/lõplike tulemuste mõju kontroll osaleja muutmisel.
+3. Lisada suure impordi ja duplikaatide teenusetaseme integratsioonitestid.
+4. Jätkata spordialade seadistamise kontrollpunktiga.
 
 ## Kontrollitud tulemused
 
@@ -29,3 +29,10 @@
 - Süsteemiadministraatori kasutajakontode loomisvaade ja ajutise parooli töövoog lisatud.
 - Ürituse loomine, ürituste nimekiri ja ürituse töölaud lisatud; loomine salvestab auditikirje.
 - Kontrollpunkti 1 vaheversioon: 29 testi, lint ja tüübikontroll läbivad ning 9 Next.js marsruudi tootmisbuild valmib.
+- Kasutaja blokeerimine, sessioonide lõpetamine, ajutise parooli lähtestamine ja kontotoimingute audit lisatud.
+- Üritusepõhiste administraatori, sisestaja ja ühe kõrgkooliga seotud esindaja rollide määramine lisatud.
+- Ürituse auditivaade ning kasutajanime ja võrguaadressi põhine 5 katse / 15 minuti sisselogimispiirang lisatud.
+- Osalejate vormindatud Exceli näidisfail ning päiste, M/N soo, kohustuslike väljade ja duplikaatide kontroll lisatud.
+- Import säilitab vigased ja korduva ID-ga read; osalejaandmete skeem lubab neid enne parandamist talletada.
+- Osalejate leht toetab otsingut, veafiltrit, 50-realisi lehti ja administraatori parandamist; sisestaja näeb andmeid kirjutuskaitstult.
+- Hetkeseis: 36 testi, lint ja tüübikontroll läbivad ning 13 Next.js marsruudi tootmisbuild valmib.

@@ -114,3 +114,9 @@ export async function requireEventAccess(eventId: string): Promise<EventAccess> 
   if (!membership) redirect("/haldus?error=forbidden");
   return { user, role: membership.role };
 }
+
+export async function requireEventAdmin(eventId: string): Promise<EventAccess> {
+  const access = await requireEventAccess(eventId);
+  if (access.role !== "admin") redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  return access;
+}

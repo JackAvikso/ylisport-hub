@@ -7,7 +7,7 @@ import { events } from "@/db/schema";
 
 export default async function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
-  await requireEventAccess(eventId);
+  const access = await requireEventAccess(eventId);
   const [event] = await getDatabase().select().from(events).where(eq(events.id, eventId)).limit(1);
   if (!event) notFound();
 
@@ -23,6 +23,10 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
           ["Spordialad", "Loo alad, ajakava ja arvestusreeglid.", `/haldus/uritused/${event.id}/spordialad`],
           ["Tulemused", "Sisesta ning avalda spordialade tulemusi.", `/haldus/uritused/${event.id}/tulemused`],
           ["Aruanded", "Paremus- ja aktiivsusarvestus ning eksport.", `/haldus/uritused/${event.id}/aruanded`],
+          ...(access.role === "admin" ? [
+            ["Kasutajad", "Määra ürituse administraatorid, sisestajad ja kõrgkoolide esindajad.", `/haldus/uritused/${event.id}/kasutajad`],
+            ["Auditilogi", "Vaata ürituse kriitiliste muudatuste ajalugu.", `/haldus/uritused/${event.id}/audit`],
+          ] : []),
         ].map(([title, description, href]) => (
           <Link className="module-card module-link" href={href} key={title}>
             <h2>{title}</h2><p>{description}</p><span>Ava →</span>
