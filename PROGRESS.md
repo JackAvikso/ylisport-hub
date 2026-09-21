@@ -102,4 +102,8 @@
 - Järjestusmootori testid katavad nüüd ka ajapõhist kombineeritud viigilahendust, sisestusjärjekorrast sõltumatust ning kolme kooli jagatud kohtade punktisumma säilimist.
 - Ühendatud lõpp-pakett sisaldab lisaks spordialadele, paremusarvestusele ja koolide aktiivsusele kogu individuaalset aktiivsusaruannet.
 - Individuaalse aktiivsuse PDF kordab igas ala- ja leheplokis ID, nime, soo, kõrgkooli ning kogusumma veerge; jätkulehtedel korduvad pealkiri ja veerupäised.
-- Hetkeseis: 68 ühiktesti ja 2 brauseri suitsutesti läbivad; lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.
+- Suure aruande regressioonitestid kontrollivad Exceli alusveerge ning PDF-i lehe- ja kategooriaplokkideks jagamist.
+- 2000 osaleja ja 50 kategooria sünteetiline ekspordiproov valmis selles arvutis: Excel 0,5 s / 325 kB; PDF 4,8 s / 3,85 MB / 414 lehekülge; tippmälu 727 MB.
+- Tootmissõltuvuste audit ei leia teadaolevaid turvanõrkusi; ExcelJS-i kaudne `uuid` sõltuvus on lukustatud parandatud 11.1.1+ versioonile.
+- Prettieri vorminduskontroll on nüüd kohustusliku `pnpm check` kvaliteedivärava osa.
+- Hetkeseis: 70 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.

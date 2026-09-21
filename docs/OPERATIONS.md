@@ -30,3 +30,4 @@ Näide: `powershell -File scripts/restore.ps1 -InputFile backups/spordiarvestus-
 - Häirepiirid: tervisekontroll ebaõnnestub kaks korda järjest, varukoopia on üle 26 tunni vana või avaliku lehe p95 vastus ületab 2 sekundit.
 - Pärast taastamist või väljalaset käivita `pnpm check`, `pnpm build` ja PostgreSQL-i olemasolul `pnpm test:e2e`.
 - Avaliku vaate koormusprooviks määra `LOAD_URL`, vajadusel `LOAD_REQUESTS` ja `LOAD_CONCURRENCY`, seejärel käivita `pnpm test:load`. Ära suuna koormustesti kolmanda osapoole ega tootmisteenusele ilma selle omaniku loata.
+- Suure individuaalse aktiivsuse ekspordi kontrolliks käivita `pnpm test:report-load`. 2000 osaleja ja 50 kategooria sünteetiline proov kasutab PDF-i loomisel märkimisväärselt mälu; tootmisrakendusele eralda vähemalt 1 GB, soovitatavalt 2 GB muutmälu ning genereeri lõpp-pakett väljaspool avaliku vaate tipukoormust.
