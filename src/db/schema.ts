@@ -14,6 +14,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const eventStatus = pgEnum("event_status", [
   "draft",
@@ -486,6 +487,12 @@ export const publications = pgTable(
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("publications_sport_unique")
+      .on(table.sportId, table.kind)
+      .where(sql`${table.sportId} is not null`),
+    uniqueIndex("publications_report_unique")
+      .on(table.eventId, table.kind)
+      .where(sql`${table.sportId} is null`),
     index("publications_event_kind_idx").on(
       table.eventId,
       table.kind,

@@ -637,6 +637,9 @@ export async function publishResultsAction(formData: FormData): Promise<void> {
   const snapshot = await publicationSnapshot(eventId, sportId);
   const db = getDatabase();
   await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`publication:sport:${sportId}`}))`,
+    );
     const [existing] = await tx
       .select({ id: publications.id })
       .from(publications)

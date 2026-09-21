@@ -117,4 +117,6 @@
 - Dockerit ja PostgreSQL-i teenust selles arvutis ei leitud ning port 5432 ei vasta; konteineri päris build ja andmebaasi terviktest jäävad seetõttu väliskeskkonnas kontrollitavaks.
 - GitHub Actionsi CI-rada käivitab puhta PostgreSQL 17 teenuse, migratsioonid, demoandmete külvi, kvaliteedikontrolli, tootmisbuild'i ja Playwrighti brauseritestid.
 - Lisatud on kolm andmebaasiga rollipõhist E2E-testi: administraatori täisvaade, sisestaja töövood ilma adminiseadeteta ning esindaja ainult oma registreerimispaneel koos otseaadresside blokeerimisega. Kohalikus andmebaasita jooksus jäetakse need teadlikult vahele.
+- Migratsioon `drizzle/0007_nervous_riptide.sql` eemaldab võimaliku varasema avaldamisduplikaadi ning lisab ühe ala/kategooria ja ühe ürituse koondaruande kohta osalised unikaalindeksid.
+- Spordiala ja koondaruande avaldamine võtab enne oleku lugemist PostgreSQL-i tehinguluku, et kaks samaaegset käsku ei saaks luua duplikaati ega teineteise olekut teadmata ümber lülitada.
 - Hetkeseis: 72 ühiktesti ja 2 brauseri suitsutesti läbivad; vormindus, lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.

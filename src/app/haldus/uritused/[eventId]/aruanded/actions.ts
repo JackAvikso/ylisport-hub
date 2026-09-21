@@ -14,13 +14,17 @@ export async function toggleReportPublicationAction(
   if (kind !== "performance" && kind !== "activity") return;
   const access = await requireEventEditor(eventId);
   const db = getDatabase();
-  const [[event], [existing]] = await Promise.all([
-    db
-      .select({ status: events.status })
-      .from(events)
-      .where(eq(events.id, eventId))
-      .limit(1),
-    db
+  const [event] = await db
+    .select({ status: events.status })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (!event) return;
+  await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`publication:report:${eventId}:${kind}`}))`,
+    );
+    const [existing] = await tx
       .select()
       .from(publications)
       .where(
@@ -30,16 +34,13 @@ export async function toggleReportPublicationAction(
           isNull(publications.sportId),
         ),
       )
-      .limit(1),
-  ]);
-  if (!event) return;
-  const nextState =
-    existing?.state && existing.state !== "hidden"
-      ? "hidden"
-      : event.status === "finished"
-        ? "final"
-        : "preliminary";
-  await db.transaction(async (tx) => {
+      .limit(1);
+    const nextState =
+      existing?.state && existing.state !== "hidden"
+        ? "hidden"
+        : event.status === "finished"
+          ? "final"
+          : "preliminary";
     if (existing)
       await tx
         .update(publications)
