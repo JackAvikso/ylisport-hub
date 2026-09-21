@@ -3,7 +3,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDatabase } from "@/db/client";
-import { eventUsers, sessions, users } from "@/db/schema";
+import { events, eventUsers, sessions, users } from "@/db/schema";
 
 const SESSION_COOKIE = "spordiarvestus_session";
 const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
@@ -126,5 +126,7 @@ export async function requireEventAdmin(eventId: string): Promise<EventAccess> {
 export async function requireEventEditor(eventId: string): Promise<EventAccess> {
   const access = await requireEventAccess(eventId);
   if (access.role === "representative") redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  const [event] = await getDatabase().select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event || event.status === "finished") redirect(`/haldus/uritused/${eventId}?error=event-finished`);
   return access;
 }

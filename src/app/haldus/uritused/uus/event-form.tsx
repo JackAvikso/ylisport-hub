@@ -15,6 +15,7 @@ export function EventForm() {
         <label>Algus *<input name="startsAt" type="datetime-local" defaultValue={state.fields?.startsAt} required /></label>
         <label>Lõpp *<input name="endsAt" type="datetime-local" defaultValue={state.fields?.endsAt} required /></label>
         <label className="span-two">Kirjeldus<textarea name="description" defaultValue={state.fields?.description} rows={5} /></label>
+        <label className="span-two">Ürituse logo (PNG või JPG, kuni 2 MB)<input name="logo" type="file" accept="image/png,image/jpeg" /></label>
       </div>
       {state.error ? <p className="form-error" role="alert">{state.error}</p> : null}
       <div className="form-actions">
@@ -24,4 +25,3 @@ export function EventForm() {
     </form>
   );
 }
-

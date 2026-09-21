@@ -5,6 +5,7 @@ import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { events } from "@/db/schema";
 import { toggleEventRegistrationAction } from "./spordialad/actions";
+import { EventStatusControls } from "./event-status-controls";
 
 export default async function EventPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
@@ -36,6 +37,7 @@ export default async function EventPage({ params }: { params: Promise<{ eventId:
           </Link>
         ))}
       </div>
+      {access.role === "admin" ? <><EventStatusControls eventId={eventId} finished={event.status === "finished"} />{event.status === "finished" ? <p><Link className="primary-button" href={`/api/events/${eventId}/final-package/pdf`}>Laadi lõplik PDF-pakett</Link></p> : null}</> : null}
     </>
   );
 }

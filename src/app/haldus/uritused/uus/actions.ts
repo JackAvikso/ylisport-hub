@@ -5,28 +5,37 @@ import { getDatabase } from "@/db/client";
 import { requireSystemAdmin } from "@/auth/session";
 import { eventInputSchema } from "@/domain/event";
 import { redirect } from "next/navigation";
+import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 
 export type CreateEventState = { error?: string; fields?: Record<string, string> };
 
 export async function createEventAction(_previous: CreateEventState, formData: FormData): Promise<CreateEventState> {
   const user = await requireSystemAdmin();
+  const startsAtInput = String(formData.get("startsAt") ?? "");
+  const endsAtInput = String(formData.get("endsAt") ?? "");
   const raw = {
     name: String(formData.get("name") ?? ""),
     publicSlug: String(formData.get("publicSlug") ?? ""),
     description: String(formData.get("description") ?? "") || undefined,
     location: String(formData.get("location") ?? "") || undefined,
-    startsAt: String(formData.get("startsAt") ?? ""),
-    endsAt: String(formData.get("endsAt") ?? ""),
+    startsAt: parseEstonianDateTimeLocal(startsAtInput),
+    endsAt: parseEstonianDateTimeLocal(endsAtInput),
   };
   const parsed = eventInputSchema.safeParse(raw);
   if (!parsed.success) {
     return {
       error: parsed.error.issues[0]?.message ?? "Kontrolli sisestatud andmeid.",
-      fields: Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, value ?? ""])),
+      fields: { name: raw.name, publicSlug: raw.publicSlug, description: raw.description ?? "", location: raw.location ?? "", startsAt: startsAtInput, endsAt: endsAtInput },
     };
   }
 
   const db = getDatabase();
+  const logo = formData.get("logo");
+  let logoPath: string | null = null;
+  if (logo instanceof File && logo.size > 0) {
+    if (logo.size > 2 * 1024 * 1024 || (logo.type !== "image/png" && logo.type !== "image/jpeg")) return { error: "Logo peab olema PNG- või JPG-fail suurusega kuni 2 MB.", fields: { name: raw.name, publicSlug: raw.publicSlug, description: raw.description ?? "", location: raw.location ?? "", startsAt: startsAtInput, endsAt: endsAtInput } };
+    logoPath = `data:${logo.type};base64,${Buffer.from(await logo.arrayBuffer()).toString("base64")}`;
+  }
   const eventId = await db.transaction(async (tx) => {
     const [event] = await tx
       .insert(events)
@@ -37,6 +46,7 @@ export async function createEventAction(_previous: CreateEventState, formData: F
         location: parsed.data.location,
         startsAt: parsed.data.startsAt,
         endsAt: parsed.data.endsAt,
+        logoPath,
       })
       .returning({ id: events.id });
     await tx.insert(eventUsers).values({ eventId: event.id, userId: user.id, role: "admin" });

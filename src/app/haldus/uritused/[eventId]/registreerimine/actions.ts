@@ -27,6 +27,7 @@ export async function openRegistrationEditorAction(formData: FormData): Promise<
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
   ]);
   if (!sport || !event) redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Spordiala ei leitud.")}`);
+  if (event.status === "finished") redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Lõpetatud üritust ei saa muuta.")}`);
   if (access.role === "representative" && (!event.representativeRegistrationOpen || !sport.openToRepresentatives || sport.registrationPaused || registrationDeadline(sport.startsAt) <= new Date())) {
     redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Registreerimine ei ole sellel alal praegu muutmiseks avatud.")}`);
   }
@@ -71,6 +72,8 @@ export async function saveRegistrationLimitsAction(_previous: RegistrationAction
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAdmin(eventId);
   const db = getDatabase();
+  const [event] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event || event.status === "finished") return { error: "Lõpetatud ürituse limiite ei saa muuta." };
   const [sport] = await db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId), eq(sports.openToRepresentatives, true))).limit(1);
   if (!sport) return { error: "Esindajatele avatud spordiala ei leitud." };
   const schoolRows = await db.select({ id: institutions.id }).from(institutions).where(eq(institutions.eventId, eventId));
@@ -104,6 +107,7 @@ export async function createRegistrationAction(_previous: RegistrationActionStat
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
   ]);
   if (!sport || !event) return { error: "Spordiala ei leitud." };
+  if (event.status === "finished") return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
 
   let representedInstitutionId = String(formData.get("representedInstitutionId") ?? "");
   if (access.role === "representative") {
@@ -172,6 +176,7 @@ export async function updateRegistrationAction(_previous: RegistrationActionStat
     db.select({ entry: entries, resultStatus: results.status }).from(entries).leftJoin(results, eq(results.entryId, entries.id)).where(and(eq(entries.id, entryId), eq(entries.sportId, sportId))).limit(1),
   ]);
   if (!sport || !event || !existing) return { error: "Registreeringut ei leitud." };
+  if (event.status === "finished") return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
 
   let representedInstitutionId = String(formData.get("representedInstitutionId") ?? "");
   if (access.role === "representative") {
@@ -234,6 +239,8 @@ export async function deleteRegistrationAction(formData: FormData): Promise<void
   const access = await requireEventAccess(eventId);
   if (!(await requireOwnActiveLock(sportId, access.user.id, access.user.sessionId))) return;
   const db = getDatabase();
+  const [event] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (!event || event.status === "finished") return;
   const [row] = await db.select({ entry: entries, resultStatus: results.status }).from(entries).leftJoin(results, eq(results.entryId, entries.id)).where(and(eq(entries.id, entryId), eq(entries.sportId, sportId))).limit(1);
   if (!row) return;
   if (access.role === "representative") {

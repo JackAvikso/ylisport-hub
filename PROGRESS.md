@@ -10,9 +10,9 @@
 
 ## Järgmised sammud
 
-1. Ehitada paremus- ja aktiivsusarvestuse koondvaated ning ekspordid.
-2. Lisada koondarvestuste eraldi avaldamine ja avalikud vaated.
-3. Lisada ürituse lõpetamine, taasavamine ja lõplik PDF-pakett.
+1. Teha nõuete täielik funktsionaalne audit ja sulgeda leitud lüngad.
+2. Lisada andmebaasiga läbivtestid ja brauseri põhiteekondade E2E-testid, kui kohalik PostgreSQL on kättesaadav.
+3. Viimistleda käivitusjuhend, demoandmed, varundus- ja taastamisjuhend.
 
 ## Kontrollitud tulemused
 
@@ -77,3 +77,11 @@
 - Individuaal-ID-sid ja võistkonnatabeleid saab otse kleepida; maksimumi ületav või tundmatu ID-ga rida jääb veana nähtavaks.
 - Migratsioon `drizzle/0006_pretty_rattler.sql` lisab parandamist vajavate impordiridade tabeli.
 - Hetkeseis: 64 testi, lint ja tüübikontroll läbivad ning 27 Next.js marsruudi tootmisbuild valmib.
+- Kõrgkoolide paremusarvestus summeerib spordiala/kategooria punkte, jätab punktita lahtri tühjaks, järjestab kogusumma järgi ning kuvab viigid kohavahemikuna.
+- Individuaalne aktiivsus loeb sama inimese ühe ala kohta ainult ühe korra, arvestab DSQ-d ja mitte DNS-i, järjestab osalejad ID järgi ning toetab ID/nime otsingut ja 100-realisi lehti kuni 2000 osaleja jaoks.
+- Kõrgkoolide aktiivsus summeerib iga liikme osalemise tema tegelikule kõrgkoolile. Kõik koondid kasutavad nummerdatud ala/kategooria veerge ja horisontaalselt keritavat külmutatud päistega tabelit.
+- Paremus- ja aktiivsusarvestust saab eraldi avaldada ning avalikust maha võtta; avalik arvutus kasutab ainult avaldatud spordialasid.
+- Kõik kolm koondvaadet eksporditakse täieliku Exceli ja mitmele A4-lehele jaotatud PDF-ina.
+- Ürituse lõpetamine nõuab kõigi alade lõplikku olekut, lukustab muutmise, muudab avaldatud koondid lõplikuks ning avab ühendatud spordialade ja koondite PDF-paketi. Administraator saab ürituse uuesti avada.
+- Ürituse loomine toetab PNG/JPG logo salvestamist; logo kuvatakse avalikul lehel ja lõplikes spordiala PDF-ides.
+- Hetkeseis: 65 testi, lint ja tüübikontroll läbivad ning 35 Next.js marsruudi tootmisbuild valmib.

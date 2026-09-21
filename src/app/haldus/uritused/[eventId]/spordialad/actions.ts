@@ -11,6 +11,11 @@ import { normalizeSportName, sportInputSchema } from "@/domain/sport";
 
 export type CreateSportState = { error?: string; fields?: Record<string, string> };
 
+async function eventIsFinished(eventId: string): Promise<boolean> {
+  const [event] = await getDatabase().select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  return !event || event.status === "finished";
+}
+
 export async function createSportAction(_previous: CreateSportState, formData: FormData): Promise<CreateSportState> {
   const eventId = String(formData.get("eventId") ?? "");
   const access = await requireEventEditor(eventId);
@@ -159,6 +164,7 @@ export async function toggleSportRegistrationPauseAction(formData: FormData): Pr
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAdmin(eventId);
+  if (await eventIsFinished(eventId)) return;
   const db = getDatabase();
   const [sport] = await db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1);
   if (!sport) return;
@@ -175,8 +181,9 @@ export async function toggleEventRegistrationAction(formData: FormData): Promise
   const db = getDatabase();
   const [event] = await db.select().from(events).where(eq(events.id, eventId)).limit(1);
   if (!event) return;
+  if (event.status === "finished") return;
   await db.transaction(async (tx) => {
-    await tx.update(events).set({ representativeRegistrationOpen: !event.representativeRegistrationOpen, updatedAt: new Date() }).where(eq(events.id, eventId));
+    await tx.update(events).set({ representativeRegistrationOpen: !event.representativeRegistrationOpen, ...(!event.representativeRegistrationOpen && event.status === "draft" ? { status: "active" as const } : {}), updatedAt: new Date() }).where(eq(events.id, eventId));
     await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: event.representativeRegistrationOpen ? "event.registration_closed" : "event.registration_opened", entityType: "event", entityId: eventId });
   });
   revalidatePath(`/haldus/uritused/${eventId}`);
@@ -188,6 +195,7 @@ export async function moveSportAction(formData: FormData): Promise<void> {
   const sportId = String(formData.get("sportId") ?? "");
   const direction = String(formData.get("direction") ?? "");
   const access = await requireEventAdmin(eventId);
+  if (await eventIsFinished(eventId)) return;
   const db = getDatabase();
   const [current] = await db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1);
   if (!current || (direction !== "up" && direction !== "down")) return;
@@ -211,6 +219,7 @@ export async function deleteSportAction(formData: FormData): Promise<void> {
   const sportId = String(formData.get("sportId") ?? "");
   const confirmation = String(formData.get("confirmation") ?? "");
   const access = await requireEventAdmin(eventId);
+  if (await eventIsFinished(eventId)) return;
   const db = getDatabase();
   const [sport] = await db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1);
   if (!sport || confirmation !== sport.name) return;

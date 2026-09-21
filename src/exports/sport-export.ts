@@ -55,10 +55,11 @@ function asciiSafe(text: string): string {
   return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/–/g, "-");
 }
 
-export async function createSportPdf(data: Data, event: { name: string; location: string | null }, publicationLabel: string): Promise<ArrayBuffer> {
+export async function createSportPdf(data: Data, event: { name: string; location: string | null; logoPath?: string | null }, publicationLabel: string): Promise<ArrayBuffer> {
   const pdf = await PDFDocument.create(); const regular = await pdf.embedFont(StandardFonts.Helvetica); const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const logoMatch = event.logoPath?.match(/^data:image\/(png|jpeg);base64,(.+)$/); const logo = logoMatch ? logoMatch[1] === "png" ? await pdf.embedPng(Buffer.from(logoMatch[2], "base64")) : await pdf.embedJpg(Buffer.from(logoMatch[2], "base64")) : null;
   const flat = flattenSportResults(data); const pageSize: [number, number] = [841.89, 595.28]; let page = pdf.addPage(pageSize); let y = 550; let pageNumber = 1;
-  const drawHeader = () => { page.drawText(asciiSafe(event.name), { x: 36, y, size: 16, font: bold, color: rgb(0.03, 0.15, 0.27) }); y -= 22; page.drawText(asciiSafe(`${data.sport.name} - ${publicationLabel}`), { x: 36, y, size: 12, font: bold }); y -= 18; page.drawText(asciiSafe(event.location ?? ""), { x: 36, y, size: 9, font: regular, color: rgb(0.3, 0.35, 0.4) }); y -= 24; };
+  const drawHeader = () => { if (logo) { const scale = Math.min(48 / logo.width, 38 / logo.height); page.drawImage(logo, { x: 756, y: y - 18, width: logo.width * scale, height: logo.height * scale }); } page.drawText(asciiSafe(event.name), { x: 36, y, size: 16, font: bold, color: rgb(0.03, 0.15, 0.27) }); y -= 22; page.drawText(asciiSafe(`${data.sport.name} - ${publicationLabel}`), { x: 36, y, size: 12, font: bold }); y -= 18; page.drawText(asciiSafe(event.location ?? ""), { x: 36, y, size: 9, font: regular, color: rgb(0.3, 0.35, 0.4) }); y -= 24; };
   const drawColumns = () => { page.drawRectangle({ x: 32, y: y - 4, width: 778, height: 18, color: rgb(0.03, 0.15, 0.27) }); [["Koht", 36], ["ID", 78], ["Nimi", 135], ["Korgkool", 280], ["Voistkond", 465], ["Tulemus", 610], ["Punkte", 730]].forEach(([text, x]) => page.drawText(String(text), { x: Number(x), y, size: 8, font: bold, color: rgb(1, 1, 1) })); y -= 18; };
   const newPage = () => { page.drawText(`Lk ${pageNumber}`, { x: 770, y: 18, size: 8, font: regular }); pageNumber += 1; page = pdf.addPage(pageSize); y = 550; drawHeader(); drawColumns(); };
   drawHeader(); drawColumns();

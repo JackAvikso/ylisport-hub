@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { institutions } from "@/db/schema";
+import { events, institutions } from "@/db/schema";
 import { deleteParticipantWithImpact, ParticipantLockedError, updateParticipantWithImpact } from "@/participants/impact-service";
 import { importParticipants } from "@/participants/service";
 
@@ -14,9 +14,15 @@ export type ImportState = {
   summary?: { imported: number; valid: number; invalid: number; issues: string[] };
 };
 
+async function eventFinished(eventId: string): Promise<boolean> {
+  const [event] = await getDatabase().select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  return !event || event.status === "finished";
+}
+
 export async function importParticipantsAction(_previous: ImportState, formData: FormData): Promise<ImportState> {
   const eventId = String(formData.get("eventId") ?? "");
   const access = await requireEventAdmin(eventId);
+  if (await eventFinished(eventId)) return { error: "Lõpetatud ürituse osalejaid ei saa muuta." };
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { error: "Vali Exceli fail." };
   if (file.size > 10 * 1024 * 1024) return { error: "Fail võib olla kuni 10 MB." };
@@ -45,6 +51,7 @@ export async function updateParticipantAction(_previous: UpdateParticipantState,
   const eventId = String(formData.get("eventId") ?? "");
   const participantId = String(formData.get("participantId") ?? "");
   const access = await requireEventAdmin(eventId);
+  if (await eventFinished(eventId)) return { error: "Lõpetatud ürituse osalejaid ei saa muuta." };
   const externalId = String(formData.get("externalId") ?? "").trim() || null;
   const fullName = String(formData.get("fullName") ?? "").trim() || null;
   const sexValue = String(formData.get("sex") ?? "");
@@ -74,6 +81,7 @@ export async function deleteParticipantAction(_previous: DeleteParticipantState,
   const expected = String(formData.get("expectedConfirmation") ?? "");
   const confirmation = String(formData.get("confirmation") ?? "");
   const access = await requireEventAdmin(eventId);
+  if (await eventFinished(eventId)) return { error: "Lõpetatud ürituse osalejaid ei saa muuta." };
   if (!expected || confirmation !== expected) return { error: "Kinnitustekst ei ühti." };
 
   try {
