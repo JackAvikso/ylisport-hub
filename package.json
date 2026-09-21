@@ -11,6 +11,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -45,6 +47,7 @@
     "drizzle-kit": "latest",
     "eslint": "^9.39.5",
     "eslint-config-next": "latest",
+    "prettier": "^3.9.8",
     "tsx": "latest",
     "typescript": "^6.0.3",
     "vitest": "latest"

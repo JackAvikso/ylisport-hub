@@ -94,4 +94,7 @@
 - Anonüümne demoandmestik, Playwrighti raam, käitusjuhend, vastuvõtutestide nimekiri, varundus-/taastamisskriptid ja avaliku vaate koormustesti skript on lisatud.
 - Playwrighti kaks andmebaasist sõltumatut suitsutesti läbivad Chromiumis; täielikud sisselogitud E2E-testid ootavad PostgreSQL-i.
 - Tulemuste sisevaade kasutab autentitud SSE-kanalit ning ühenduse tõrke korral kümnesekundilist varuvärskendust, et teises arvutis avatud kirjutuskaitstud vaade püsiks ajakohane.
-- Hetkeseis: 65 ühiktesti ja 2 brauseri suitsutesti läbivad; lint, tüübikontroll ja 38 marsruudiga tootmisbuild on korras.
+- Spordiala- ja kasutajapõhised PostgreSQL-i tehingulukud välistavad sama ala luku ülekirjutamise ning esindajate limiidi viimase koha topeltsalvestuse.
+- Lõpliku ala PDF on sisekasutajale kohe allalaaditav ka enne avaldamist; PDF-i tingimuslikud veerud, kategooria, kuupäev, koht ja genereerimisaeg vastavad Exceli ning ekraanivaate loogikale.
+- Suurtel paremus- ja aktiivsustabelitel on nähtava kategooriavahemiku indikaator ning eelmise/järgmise veeruploki nupud.
+- Hetkeseis: 65 ühiktesti ja 2 brauseri suitsutesti läbivad; lint, tüübikontroll ja 39 marsruudiga tootmisbuild on korras.

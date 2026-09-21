@@ -1567,6 +1567,21 @@ legend {
   border-radius: 12px;
 }
 
+.report-column-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 6px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.report-column-navigation > div {
+  display: flex;
+  gap: 6px;
+}
+
 .wide-report-table {
   min-width: max-content;
   border-collapse: separate;

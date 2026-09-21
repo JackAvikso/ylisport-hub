@@ -23,12 +23,14 @@ export async function openRegistrationEditorAction(formData: FormData): Promise<
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventAccess(eventId);
   const db = getDatabase();
-  const [[sport], [event]] = await Promise.all([
+  const [[sport], [event], [publication]] = await Promise.all([
     db.select().from(sports).where(and(eq(sports.id, sportId), eq(sports.eventId, eventId))).limit(1),
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
+    db.select({ state: publications.state }).from(publications).where(and(eq(publications.sportId, sportId), eq(publications.kind, "sport"))).limit(1),
   ]);
   if (!sport || !event) redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Spordiala ei leitud.")}`);
   if (event.status === "finished") redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Lõpetatud üritust ei saa muuta.")}`);
+  if (publication && publication.state !== "hidden") redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Avaldatud tulemused tuleb enne tulemuste vaatest avalikust maha võtta.")}`);
   if (access.role === "representative" && (!event.representativeRegistrationOpen || !sport.openToRepresentatives || sport.registrationPaused || registrationDeadline(sport.startsAt) <= new Date())) {
     redirect(`/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Registreerimine ei ole sellel alal praegu muutmiseks avatud.")}`);
   }
@@ -89,7 +91,10 @@ export async function saveRegistrationLimitsAction(_previous: RegistrationAction
     }
   }
   await db.transaction(async (tx) => {
-    for (const value of values) await tx.insert(registrationLimits).values(value).onConflictDoUpdate({ target: [registrationLimits.sportId, registrationLimits.institutionId, registrationLimits.category], set: { maximumEntries: value.maximumEntries, updatedAt: new Date() } });
+    for (const value of values) {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${value.sportId}:${value.institutionId}:${value.category}`}, 0))`);
+      await tx.insert(registrationLimits).values(value).onConflictDoUpdate({ target: [registrationLimits.sportId, registrationLimits.institutionId, registrationLimits.category], set: { maximumEntries: value.maximumEntries, updatedAt: new Date() } });
+    }
     await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: "registration_limits.updated", entityType: "sport", entityId: sportId, nextValue: { limits: values } });
   });
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
@@ -150,7 +155,14 @@ export async function createRegistrationAction(_previous: RegistrationActionStat
   if (access.role !== "representative" && overLimit && formData.get("confirmOverLimit") !== "on") return { error: `Limiit ${maximum} on täis. Kinnita teadlik ületamine ja salvesta uuesti.`, needsLimitConfirmation: true };
   const warnings = registrationWarnings({ representedInstitutionId, participantInstitutionIds: orderedMembers.map((member) => member.institutionId), duplicateOnSport: duplicateRows.length > 0, overLimit });
 
+  let capacityConflict = false;
   await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`);
+    const [[liveLimit], [{ liveUsed }]] = await Promise.all([
+      tx.select({ maximum: registrationLimits.maximumEntries }).from(registrationLimits).where(and(eq(registrationLimits.sportId, sportId), eq(registrationLimits.institutionId, representedInstitutionId), eq(registrationLimits.category, category))).limit(1),
+      tx.select({ liveUsed: count() }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.representedInstitutionId, representedInstitutionId), eq(entries.category, category), ne(entries.status, "withdrawn"))),
+    ]);
+    if (access.role === "representative" && liveUsed >= (liveLimit?.maximum ?? 0)) { capacityConflict = true; return; }
     const [entry] = await tx.insert(entries).values({ sportId, kind: sport.form, teamName, normalizedTeamName: teamName ? normalizeSportName(teamName) : null, representedInstitutionId, category, status: "registered", registeredByUserId: access.user.id, registrationWarningCodes: warnings }).returning({ id: entries.id });
     await tx.insert(entryMembers).values(orderedMembers.map((member, index) => ({ entryId: entry.id, participantId: member.id, memberOrder: index + 1 })));
     await tx.insert(results).values({ entryId: entry.id, status: "missing" });
@@ -160,6 +172,7 @@ export async function createRegistrationAction(_previous: RegistrationActionStat
     await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));
     await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: "registration.created", entityType: "entry", entityId: entry.id, nextValue: { sportId, representedInstitutionId, category, teamName, participantIds: uniqueIds, warnings } });
   });
+  if (capacityConflict) return { error: "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet." };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
   return { success: "Registreering salvestatud. Tulemuste vaates on selle olek „Tulemus puudub“." };
@@ -220,7 +233,14 @@ export async function updateRegistrationAction(_previous: RegistrationActionStat
   if (access.role !== "representative" && overLimit && formData.get("confirmOverLimit") !== "on") return { error: `Limiit ${maximum} on täis. Kinnita teadlik ületamine ja salvesta uuesti.`, needsLimitConfirmation: true };
   const warnings = registrationWarnings({ representedInstitutionId, participantInstitutionIds: orderedMembers.map((member) => member.institutionId), duplicateOnSport: duplicateRows.length > 0, overLimit });
 
+  let capacityConflict = false;
   await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`);
+    const [[liveLimit], [{ liveUsed }]] = await Promise.all([
+      tx.select({ maximum: registrationLimits.maximumEntries }).from(registrationLimits).where(and(eq(registrationLimits.sportId, sportId), eq(registrationLimits.institutionId, representedInstitutionId), eq(registrationLimits.category, category))).limit(1),
+      tx.select({ liveUsed: count() }).from(entries).where(and(eq(entries.sportId, sportId), eq(entries.representedInstitutionId, representedInstitutionId), eq(entries.category, category), ne(entries.status, "withdrawn"), ne(entries.id, entryId))),
+    ]);
+    if (access.role === "representative" && liveUsed >= (liveLimit?.maximum ?? 0)) { capacityConflict = true; return; }
     await tx.update(entries).set({ teamName, normalizedTeamName: teamName ? normalizeSportName(teamName) : null, representedInstitutionId, category, registrationWarningCodes: warnings, updatedAt: new Date() }).where(eq(entries.id, entryId));
     await tx.delete(entryMembers).where(eq(entryMembers.entryId, entryId));
     await tx.insert(entryMembers).values(orderedMembers.map((member, index) => ({ entryId, participantId: member.id, memberOrder: index + 1 })));
@@ -230,6 +250,7 @@ export async function updateRegistrationAction(_previous: RegistrationActionStat
     await tx.update(exportJobs).set({ invalidatedAt: new Date() }).where(and(eq(exportJobs.eventId, eventId), or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId))));
     await tx.insert(auditLogs).values({ eventId, actorUserId: access.user.id, action: "registration.updated", entityType: "entry", entityId: entryId, previousValue: { entry: existing.entry }, nextValue: { representedInstitutionId, category, teamName, participantIds: uniqueIds, warnings } });
   });
+  if (capacityConflict) return { error: "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet." };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
   return { success: "Registreeringu muudatused salvestatud." };

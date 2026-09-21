@@ -1,4 +1,4 @@
-import { and, eq, gt, lt, ne } from "drizzle-orm";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { auditLogs, sportLocks, sports, users } from "@/db/schema";
 
@@ -16,6 +16,8 @@ export async function acquireSportLock(input: { eventId: string; sportId: string
   const expiresAt = new Date(now.getTime() + LOCK_DURATION_MS);
   try {
     await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`user:${input.userId}`}, 0))`);
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`sport:${input.sportId}`}, 0))`);
       await tx.delete(sportLocks).where(lt(sportLocks.expiresAt, now));
       const [otherSport] = await tx
         .select({ sportName: sports.name })
@@ -61,4 +63,3 @@ export async function forceReleaseSportLock(input: { eventId: string; sportId: s
     await tx.insert(auditLogs).values({ eventId: input.eventId, actorUserId: input.actorUserId, action: "sport.lock_force_released", entityType: "sport", entityId: input.sportId, previousValue: { ownerUserId: lock.ownerUserId, expiresAt: lock.expiresAt } });
   });
 }
-
