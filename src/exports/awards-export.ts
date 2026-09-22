@@ -18,6 +18,15 @@ function categoryLabel(category: "M" | "N" | "mixed") {
       : "Ühisarvestus";
 }
 
+function publicationTime(value: Date | null) {
+  if (!value) return "";
+  return new Intl.DateTimeFormat("et-EE", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "Europe/Tallinn",
+  }).format(value);
+}
+
 function styleHeader(row: ExcelJS.Row) {
   row.font = { bold: true, color: { argb: "FFFFFFFF" } };
   row.fill = {
@@ -38,6 +47,7 @@ export async function createAwardsXlsx(data: AwardsData): Promise<ArrayBuffer> {
     "Ala nr",
     "Spordiala",
     "Olek",
+    "Avaldatud",
     "Arvestus",
     "Koht",
     "ID",
@@ -54,34 +64,37 @@ export async function createAwardsXlsx(data: AwardsData): Promise<ArrayBuffer> {
         sport.displayOrder,
         sport.name,
         stateLabel(sport.publicationState),
+        publicationTime(sport.publishedAt),
       ]);
       continue;
     }
     for (const placement of sport.placements)
-      placement.members.forEach((member, index) =>
+      placement.members.forEach((member) =>
         sportsSheet.addRow([
           sport.displayOrder,
           sport.name,
           stateLabel(sport.publicationState),
+          publicationTime(sport.publishedAt),
           categoryLabel(placement.category),
-          index === 0 ? placement.place : "",
+          placement.place,
           member.externalId,
           member.fullName,
           member.sex,
           member.institutionName,
           placement.representedInstitutionName,
           placement.teamName ?? "",
-          index === 0 ? placement.result : "",
+          placement.result,
         ]),
       );
   }
-  sportsSheet.mergeCells(1, 1, 1, 12);
+  sportsSheet.mergeCells(1, 1, 1, 13);
   sportsSheet.getRow(1).font = { bold: true, size: 16 };
   styleHeader(sportsSheet.getRow(2));
   sportsSheet.columns = [
     { width: 9 },
     { width: 24 },
     { width: 22 },
+    { width: 20 },
     { width: 17 },
     { width: 10 },
     { width: 12 },
@@ -92,7 +105,7 @@ export async function createAwardsXlsx(data: AwardsData): Promise<ArrayBuffer> {
     { width: 24 },
     { width: 18 },
   ];
-  sportsSheet.autoFilter = { from: "A2", to: "L2" };
+  sportsSheet.autoFilter = { from: "A2", to: "M2" };
 
   const activitySheet = workbook.addWorksheet("Aktiivsus");
   activitySheet.addRow(["Kõige aktiivsemad osalejad"]);
@@ -130,6 +143,30 @@ export async function createAwardsXlsx(data: AwardsData): Promise<ArrayBuffer> {
     { width: 28 },
     { width: 12 },
   ];
+
+  const valuableSheet = workbook.addWorksheet("Väärtuslikemad");
+  valuableSheet.addRow(["Kõrgkoolide väärtuslikemad osalejad"]);
+  valuableSheet.addRow(["Kõrgkool", "ID", "Nimi", "Sugu"]);
+  for (const participant of data.valuableParticipants)
+    valuableSheet.addRow([
+      participant.institutionName,
+      participant.externalId,
+      participant.fullName,
+      participant.sex,
+    ]);
+  if (!data.event.representativeAwardsLockedAt)
+    valuableSheet.addRow(["Tulemus puudub"]);
+  else if (!data.valuableParticipants.length)
+    valuableSheet.addRow(["Ükski kõrgkool ei ole valikut teinud"]);
+  valuableSheet.mergeCells(1, 1, 1, 4);
+  valuableSheet.getRow(1).font = { bold: true, size: 16 };
+  styleHeader(valuableSheet.getRow(2));
+  valuableSheet.columns = [
+    { width: 30 },
+    { width: 14 },
+    { width: 28 },
+    { width: 10 },
+  ];
   return workbook.xlsx.writeBuffer();
 }
 
@@ -150,7 +187,12 @@ export async function createAwardsPdf(data: AwardsData): Promise<ArrayBuffer> {
   let pageNumber = 1;
 
   const footer = () => {
-    page.drawText(`Lk ${pageNumber}`, { x: 520, y: 20, size: 8, font: regular });
+    page.drawText(`Lk ${pageNumber}`, {
+      x: 520,
+      y: 20,
+      size: 8,
+      font: regular,
+    });
   };
   const newPage = () => {
     footer();
@@ -163,7 +205,12 @@ export async function createAwardsPdf(data: AwardsData): Promise<ArrayBuffer> {
   };
   const line = (
     text: string,
-    options: { x?: number; size?: number; strong?: boolean; color?: ReturnType<typeof rgb> } = {},
+    options: {
+      x?: number;
+      size?: number;
+      strong?: boolean;
+      color?: ReturnType<typeof rgb>;
+    } = {},
   ) => {
     const size = options.size ?? 9;
     ensure(size + 8);
@@ -177,9 +224,16 @@ export async function createAwardsPdf(data: AwardsData): Promise<ArrayBuffer> {
     y -= size + 6;
   };
 
-  line(data.event.name, { size: 18, strong: true, color: rgb(0.03, 0.15, 0.27) });
+  line(data.event.name, {
+    size: 18,
+    strong: true,
+    color: rgb(0.03, 0.15, 0.27),
+  });
   line("Autasustamine", { size: 13, strong: true });
-  line(`Avaldatud spordialasid ${data.publishedSportCount}/${data.sports.length}`, { size: 9 });
+  line(
+    `Avaldatud spordialasid ${data.publishedSportCount}/${data.sports.length}`,
+    { size: 9 },
+  );
   y -= 8;
 
   line("Kõige aktiivsemad osalejad", { size: 13, strong: true });
@@ -201,27 +255,48 @@ export async function createAwardsPdf(data: AwardsData): Promise<ArrayBuffer> {
     }
   y -= 8;
 
+  line("Kõrgkoolide väärtuslikemad osalejad", { size: 13, strong: true });
+  if (!data.event.representativeAwardsLockedAt) line("Tulemus puudub");
+  else if (!data.valuableParticipants.length)
+    line("Ükski kõrgkool ei ole valikut teinud");
+  else
+    for (const participant of data.valuableParticipants)
+      line(
+        `${participant.institutionName} | ${participant.externalId} | ${participant.fullName} | ${participant.sex}`,
+        { x: 52, size: 8.5 },
+      );
+  y -= 8;
+
   for (const sport of data.sports) {
     ensure(70);
     line(`${sport.displayOrder}. ${sport.name}`, { size: 12, strong: true });
-    line(stateLabel(sport.publicationState), {
-      size: 8,
-      strong: true,
-      color:
-        sport.publicationState === "hidden"
-          ? rgb(0.45, 0.48, 0.52)
-          : rgb(0.05, 0.5, 0.28),
-    });
+    line(
+      sport.publicationState === "hidden"
+        ? stateLabel(sport.publicationState)
+        : `${stateLabel(sport.publicationState)} | Avaldatud ${publicationTime(sport.publishedAt)}`,
+      {
+        size: 8,
+        strong: true,
+        color:
+          sport.publicationState === "hidden"
+            ? rgb(0.45, 0.48, 0.52)
+            : rgb(0.05, 0.5, 0.28),
+      },
+    );
     if (sport.publicationState === "hidden") {
       line("Tulemus puudub", { x: 52 });
       y -= 6;
       continue;
     }
-    const categories = sport.sexMode === "mixed" ? (["mixed"] as const) : (["M", "N"] as const);
+    const categories =
+      sport.sexMode === "mixed" ? (["mixed"] as const) : (["M", "N"] as const);
     for (const category of categories) {
       line(categoryLabel(category), { x: 52, size: 9, strong: true });
-      const placements = sport.placements.filter((item) => item.category === category);
-      if (!placements.length) line("Esikolmiku tulemused puuduvad", { x: 66, size: 8 });
+      const placements = sport.placements.filter(
+        (item) => item.category === category,
+      );
+      if (!placements.length)
+        line("Esikolmiku tulemused puuduvad", { x: 66, size: 8 });
       for (const placement of placements) {
         line(
           `${placement.place} ${placement.teamName ?? placement.members[0]?.fullName ?? ""} | ${placement.result}`,

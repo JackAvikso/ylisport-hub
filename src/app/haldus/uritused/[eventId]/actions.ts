@@ -4,7 +4,14 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { auditLogs, events, publications, sports } from "@/db/schema";
+import {
+  auditLogs,
+  events,
+  institutionMvpSelections,
+  publications,
+  representativeAssignments,
+  sports,
+} from "@/db/schema";
 
 export type EventStatusState = { error?: string; success?: string };
 
@@ -28,12 +35,29 @@ export async function finishEventAction(
         .map((sport) => sport.name)
         .join(", ")}${unfinished.length > 5 ? "…" : ""}.`,
     };
+  const [assignedSchools, selections] = await Promise.all([
+    db
+      .selectDistinct({
+        institutionId: representativeAssignments.institutionId,
+      })
+      .from(representativeAssignments)
+      .where(eq(representativeAssignments.eventId, eventId)),
+    db
+      .select({ institutionId: institutionMvpSelections.institutionId })
+      .from(institutionMvpSelections)
+      .where(eq(institutionMvpSelections.eventId, eventId)),
+  ]);
+  const selectedSchools = new Set(selections.map((row) => row.institutionId));
+  const missingMvpCount = assignedSchools.filter(
+    (row) => !selectedSchools.has(row.institutionId),
+  ).length;
   await db.transaction(async (tx) => {
     await tx
       .update(events)
       .set({
         status: "finished",
         representativeRegistrationOpen: false,
+        representativeAwardsLockedAt: sql`coalesce(${events.representativeAwardsLockedAt}, now())`,
         updatedAt: new Date(),
       })
       .where(eq(events.id, eventId));
@@ -60,7 +84,14 @@ export async function finishEventAction(
     });
   });
   revalidatePath(`/haldus/uritused/${eventId}`);
-  return { success: "Üritus on lõpetatud ja tervikuna lukustatud." };
+  revalidatePath(`/v`);
+  return {
+    success: `Üritus on lõpetatud ja tervikuna lukustatud.${
+      missingMvpCount > 0
+        ? ` Väärtuslikem osaleja jäi valimata ${missingMvpCount} kõrgkoolil.`
+        : ""
+    }`,
+  };
 }
 
 export async function reopenEventAction(

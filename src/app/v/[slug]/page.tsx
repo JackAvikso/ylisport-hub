@@ -7,6 +7,8 @@ import {
   entries,
   entryMembers,
   events,
+  institutionMvpSelections,
+  institutions,
   participants,
   publications,
   results,
@@ -55,6 +57,27 @@ export default async function PublicEventPage({
     (publication) =>
       publication.kind === "activity" && publication.state !== "hidden",
   );
+  const valuableParticipants = event.representativeAwardsLockedAt
+    ? await db
+        .select({
+          institutionId: institutions.id,
+          institutionName: institutions.name,
+          externalId: participants.externalId,
+          fullName: participants.fullName,
+          sex: participants.sex,
+        })
+        .from(institutionMvpSelections)
+        .innerJoin(
+          institutions,
+          eq(institutionMvpSelections.institutionId, institutions.id),
+        )
+        .innerJoin(
+          participants,
+          eq(institutionMvpSelections.participantId, participants.id),
+        )
+        .where(eq(institutionMvpSelections.eventId, event.id))
+        .orderBy(asc(institutions.name))
+    : [];
   let matches: Array<{
     sportId: string;
     entryId: string;
@@ -213,6 +236,27 @@ export default async function PublicEventPage({
           </div>
         ) : null}
       </section>
+      {event.representativeAwardsLockedAt && valuableParticipants.length ? (
+        <section className="public-mvp-section">
+          <div className="public-section-heading">
+            <div>
+              <h2>Kõrgkoolide väärtuslikemad osalejad</h2>
+              <p>Kõrgkoolide esindajate valikud</p>
+            </div>
+          </div>
+          <div className="public-mvp-grid">
+            {valuableParticipants.map((participant) => (
+              <article key={participant.institutionId}>
+                <small>{participant.institutionName}</small>
+                <strong>{participant.fullName}</strong>
+                <span>
+                  {participant.externalId} · {participant.sex}
+                </span>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <section>
         <div className="public-section-heading">
           <div>

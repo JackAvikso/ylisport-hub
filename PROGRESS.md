@@ -128,3 +128,8 @@
 - Registreerimise sulgemise nihe on nüüd alaspetsiifiline valik 10 minutist 2 tunnini, vaikimisi 15 minutit; eelregistreerimise töölaual kuvatakse ainult positiivse limiidiga alad.
 - Andmesisestusvormid väldivad veateate korral brauseri automaatset lähtestamist, nii et sisestatud väärtused, valikud, kleebitud tabelid ja liikmed jäävad parandamiseks alles.
 - Esindaja registreeringu loomise ja muutmise kinnitustekst on lühidalt „Salvestatud.“. Migratsioon `drizzle/0008_mixed_odin.sql` lisab spordialale registreerimistähtaja minutid.
+- Administraatoril ja sisestajal on kõrgkooli järgi filtreeritav kirjutuskaitstud „Esindaja vaade“, mis kuvab esindajad, limiidid, registreeringud, liikmete alusandmed ja hoiatused.
+- Kõrgkooli esindaja saab valida ühe oma kõrgkooli väärtuslikema osaleja ja eksportida kogu oma kõrgkooli osalejate alusnimekirja Excelisse. Valik lukustub ürituse esmakordsel lõpetamisel ning jõuab seejärel avalikku vaatesse ja autasustamise väljunditesse.
+- Autasustamise vaade kuvab iga ala viimase avaldamisaja, toetab viimati muudetud järjestust ning rühmitab võistkonna koha, nime ja tulemuse veebis üle liikmeridade; Excel kordab neid väärtusi igal real.
+- Administraatori, sisestaja ja esindaja menüüsse lisati tulevase funktsionaalsuse kohatäitja „Majutus – Loomisel“.
+- Migratsioon `drizzle/0009_windy_celestials.sql` lisab kõrgkoolide väärtuslikemate osalejate valikud ja nende püsiva lukustusaja.

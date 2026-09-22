@@ -1058,27 +1058,27 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 
 ## 25. Tööde nimekiri
 
-### Autasustamise avaldamisaja kuvamine ja järjestamine
+### Autasustamise avaldamisaja kuvamine ja järjestamine – teostatud
 
 - Lisada autasustamise vaates iga avaldatud spordiala juurde tekst „Avaldatud –“ koos viimase avaldamise kuupäeva ja kellaajaga.
 - Kui tulemused võetakse avalikust maha, neid muudetakse ja uuesti avaldatakse, peab kuvatav aeg muutuma viimase uuesti avaldamise hetkeks.
 - Avaldamata spordiala juures kuvatakse „Avaldamata“ ilma avaldamisajata.
 - Lisada järjestusvalik „Viimati muudetud“, mis järjestab spordialad viimase avaldamise aja järgi, kõige uuem esimesena.
 - Vaikimisi säilib spordialade seadistatud järjekord.
-- Muudatus on fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
+- Muudatus on rakenduses teostatud.
 
-### Võistkonna esikolmiku ühendatud lahtrid
+### Võistkonna esikolmiku ühendatud lahtrid – teostatud
 
 - Autasustamise veebivaates ühendada võistkonna koht vertikaalselt üle kõigi sama võistkonna liikmete ridade.
 - Ühendatud kohalahter joondada vertikaalselt keskele, et oleks selge, et koht kuulub kogu võistkonnale.
 - Kasutada veebivaates sama ühendamisloogikat ka võistkonna nime ja tulemuse lahtrites.
 - PDF-is kasutada võimalusel sama visuaalset rühmitamist.
 - Excelis mitte ühendada lahtreid: korrata kohta, võistkonna nime ja tulemust igal liikmereal, et säiliks filtreerimise ja sortimise võimalus.
-- Muudatus on fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
+- Muudatus on rakenduses teostatud.
 
 ## 26. Tööde nimekiri: Esindaja vaade ja väärtuslikem osaleja
 
-### Administraatori ja sisestaja „Esindaja vaade“
+### Administraatori ja sisestaja „Esindaja vaade“ – teostatud
 
 - Lisada administraatori ja sisestaja menüüsse eraldi moodul „Esindaja vaade“.
 - Vaade on ainult lugemiseks ning dubleerib kõrgkooli esindaja tegelikku töölauda ja tema sisestatud andmeid.
@@ -1091,7 +1091,7 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - Kuvada registreeringute hoiatused, sealhulgas teise kõrgkooli liige ja sama inimese korduv registreering.
 - Esindaja senist registreerimise ja tulemuste sisestamise funktsionaalsust see vaade ei muuda.
 
-### Väärtuslikema osaleja valimine
+### Väärtuslikema osaleja valimine – teostatud
 
 - Lisada kõrgkooli esindaja vaatesse plokk „Väärtuslikema osaleja valimine“.
 - Iga kõrgkool saab valida ühe väärtuslikema osaleja kogu ürituse kohta.
@@ -1105,17 +1105,17 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - Ürituse lõpetamisel kuvatakse hoiatus, kui mõni kõrgkool ei ole väärtuslikemat osalejat valinud, kuid see ei blokeeri lõpetamist.
 - Sisemises „Esindaja vaates“ kuvatakse valimata koolile „Väärtuslikem osaleja valimata“.
 
-### Avaldamine ja väljundid
+### Avaldamine ja väljundid – teostatud
 
 - Väärtuslikemaid osalejaid ei kuvata avalikult aktiivse ürituse ajal.
 - Ürituse lõpetamisel avaldatakse valitud väärtuslikemad automaatselt; eraldi avaldamisnuppu ei lisata.
 - Avalikus vaates kuvatakse ainult kõrgkoolid, kes on väärtuslikema osaleja valinud.
 - Väärtuslikemad lisatakse Autasustamise vaatesse ning selle PDF- ja Exceli eksporti.
-- Muudatused on fikseeritud edasiseks tööks ja neid ei ole veel rakenduses teostatud.
+- Muudatused on rakenduses teostatud.
 
 ## 27. Tööde nimekiri: kõrgkooli osalejate eksport ja Majutus
 
-### Kõrgkooli osalejate Exceli eksport
+### Kõrgkooli osalejate Exceli eksport – teostatud
 
 - Lisada kõrgkooli esindaja vaatesse nupp „Ekspordi osalejad Excelisse“.
 - Eksport sisaldab kõiki esindajale määratud kõrgkooli osalejaid ürituse osalejate alusnimekirjast, sõltumata sellest, kas nad on mõnele alale registreeritud.
@@ -1124,10 +1124,10 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - Excel sisaldab vähemalt osaleja ID-d, nime, sugu, kõrgkooli ja lisakommentaari.
 - Eksport ei muuda osalejate ega registreeringute andmeid.
 
-### Majutus
+### Majutus – teostatud
 
 - Lisada ürituse menüüsse uus osa „Majutus“ menüü lõpuossa; administraatori vaates paikneb see eelviimasena enne „Auditilogi“.
 - „Majutus“ on nähtav administraatorile, sisestajale ja kõrgkooli esindajale.
 - Esialgu kuvatakse Majutuse lehel ainult teade „Loomisel“ ning majutuse sisestamise funktsionaalsust ei lisata.
 - Tulevikus hakkavad kõrgkooli esindajad selles moodulis sisestama oma kõrgkooli majutujaid.
-- Muudatused on fikseeritud edasiseks tööks ja neid ei ole veel rakenduses teostatud.
+- Muudatused on rakenduses teostatud.

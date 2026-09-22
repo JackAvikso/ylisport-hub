@@ -159,6 +159,9 @@ export const events = pgTable(
     representativeRegistrationOpen: boolean("representative_registration_open")
       .notNull()
       .default(false),
+    representativeAwardsLockedAt: timestamp("representative_awards_locked_at", {
+      withTimezone: true,
+    }),
     ...timestamps,
   },
   (table) => [uniqueIndex("events_public_slug_unique").on(table.publicSlug)],
@@ -308,6 +311,32 @@ export const representativeAssignments = pgTable(
     index("representative_assignments_institution_idx").on(
       table.eventId,
       table.institutionId,
+    ),
+  ],
+);
+
+export const institutionMvpSelections = pgTable(
+  "institution_mvp_selections",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institutions.id, { onDelete: "cascade" }),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    selectedByUserId: uuid("selected_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.institutionId] }),
+    index("institution_mvp_participant_idx").on(
+      table.eventId,
+      table.participantId,
     ),
   ],
 );

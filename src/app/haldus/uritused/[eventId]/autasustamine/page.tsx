@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireEventStaffAccess } from "@/auth/session";
-import { getAwardsData, type AwardPublicationState } from "@/awards/service";
+import {
+  getAwardsData,
+  sortAwardSports,
+  type AwardPublicationState,
+} from "@/awards/service";
 
 function publicationLabel(state: AwardPublicationState) {
   return state === "final"
@@ -19,12 +23,25 @@ function categoryLabel(category: "M" | "N" | "mixed") {
       : "Ühisarvestus";
 }
 
+function publicationTime(value: Date | null) {
+  if (!value) return null;
+  return new Intl.DateTimeFormat("et-EE", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "Europe/Tallinn",
+  }).format(value);
+}
+
 export default async function AwardsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ sport?: string; category?: string }>;
+  searchParams: Promise<{
+    sport?: string;
+    category?: string;
+    sort?: string;
+  }>;
 }) {
   const { eventId } = await params;
   const query = await searchParams;
@@ -36,8 +53,10 @@ export default async function AwardsPage({
   )
     ? query.category
     : undefined;
-  const shownSports = data.sports.filter(
-    (sport) => !query.sport || sport.id === query.sport,
+  const selectedSort = query.sort === "updated" ? "updated" : "order";
+  const shownSports = sortAwardSports(
+    data.sports.filter((sport) => !query.sport || sport.id === query.sport),
+    selectedSort,
   );
 
   return (
@@ -47,7 +66,8 @@ export default async function AwardsPage({
           <span className="eyebrow">AUTASUSTAMINE</span>
           <h1>Auhinnasaajad</h1>
           <p>
-            Tulemused on avaldatud {data.publishedSportCount} alal {data.sports.length}-st.
+            Tulemused on avaldatud {data.publishedSportCount} alal{" "}
+            {data.sports.length}-st.
           </p>
         </div>
         <div className="report-actions">
@@ -100,7 +120,9 @@ export default async function AwardsPage({
                           <tr key={winner.participantId}>
                             <td>{winner.place}</td>
                             <td>{winner.externalId}</td>
-                            <td><strong>{winner.fullName}</strong></td>
+                            <td>
+                              <strong>{winner.fullName}</strong>
+                            </td>
                             <td>{winner.institutionName}</td>
                             <td>{winner.total}</td>
                           </tr>
@@ -117,6 +139,54 @@ export default async function AwardsPage({
         )}
       </section>
 
+      <section className="data-panel awards-activity-section">
+        <div className="awards-section-heading">
+          <div>
+            <span className="eyebrow">VÄÄRTUSLIKEMAD OSALEJAD</span>
+            <h2>Kõrgkoolide valikud</h2>
+          </div>
+          <span
+            className={`public-status ${data.event.representativeAwardsLockedAt ? "final" : "hidden"}`}
+          >
+            {data.event.representativeAwardsLockedAt
+              ? "Avalik"
+              : "Tulemus puudub"}
+          </span>
+        </div>
+        {data.event.representativeAwardsLockedAt ? (
+          data.valuableParticipants.length ? (
+            <div className="award-table-wrap">
+              <table className="award-table">
+                <thead>
+                  <tr>
+                    <th>Kõrgkool</th>
+                    <th>ID</th>
+                    <th>Nimi</th>
+                    <th>Sugu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.valuableParticipants.map((participant) => (
+                    <tr key={participant.institutionId}>
+                      <td>{participant.institutionName}</td>
+                      <td>{participant.externalId}</td>
+                      <td>
+                        <strong>{participant.fullName}</strong>
+                      </td>
+                      <td>{participant.sex}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty-state">Ükski kõrgkool ei ole valikut teinud.</p>
+          )
+        ) : (
+          <p className="empty-state">Tulemus puudub</p>
+        )}
+      </section>
+
       <form className="data-panel awards-filter">
         <label>
           Spordiala
@@ -130,6 +200,13 @@ export default async function AwardsPage({
           </select>
         </label>
         <label>
+          Järjestus
+          <select name="sort" defaultValue={selectedSort}>
+            <option value="order">Spordialade järjekord</option>
+            <option value="updated">Viimati muudetud</option>
+          </select>
+        </label>
+        <label>
           Arvestus
           <select name="category" defaultValue={selectedCategory ?? ""}>
             <option value="">Kõik arvestused</option>
@@ -138,9 +215,14 @@ export default async function AwardsPage({
             <option value="mixed">Ühisarvestus</option>
           </select>
         </label>
-        <button className="primary-button" type="submit">Filtreeri</button>
-        {(query.sport || selectedCategory) ? (
-          <Link className="secondary-button" href={`/haldus/uritused/${eventId}/autasustamine`}>
+        <button className="primary-button" type="submit">
+          Filtreeri
+        </button>
+        {query.sport || selectedCategory || selectedSort === "updated" ? (
+          <Link
+            className="secondary-button"
+            href={`/haldus/uritused/${eventId}/autasustamine`}
+          >
             Tühjenda
           </Link>
         ) : null}
@@ -148,9 +230,10 @@ export default async function AwardsPage({
 
       <div className="awards-sport-list">
         {shownSports.map((sport) => {
-          const categories = sport.sexMode === "mixed"
-            ? (["mixed"] as const)
-            : (["M", "N"] as const);
+          const categories =
+            sport.sexMode === "mixed"
+              ? (["mixed"] as const)
+              : (["M", "N"] as const);
           const shownCategories = categories.filter(
             (category) => !selectedCategory || category === selectedCategory,
           );
@@ -163,14 +246,23 @@ export default async function AwardsPage({
                   </span>
                   <h2>{sport.name}</h2>
                 </div>
-                <span className={`public-status ${sport.publicationState}`}>
-                  {publicationLabel(sport.publicationState)}
-                </span>
+                <div className="award-publication-state">
+                  <span className={`public-status ${sport.publicationState}`}>
+                    {publicationLabel(sport.publicationState)}
+                  </span>
+                  <small>
+                    {sport.publicationState === "hidden"
+                      ? "Avaldamata"
+                      : `Avaldatud – ${publicationTime(sport.publishedAt) ?? "aeg puudub"}`}
+                  </small>
+                </div>
               </header>
               {sport.publicationState === "hidden" ? (
                 <p className="empty-state">Tulemus puudub</p>
               ) : shownCategories.length === 0 ? (
-                <p className="empty-row">Valitud arvestust sellel alal ei ole.</p>
+                <p className="empty-row">
+                  Valitud arvestust sellel alal ei ole.
+                </p>
               ) : (
                 <div className="award-category-grid">
                   {shownCategories.map((category) => {
@@ -188,25 +280,54 @@ export default async function AwardsPage({
                                   <th>Koht</th>
                                   <th>ID</th>
                                   <th>Nimi</th>
-                                  {sport.sexMode === "mixed" ? <th>Sugu</th> : null}
+                                  {sport.sexMode === "mixed" ? (
+                                    <th>Sugu</th>
+                                  ) : null}
                                   <th>Kõrgkool</th>
-                                  {sport.form === "team" ? <th>Võistkond</th> : null}
+                                  {sport.form === "team" ? (
+                                    <th>Võistkond</th>
+                                  ) : null}
                                   <th>Tulemus</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {placements.flatMap((placement) =>
                                   placement.members.map((member, index) => (
-                                    <tr key={`${placement.entryId}-${member.participantId}`}>
-                                      <td>{index === 0 ? placement.place : ""}</td>
-                                      <td>{member.externalId}</td>
-                                      <td><strong>{member.fullName}</strong></td>
-                                      {sport.sexMode === "mixed" ? <td>{member.sex}</td> : null}
-                                      <td>{member.institutionName}</td>
-                                      {sport.form === "team" ? (
-                                        <td>{placement.teamName}</td>
+                                    <tr
+                                      key={`${placement.entryId}-${member.participantId}`}
+                                    >
+                                      {index === 0 ? (
+                                        <td
+                                          className="award-group-cell"
+                                          rowSpan={placement.members.length}
+                                        >
+                                          {placement.place}
+                                        </td>
                                       ) : null}
-                                      <td>{index === 0 ? placement.result : ""}</td>
+                                      <td>{member.externalId}</td>
+                                      <td>
+                                        <strong>{member.fullName}</strong>
+                                      </td>
+                                      {sport.sexMode === "mixed" ? (
+                                        <td>{member.sex}</td>
+                                      ) : null}
+                                      <td>{member.institutionName}</td>
+                                      {sport.form === "team" && index === 0 ? (
+                                        <td
+                                          className="award-group-cell"
+                                          rowSpan={placement.members.length}
+                                        >
+                                          {placement.teamName}
+                                        </td>
+                                      ) : null}
+                                      {index === 0 ? (
+                                        <td
+                                          className="award-group-cell"
+                                          rowSpan={placement.members.length}
+                                        >
+                                          {placement.result}
+                                        </td>
+                                      ) : null}
                                     </tr>
                                   )),
                                 )}
@@ -214,7 +335,9 @@ export default async function AwardsPage({
                             </table>
                           </div>
                         ) : (
-                          <p className="empty-row">Esikolmiku tulemused puuduvad.</p>
+                          <p className="empty-row">
+                            Esikolmiku tulemused puuduvad.
+                          </p>
                         )}
                       </section>
                     );

@@ -31,12 +31,17 @@ export function ManagementSidebar({
   const base = current ? `/haldus/uritused/${current.id}` : "";
   const links = current
     ? current.role === "representative"
-      ? [item(base, "Ülevaade"), item(`${base}/registreerimine`, "Minu registreeringud")]
+      ? [
+          item(base, "Ülevaade"),
+          item(`${base}/registreerimine`, "Minu registreeringud"),
+          item(`${base}/majutus`, "Majutus"),
+        ]
       : [
           item(base, "Ülevaade"),
           item(`${base}/osalejad`, "Osalejate haldus"),
           item(`${base}/spordialad`, "Spordialade lisamine"),
           item(`${base}/registreerimine`, "Eelregistreerimine"),
+          item(`${base}/esindaja-vaade`, "Esindaja vaade"),
           item(`${base}/tulemused`, "Tulemuste lisamine"),
           item(`${base}/aruanded`, "Üldtulemused"),
           item(`${base}/autasustamine`, "Autasustamine"),
@@ -44,9 +49,10 @@ export function ManagementSidebar({
             ? [
                 item(`${base}/kasutajad`, "Ürituse kasutajate haldus"),
                 item(`${base}/seaded`, "Ürituse üldandmed"),
+                item(`${base}/majutus`, "Majutus"),
                 item(`${base}/audit`, "Auditilogi"),
               ]
-            : []),
+            : [item(`${base}/majutus`, "Majutus")]),
         ]
     : [];
 
@@ -78,7 +84,11 @@ export function ManagementSidebar({
                     ? pathname === base
                     : pathname.startsWith(link.href);
                 return (
-                  <Link className={active ? "active" : ""} href={link.href} key={link.href}>
+                  <Link
+                    className={active ? "active" : ""}
+                    href={link.href}
+                    key={link.href}
+                  >
                     {link.label}
                   </Link>
                 );

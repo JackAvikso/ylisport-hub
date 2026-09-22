@@ -1,9 +1,19 @@
 import { asc, eq } from "drizzle-orm";
 import { resultText } from "@/components/public-result-table";
 import { getDatabase } from "@/db/client";
-import { events, publications, sports } from "@/db/schema";
+import {
+  events,
+  institutionMvpSelections,
+  institutions,
+  participants,
+  publications,
+  sports,
+} from "@/db/schema";
 import { assignPlaceRanges, formatPlace } from "@/domain/scoring";
-import { getActivityReport, type ParticipantActivityRow } from "@/reports/service";
+import {
+  getActivityReport,
+  type ParticipantActivityRow,
+} from "@/reports/service";
 import { getSportResultData } from "@/results/service";
 
 export type AwardPublicationState = "hidden" | "preliminary" | "final";
@@ -33,7 +43,16 @@ export type AwardSport = {
   form: "individual" | "team";
   sexMode: "mixed" | "separate";
   publicationState: AwardPublicationState;
+  publishedAt: Date | null;
   placements: AwardPlacement[];
+};
+
+export type ValuableParticipant = {
+  institutionId: string;
+  institutionName: string;
+  externalId: string;
+  fullName: string;
+  sex: "M" | "N";
 };
 
 export type ActivityWinner = ParticipantActivityRow & { place: string };
@@ -44,12 +63,29 @@ export type AwardsData = {
     name: string;
     location: string | null;
     startsAt: Date | null;
+    representativeAwardsLockedAt: Date | null;
   };
   sports: AwardSport[];
   publishedSportCount: number;
   activityPublicationState: AwardPublicationState;
   activityWinners: { M: ActivityWinner[]; N: ActivityWinner[] };
+  valuableParticipants: ValuableParticipant[];
 };
+
+export function sortAwardSports(
+  sports: AwardSport[],
+  mode: "order" | "updated",
+) {
+  return [...sports].sort((left, right) => {
+    if (mode === "updated") {
+      const timeDifference =
+        (right.publishedAt?.getTime() ?? -1) -
+        (left.publishedAt?.getTime() ?? -1);
+      if (timeDifference) return timeDifference;
+    }
+    return left.displayOrder - right.displayOrder;
+  });
+}
 
 export function rankActivityWinners(
   rows: ParticipantActivityRow[],
@@ -75,7 +111,9 @@ export function rankActivityWinners(
     .filter((_row, index) => places[index].from <= 3);
 }
 
-export async function getAwardsData(eventId: string): Promise<AwardsData | null> {
+export async function getAwardsData(
+  eventId: string,
+): Promise<AwardsData | null> {
   const db = getDatabase();
   const [[event], sportRows, publicationRows] = await Promise.all([
     db
@@ -84,6 +122,7 @@ export async function getAwardsData(eventId: string): Promise<AwardsData | null>
         name: events.name,
         location: events.location,
         startsAt: events.startsAt,
+        representativeAwardsLockedAt: events.representativeAwardsLockedAt,
       })
       .from(events)
       .where(eq(events.id, eventId))
@@ -108,21 +147,24 @@ export async function getAwardsData(eventId: string): Promise<AwardsData | null>
       .filter(
         (publication) => publication.kind === "sport" && publication.sportId,
       )
-      .map((publication) => [publication.sportId!, publication.state]),
+      .map((publication) => [publication.sportId!, publication]),
   );
   const publishedSportIds = new Set(
     [...publicationBySport.entries()]
-      .filter(([, state]) => state !== "hidden")
+      .filter(([, publication]) => publication.state !== "hidden")
       .map(([sportId]) => sportId),
   );
 
   const awardSports = await Promise.all(
     sportRows.map(async (sport): Promise<AwardSport> => {
-      const publicationState = publicationBySport.get(sport.id) ?? "hidden";
+      const publication = publicationBySport.get(sport.id);
+      const publicationState = publication?.state ?? "hidden";
+      const publishedAt = publication?.publishedAt ?? null;
       if (publicationState === "hidden")
-        return { ...sport, publicationState, placements: [] };
+        return { ...sport, publicationState, publishedAt, placements: [] };
       const data = await getSportResultData(eventId, sport.id);
-      if (!data) return { ...sport, publicationState, placements: [] };
+      if (!data)
+        return { ...sport, publicationState, publishedAt, placements: [] };
       const placements = (["M", "N", "mixed"] as const).flatMap((category) =>
         data.rankedByCategory[category]
           .filter(
@@ -150,13 +192,12 @@ export async function getAwardsData(eventId: string): Promise<AwardsData | null>
                   externalId: member.externalId ?? "",
                   fullName: member.fullName ?? "",
                   sex: member.sex!,
-                  institutionName:
-                    member.institutionName ?? "Kõrgkool puudub",
+                  institutionName: member.institutionName ?? "Kõrgkool puudub",
                 })),
             };
           }),
       );
-      return { ...sport, publicationState, placements };
+      return { ...sport, publicationState, publishedAt, placements };
     }),
   );
 
@@ -170,6 +211,40 @@ export async function getAwardsData(eventId: string): Promise<AwardsData | null>
       ? null
       : await getActivityReport(eventId, publishedSportIds);
 
+  const valuableParticipantRows = event.representativeAwardsLockedAt
+    ? await db
+        .select({
+          institutionId: institutions.id,
+          institutionName: institutions.name,
+          externalId: participants.externalId,
+          fullName: participants.fullName,
+          sex: participants.sex,
+        })
+        .from(institutionMvpSelections)
+        .innerJoin(
+          institutions,
+          eq(institutionMvpSelections.institutionId, institutions.id),
+        )
+        .innerJoin(
+          participants,
+          eq(institutionMvpSelections.participantId, participants.id),
+        )
+        .where(eq(institutionMvpSelections.eventId, eventId))
+        .orderBy(asc(institutions.name))
+    : [];
+  const valuableParticipants: ValuableParticipant[] = valuableParticipantRows
+    .filter(
+      (row) =>
+        row.externalId && row.fullName && (row.sex === "M" || row.sex === "N"),
+    )
+    .map((row) => ({
+      institutionId: row.institutionId,
+      institutionName: row.institutionName,
+      externalId: row.externalId!,
+      fullName: row.fullName!,
+      sex: row.sex!,
+    }));
+
   return {
     event,
     sports: awardSports,
@@ -179,5 +254,6 @@ export async function getAwardsData(eventId: string): Promise<AwardsData | null>
       M: activity ? rankActivityWinners(activity.participantRows, "M") : [],
       N: activity ? rankActivityWinners(activity.participantRows, "N") : [],
     },
+    valuableParticipants,
   };
 }

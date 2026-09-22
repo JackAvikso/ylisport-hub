@@ -29,6 +29,11 @@ export default async function EventPage({
             "Registreeri oma kõrgkooli võistkonnad ja individuaalosalejad ning jälgi limiite.",
             `/haldus/uritused/${event.id}/registreerimine`,
           ],
+          [
+            "Majutus",
+            "Majutuse funktsionaalsus on loomisel.",
+            `/haldus/uritused/${event.id}/majutus`,
+          ],
         ]
       : [
           [
@@ -45,6 +50,11 @@ export default async function EventPage({
             "Eelregistreerimine",
             "Registreeri võistkonnad ja individuaalosalejad ning jälgi limiite.",
             `/haldus/uritused/${event.id}/registreerimine`,
+          ],
+          [
+            "Esindaja vaade",
+            "Vaata kõrgkoolide esindajate registreeringuid ja kasutatud mahte.",
+            `/haldus/uritused/${event.id}/esindaja-vaade`,
           ],
           [
             "Tulemuste lisamine",
@@ -74,12 +84,23 @@ export default async function EventPage({
                   `/haldus/uritused/${event.id}/kasutajad`,
                 ],
                 [
+                  "Majutus",
+                  "Majutuse funktsionaalsus on loomisel.",
+                  `/haldus/uritused/${event.id}/majutus`,
+                ],
+                [
                   "Auditilogi",
                   "Vaata ürituse kriitiliste muudatuste ajalugu.",
                   `/haldus/uritused/${event.id}/audit`,
                 ],
               ]
-            : []),
+            : [
+                [
+                  "Majutus",
+                  "Majutuse funktsionaalsus on loomisel.",
+                  `/haldus/uritused/${event.id}/majutus`,
+                ],
+              ]),
         ];
 
   return (

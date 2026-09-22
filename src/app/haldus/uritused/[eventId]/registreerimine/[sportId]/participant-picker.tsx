@@ -16,11 +16,13 @@ export function ParticipantPicker({
   multiple,
   maximum,
   initial = [],
+  institutionId,
 }: {
   eventId: string;
   multiple: boolean;
   maximum: number;
   initial?: ParticipantOption[];
+  institutionId?: string;
 }) {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ParticipantOption[]>([]);
@@ -32,7 +34,7 @@ export function ParticipantPicker({
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(
-          `/api/events/${eventId}/participants/search?q=${encodeURIComponent(query)}`,
+          `/api/events/${eventId}/participants/search?q=${encodeURIComponent(query)}${institutionId ? `&institutionId=${encodeURIComponent(institutionId)}` : ""}`,
           { signal: controller.signal },
         );
         if (response.ok) {
@@ -54,7 +56,7 @@ export function ParticipantPicker({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [eventId, query, selected]);
+  }, [eventId, institutionId, query, selected]);
 
   function add(option: ParticipantOption) {
     setSelected((current) =>

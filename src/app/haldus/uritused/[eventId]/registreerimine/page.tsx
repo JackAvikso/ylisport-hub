@@ -6,6 +6,8 @@ import {
   entries,
   events,
   institutions,
+  institutionMvpSelections,
+  participants,
   registrationLimits,
   representativeAssignments,
   sportLocks,
@@ -14,6 +16,7 @@ import {
 } from "@/db/schema";
 import { registrationDeadline } from "@/domain/sport";
 import { openRegistrationEditorAction } from "./actions";
+import { MvpSelectionForm } from "./mvp-selection-form";
 
 const stateLabel = {
   master_closed: "Registreerimine pole veel avatud",
@@ -61,14 +64,42 @@ export default async function RegistrationPage({
           )
           .limit(1)
       : [undefined];
+  const [mvpSelection] =
+    access.role === "representative" && assignment
+      ? await db
+          .select({
+            id: participants.id,
+            externalId: participants.externalId,
+            fullName: participants.fullName,
+            sex: participants.sex,
+            institutionId: participants.institutionId,
+            institutionName: institutions.name,
+          })
+          .from(institutionMvpSelections)
+          .innerJoin(
+            participants,
+            eq(participants.id, institutionMvpSelections.participantId),
+          )
+          .innerJoin(
+            institutions,
+            eq(institutions.id, participants.institutionId),
+          )
+          .where(
+            and(
+              eq(institutionMvpSelections.eventId, eventId),
+              eq(
+                institutionMvpSelections.institutionId,
+                assignment.institutionId,
+              ),
+            ),
+          )
+          .limit(1)
+      : [undefined];
   const allSportRows = await db
     .select()
     .from(sports)
     .where(
-      and(
-        eq(sports.eventId, eventId),
-        eq(sports.openToRepresentatives, true),
-      ),
+      and(eq(sports.eventId, eventId), eq(sports.openToRepresentatives, true)),
     )
     .orderBy(asc(sports.displayOrder));
   const allEntries = await db
@@ -143,6 +174,58 @@ export default async function RegistrationPage({
         ) : null}
       </header>
       {error ? <p className="form-error">{error}</p> : null}
+      {access.role === "representative" && assignment ? (
+        <section className="data-panel representative-tools">
+          <div className="awards-section-heading">
+            <div>
+              <span className="eyebrow">KÕRGKOOLI TÖÖRIISTAD</span>
+              <h2>Väärtuslikema osaleja valimine</h2>
+              <p>Vali üks oma kõrgkooli osaleja kogu ürituse kohta.</p>
+            </div>
+            <Link
+              className="secondary-button"
+              href={`/api/events/${eventId}/participants/institution.xlsx`}
+            >
+              Ekspordi osalejad Excelisse
+            </Link>
+          </div>
+          {event.representativeAwardsLockedAt || event.status === "finished" ? (
+            mvpSelection ? (
+              <div className="selected-mvp locked">
+                <span className="state state-finished">Lukustatud</span>
+                <strong>{mvpSelection.fullName}</strong>
+                <span>
+                  {mvpSelection.externalId} · {mvpSelection.sex} ·{" "}
+                  {mvpSelection.institutionName}
+                </span>
+              </div>
+            ) : (
+              <p className="empty-state">Väärtuslikem osaleja valimata</p>
+            )
+          ) : (
+            <MvpSelectionForm
+              eventId={eventId}
+              institutionId={assignment.institutionId}
+              initial={
+                mvpSelection?.id &&
+                mvpSelection.externalId &&
+                mvpSelection.fullName &&
+                mvpSelection.sex &&
+                mvpSelection.institutionId
+                  ? {
+                      id: mvpSelection.id,
+                      externalId: mvpSelection.externalId,
+                      fullName: mvpSelection.fullName,
+                      sex: mvpSelection.sex,
+                      institutionId: mvpSelection.institutionId,
+                      institutionName: mvpSelection.institutionName,
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </section>
+      ) : null}
       <section className="data-panel">
         <div className="registration-dashboard">
           {sportRows.length === 0 ? (

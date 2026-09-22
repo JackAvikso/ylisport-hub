@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { rankActivityWinners } from "./service";
+import {
+  rankActivityWinners,
+  sortAwardSports,
+  type AwardSport,
+} from "./service";
 import type { ParticipantActivityRow } from "@/reports/service";
 
 function row(
@@ -42,5 +46,43 @@ describe("autasustamise aktiivsusjärjestus", () => {
 
   it("ei lisa nullaktiivsusega osalejaid", () => {
     expect(rankActivityWinners([row("1", "N", 0)], "N")).toEqual([]);
+  });
+});
+
+describe("autasustamise spordialade järjestus", () => {
+  const sport = (
+    id: string,
+    displayOrder: number,
+    publishedAt: string | null,
+  ): AwardSport => ({
+    id,
+    name: id,
+    displayOrder,
+    form: "individual",
+    sexMode: "mixed",
+    publicationState: publishedAt ? "preliminary" : "hidden",
+    publishedAt: publishedAt ? new Date(publishedAt) : null,
+    placements: [],
+  });
+
+  it("järjestab vaikimisi spordiala numbri järgi", () => {
+    const rows = [sport("teine", 2, null), sport("esimene", 1, null)];
+    expect(sortAwardSports(rows, "order").map((row) => row.id)).toEqual([
+      "esimene",
+      "teine",
+    ]);
+  });
+
+  it("toob viimati avaldatud ala ette ja avaldamata alad lõppu", () => {
+    const rows = [
+      sport("vana", 1, "2026-09-20T10:00:00Z"),
+      sport("avaldamata", 2, null),
+      sport("uus", 3, "2026-09-20T12:00:00Z"),
+    ];
+    expect(sortAwardSports(rows, "updated").map((row) => row.id)).toEqual([
+      "uus",
+      "vana",
+      "avaldamata",
+    ]);
   });
 });

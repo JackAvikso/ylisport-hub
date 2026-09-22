@@ -1494,6 +1494,123 @@ legend {
   border-top: 4px solid var(--green);
 }
 
+.award-publication-state {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.award-group-cell {
+  vertical-align: middle;
+  background: #fbfcfd;
+  font-weight: 750;
+}
+
+.representative-school-filter {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.representative-school-filter label {
+  min-width: min(420px, 100%);
+}
+
+.representative-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.7fr);
+  gap: 24px;
+}
+
+.selected-mvp,
+.representative-tools {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+
+.selected-mvp span:not(.eyebrow) {
+  color: var(--muted);
+}
+
+.representative-sport-list,
+.representative-entry-list {
+  display: grid;
+  gap: 14px;
+}
+
+.representative-sport-card {
+  min-width: 0;
+}
+
+.representative-entry-list article {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+}
+
+.representative-entry-heading,
+.capacity-summary {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.representative-entry-heading small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.capacity-summary span {
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: var(--soft-green);
+  font-weight: 800;
+}
+
+.mvp-selection-form {
+  display: grid;
+  gap: 10px;
+}
+
+.empty-state-panel {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-height: 230px;
+  align-content: center;
+}
+
+.public-mvp-section {
+  margin-bottom: 30px;
+}
+
+.public-mvp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.public-mvp-grid article {
+  display: grid;
+  gap: 5px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+
+.public-mvp-grid small,
+.public-mvp-grid span {
+  color: var(--muted);
+}
+
 .result-row-actions {
   display: flex;
   align-items: center;

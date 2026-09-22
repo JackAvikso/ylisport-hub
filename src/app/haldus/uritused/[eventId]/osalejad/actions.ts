@@ -5,7 +5,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { events, institutions } from "@/db/schema";
+import {
+  events,
+  institutions,
+  institutionMvpSelections,
+  participants,
+} from "@/db/schema";
 import {
   deleteParticipantWithImpact,
   ParticipantLockedError,
@@ -93,6 +98,30 @@ export async function updateParticipantAction(
   const institutionId = String(formData.get("institutionId") ?? "") || null;
   const comment = String(formData.get("comment") ?? "").trim() || null;
 
+  const [lockedMvp] = await getDatabase()
+    .select({
+      lockedAt: events.representativeAwardsLockedAt,
+      institutionId: participants.institutionId,
+    })
+    .from(institutionMvpSelections)
+    .innerJoin(events, eq(events.id, institutionMvpSelections.eventId))
+    .innerJoin(
+      participants,
+      eq(participants.id, institutionMvpSelections.participantId),
+    )
+    .where(
+      and(
+        eq(institutionMvpSelections.eventId, eventId),
+        eq(institutionMvpSelections.participantId, participantId),
+      ),
+    )
+    .limit(1);
+  if (lockedMvp?.lockedAt && institutionId !== lockedMvp.institutionId)
+    return {
+      error:
+        "Lukustatud väärtuslikema osaleja kõrgkooli ei saa pärast ürituse lõpetamist muuta.",
+    };
+
   if (institutionId) {
     const [school] = await getDatabase()
       .select({ id: institutions.id })
@@ -144,6 +173,27 @@ export async function deleteParticipantAction(
     return { error: "Lõpetatud ürituse osalejaid ei saa muuta." };
   if (!expected || confirmation !== expected)
     return { error: "Kinnitustekst ei ühti." };
+  const [lockedSelection] = await getDatabase()
+    .select({ participantId: institutionMvpSelections.participantId })
+    .from(institutionMvpSelections)
+    .innerJoin(events, eq(events.id, institutionMvpSelections.eventId))
+    .where(
+      and(
+        eq(institutionMvpSelections.eventId, eventId),
+        eq(institutionMvpSelections.participantId, participantId),
+      ),
+    )
+    .limit(1);
+  const [event] = await getDatabase()
+    .select({ lockedAt: events.representativeAwardsLockedAt })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (lockedSelection && event?.lockedAt)
+    return {
+      error:
+        "Osaleja on lukustatud väärtuslikema osaleja valik. Teda ei saa kustutada.",
+    };
 
   try {
     await deleteParticipantWithImpact({
