@@ -1066,3 +1066,12 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - Lisada järjestusvalik „Viimati muudetud“, mis järjestab spordialad viimase avaldamise aja järgi, kõige uuem esimesena.
 - Vaikimisi säilib spordialade seadistatud järjekord.
 - Muudatus on fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
+
+### Võistkonna esikolmiku ühendatud lahtrid
+
+- Autasustamise veebivaates ühendada võistkonna koht vertikaalselt üle kõigi sama võistkonna liikmete ridade.
+- Ühendatud kohalahter joondada vertikaalselt keskele, et oleks selge, et koht kuulub kogu võistkonnale.
+- Kasutada veebivaates sama ühendamisloogikat ka võistkonna nime ja tulemuse lahtrites.
+- PDF-is kasutada võimalusel sama visuaalset rühmitamist.
+- Excelis mitte ühendada lahtreid: korrata kohta, võistkonna nime ja tulemust igal liikmereal, et säiliks filtreerimise ja sortimise võimalus.
+- Muudatus on fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
