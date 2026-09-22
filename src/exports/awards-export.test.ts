@@ -62,6 +62,7 @@ describe("autasustamise eksport", () => {
           sex: "N",
         },
       ],
+      valuableParticipantInstitutionCount: 1,
     };
     const bytes = await createAwardsXlsx(data);
     const workbook = new ExcelJS.Workbook();

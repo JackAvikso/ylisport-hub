@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, countDistinct, eq } from "drizzle-orm";
 import { resultText } from "@/components/public-result-table";
 import { getDatabase } from "@/db/client";
 import {
@@ -70,6 +70,7 @@ export type AwardsData = {
   activityPublicationState: AwardPublicationState;
   activityWinners: { M: ActivityWinner[]; N: ActivityWinner[] };
   valuableParticipants: ValuableParticipant[];
+  valuableParticipantInstitutionCount: number;
 };
 
 export function sortAwardSports(
@@ -115,31 +116,36 @@ export async function getAwardsData(
   eventId: string,
 ): Promise<AwardsData | null> {
   const db = getDatabase();
-  const [[event], sportRows, publicationRows] = await Promise.all([
-    db
-      .select({
-        id: events.id,
-        name: events.name,
-        location: events.location,
-        startsAt: events.startsAt,
-        representativeAwardsLockedAt: events.representativeAwardsLockedAt,
-      })
-      .from(events)
-      .where(eq(events.id, eventId))
-      .limit(1),
-    db
-      .select({
-        id: sports.id,
-        name: sports.name,
-        displayOrder: sports.displayOrder,
-        form: sports.form,
-        sexMode: sports.sexMode,
-      })
-      .from(sports)
-      .where(eq(sports.eventId, eventId))
-      .orderBy(asc(sports.displayOrder)),
-    db.select().from(publications).where(eq(publications.eventId, eventId)),
-  ]);
+  const [[event], sportRows, publicationRows, [institutionCount]] =
+    await Promise.all([
+      db
+        .select({
+          id: events.id,
+          name: events.name,
+          location: events.location,
+          startsAt: events.startsAt,
+          representativeAwardsLockedAt: events.representativeAwardsLockedAt,
+        })
+        .from(events)
+        .where(eq(events.id, eventId))
+        .limit(1),
+      db
+        .select({
+          id: sports.id,
+          name: sports.name,
+          displayOrder: sports.displayOrder,
+          form: sports.form,
+          sexMode: sports.sexMode,
+        })
+        .from(sports)
+        .where(eq(sports.eventId, eventId))
+        .orderBy(asc(sports.displayOrder)),
+      db.select().from(publications).where(eq(publications.eventId, eventId)),
+      db
+        .select({ total: countDistinct(participants.institutionId) })
+        .from(participants)
+        .where(eq(participants.eventId, eventId)),
+    ]);
   if (!event) return null;
 
   const publicationBySport = new Map(
@@ -211,27 +217,25 @@ export async function getAwardsData(
       ? null
       : await getActivityReport(eventId, publishedSportIds);
 
-  const valuableParticipantRows = event.representativeAwardsLockedAt
-    ? await db
-        .select({
-          institutionId: institutions.id,
-          institutionName: institutions.name,
-          externalId: participants.externalId,
-          fullName: participants.fullName,
-          sex: participants.sex,
-        })
-        .from(institutionMvpSelections)
-        .innerJoin(
-          institutions,
-          eq(institutionMvpSelections.institutionId, institutions.id),
-        )
-        .innerJoin(
-          participants,
-          eq(institutionMvpSelections.participantId, participants.id),
-        )
-        .where(eq(institutionMvpSelections.eventId, eventId))
-        .orderBy(asc(institutions.name))
-    : [];
+  const valuableParticipantRows = await db
+    .select({
+      institutionId: institutions.id,
+      institutionName: institutions.name,
+      externalId: participants.externalId,
+      fullName: participants.fullName,
+      sex: participants.sex,
+    })
+    .from(institutionMvpSelections)
+    .innerJoin(
+      institutions,
+      eq(institutionMvpSelections.institutionId, institutions.id),
+    )
+    .innerJoin(
+      participants,
+      eq(institutionMvpSelections.participantId, participants.id),
+    )
+    .where(eq(institutionMvpSelections.eventId, eventId))
+    .orderBy(asc(institutions.name));
   const valuableParticipants: ValuableParticipant[] = valuableParticipantRows
     .filter(
       (row) =>
@@ -255,5 +259,6 @@ export async function getAwardsData(
       N: activity ? rankActivityWinners(activity.participantRows, "N") : [],
     },
     valuableParticipants,
+    valuableParticipantInstitutionCount: institutionCount?.total ?? 0,
   };
 }

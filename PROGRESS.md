@@ -133,3 +133,4 @@
 - Autasustamise vaade kuvab iga ala viimase avaldamisaja, toetab viimati muudetud järjestust ning rühmitab võistkonna koha, nime ja tulemuse veebis üle liikmeridade; Excel kordab neid väärtusi igal real.
 - Administraatori, sisestaja ja esindaja menüüsse lisati tulevase funktsionaalsuse kohatäitja „Majutus – Loomisel“.
 - Migratsioon `drizzle/0009_windy_celestials.sql` lisab kõrgkoolide väärtuslikemate osalejate valikud ja nende püsiva lukustusaja.
+- Autasustamise väärtuslikemate osalejate plokk paikneb alati spordialade järel ning kuvab jooksva täituvuse võrreldes osalejate alusnimekirjas esindatud kõrgkoolide arvuga.

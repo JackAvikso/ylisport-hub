@@ -154,9 +154,7 @@ export async function createAwardsXlsx(data: AwardsData): Promise<ArrayBuffer> {
       participant.fullName,
       participant.sex,
     ]);
-  if (!data.event.representativeAwardsLockedAt)
-    valuableSheet.addRow(["Tulemus puudub"]);
-  else if (!data.valuableParticipants.length)
+  if (!data.valuableParticipants.length)
     valuableSheet.addRow(["Ükski kõrgkool ei ole valikut teinud"]);
   valuableSheet.mergeCells(1, 1, 1, 4);
   valuableSheet.getRow(1).font = { bold: true, size: 16 };
@@ -256,8 +254,7 @@ export async function createAwardsPdf(data: AwardsData): Promise<ArrayBuffer> {
   y -= 8;
 
   line("Kõrgkoolide väärtuslikemad osalejad", { size: 13, strong: true });
-  if (!data.event.representativeAwardsLockedAt) line("Tulemus puudub");
-  else if (!data.valuableParticipants.length)
+  if (!data.valuableParticipants.length)
     line("Ükski kõrgkool ei ole valikut teinud");
   else
     for (const participant of data.valuableParticipants)

@@ -139,54 +139,6 @@ export default async function AwardsPage({
         )}
       </section>
 
-      <section className="data-panel awards-activity-section">
-        <div className="awards-section-heading">
-          <div>
-            <span className="eyebrow">VÄÄRTUSLIKEMAD OSALEJAD</span>
-            <h2>Kõrgkoolide valikud</h2>
-          </div>
-          <span
-            className={`public-status ${data.event.representativeAwardsLockedAt ? "final" : "hidden"}`}
-          >
-            {data.event.representativeAwardsLockedAt
-              ? "Avalik"
-              : "Tulemus puudub"}
-          </span>
-        </div>
-        {data.event.representativeAwardsLockedAt ? (
-          data.valuableParticipants.length ? (
-            <div className="award-table-wrap">
-              <table className="award-table">
-                <thead>
-                  <tr>
-                    <th>Kõrgkool</th>
-                    <th>ID</th>
-                    <th>Nimi</th>
-                    <th>Sugu</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.valuableParticipants.map((participant) => (
-                    <tr key={participant.institutionId}>
-                      <td>{participant.institutionName}</td>
-                      <td>{participant.externalId}</td>
-                      <td>
-                        <strong>{participant.fullName}</strong>
-                      </td>
-                      <td>{participant.sex}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="empty-state">Ükski kõrgkool ei ole valikut teinud.</p>
-          )
-        ) : (
-          <p className="empty-state">Tulemus puudub</p>
-        )}
-      </section>
-
       <form className="data-panel awards-filter">
         <label>
           Spordiala
@@ -348,6 +300,54 @@ export default async function AwardsPage({
           );
         })}
       </div>
+
+      <section className="data-panel awards-activity-section awards-valuable-section">
+        <div className="awards-section-heading">
+          <div>
+            <span className="eyebrow">VÄÄRTUSLIKEMAD OSALEJAD</span>
+            <h2>Kõrgkoolide valikud</h2>
+            <p>
+              {data.valuableParticipants.length}/
+              {data.valuableParticipantInstitutionCount} sisestatud
+            </p>
+          </div>
+          <span
+            className={`public-status ${data.event.representativeAwardsLockedAt ? "final" : "preliminary"}`}
+          >
+            {data.event.representativeAwardsLockedAt
+              ? "Avalik"
+              : "Sisestamisel"}
+          </span>
+        </div>
+        {data.valuableParticipants.length ? (
+          <div className="award-table-wrap">
+            <table className="award-table">
+              <thead>
+                <tr>
+                  <th>Kõrgkool</th>
+                  <th>ID</th>
+                  <th>Nimi</th>
+                  <th>Sugu</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.valuableParticipants.map((participant) => (
+                  <tr key={participant.institutionId}>
+                    <td>{participant.institutionName}</td>
+                    <td>{participant.externalId}</td>
+                    <td>
+                      <strong>{participant.fullName}</strong>
+                    </td>
+                    <td>{participant.sex}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="empty-state">Ükski kõrgkool ei ole valikut teinud.</p>
+        )}
+      </section>
     </>
   );
 }
