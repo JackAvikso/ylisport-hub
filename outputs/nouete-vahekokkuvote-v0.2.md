@@ -1112,3 +1112,22 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - Avalikus vaates kuvatakse ainult kõrgkoolid, kes on väärtuslikema osaleja valinud.
 - Väärtuslikemad lisatakse Autasustamise vaatesse ning selle PDF- ja Exceli eksporti.
 - Muudatused on fikseeritud edasiseks tööks ja neid ei ole veel rakenduses teostatud.
+
+## 27. Tööde nimekiri: kõrgkooli osalejate eksport ja Majutus
+
+### Kõrgkooli osalejate Exceli eksport
+
+- Lisada kõrgkooli esindaja vaatesse nupp „Ekspordi osalejad Excelisse“.
+- Eksport sisaldab kõiki esindajale määratud kõrgkooli osalejaid ürituse osalejate alusnimekirjast, sõltumata sellest, kas nad on mõnele alale registreeritud.
+- Esindaja saab eksportida ainult enda kõrgkooli osalejaid ega saa valida või eksportida teise kõrgkooli andmeid.
+- Administraatori „Esindaja vaates“ saab valida kõrgkooli ning eksportida selle kõrgkooli kõik osalejad.
+- Excel sisaldab vähemalt osaleja ID-d, nime, sugu, kõrgkooli ja lisakommentaari.
+- Eksport ei muuda osalejate ega registreeringute andmeid.
+
+### Majutus
+
+- Lisada ürituse menüüsse uus osa „Majutus“ menüü lõpuossa; administraatori vaates paikneb see eelviimasena enne „Auditilogi“.
+- „Majutus“ on nähtav administraatorile, sisestajale ja kõrgkooli esindajale.
+- Esialgu kuvatakse Majutuse lehel ainult teade „Loomisel“ ning majutuse sisestamise funktsionaalsust ei lisata.
+- Tulevikus hakkavad kõrgkooli esindajad selles moodulis sisestama oma kõrgkooli majutujaid.
+- Muudatused on fikseeritud edasiseks tööks ja neid ei ole veel rakenduses teostatud.
