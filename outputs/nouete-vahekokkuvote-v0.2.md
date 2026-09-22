@@ -1055,3 +1055,14 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - Vaadet saab filtreerida spordiala ja arvestuskategooria järgi.
 - Autasustamise koondit saab eksportida PDF-i ja Excelisse.
 - Funktsiooni „Auhind üle antud“ ei ole.
+
+## 25. Tööde nimekiri
+
+### Autasustamise avaldamisaja kuvamine ja järjestamine
+
+- Lisada autasustamise vaates iga avaldatud spordiala juurde tekst „Avaldatud –“ koos viimase avaldamise kuupäeva ja kellaajaga.
+- Kui tulemused võetakse avalikust maha, neid muudetakse ja uuesti avaldatakse, peab kuvatav aeg muutuma viimase uuesti avaldamise hetkeks.
+- Avaldamata spordiala juures kuvatakse „Avaldamata“ ilma avaldamisajata.
+- Lisada järjestusvalik „Viimati muudetud“, mis järjestab spordialad viimase avaldamise aja järgi, kõige uuem esimesena.
+- Vaikimisi säilib spordialade seadistatud järjekord.
+- Muudatus on fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
