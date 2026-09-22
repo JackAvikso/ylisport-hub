@@ -1113,6 +1113,7 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - Väärtuslikemad lisatakse Autasustamise vaatesse ning selle PDF- ja Exceli eksporti.
 - Autasustamise vaates on väärtuslikemate plokk vaikimisi alati kõige lõpus.
 - Ploki juures kuvatakse täituvus kujul „5/16 sisestatud“: lugeja on valiku teinud kõrgkoolide arv ja nimetaja osalejate alusnimekirjas esindatud erinevate kõrgkoolide arv.
+- Täituvuse all kuvatakse „Puudu:“ ja tähestikulises järjekorras kõik alusnimekirjas esindatud kõrgkoolid, kes ei ole väärtuslikemat osalejat valinud; täieliku täituvuse korral kuvatakse „Puudu: ei ole“.
 - Muudatused on rakenduses teostatud.
 
 ## 27. Tööde nimekiri: kõrgkooli osalejate eksport ja Majutus

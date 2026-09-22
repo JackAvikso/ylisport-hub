@@ -1501,6 +1501,17 @@ legend {
   color: var(--muted);
 }
 
+.awards-missing-institutions {
+  max-width: 900px;
+  margin-bottom: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.awards-missing-institutions strong {
+  color: var(--ink);
+}
+
 .award-group-cell {
   vertical-align: middle;
   background: #fbfcfd;

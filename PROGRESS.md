@@ -134,3 +134,4 @@
 - Administraatori, sisestaja ja esindaja menüüsse lisati tulevase funktsionaalsuse kohatäitja „Majutus – Loomisel“.
 - Migratsioon `drizzle/0009_windy_celestials.sql` lisab kõrgkoolide väärtuslikemate osalejate valikud ja nende püsiva lukustusaja.
 - Autasustamise väärtuslikemate osalejate plokk paikneb alati spordialade järel ning kuvab jooksva täituvuse võrreldes osalejate alusnimekirjas esindatud kõrgkoolide arvuga.
+- Väärtuslikemate plokk loetleb ka kõik kõrgkoolid, kelle valik on veel puudu.

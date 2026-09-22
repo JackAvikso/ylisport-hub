@@ -1,4 +1,4 @@
-import { asc, countDistinct, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { resultText } from "@/components/public-result-table";
 import { getDatabase } from "@/db/client";
 import {
@@ -71,6 +71,7 @@ export type AwardsData = {
   activityWinners: { M: ActivityWinner[]; N: ActivityWinner[] };
   valuableParticipants: ValuableParticipant[];
   valuableParticipantInstitutionCount: number;
+  valuableParticipantMissingInstitutions: string[];
 };
 
 export function sortAwardSports(
@@ -86,6 +87,16 @@ export function sortAwardSports(
     }
     return left.displayOrder - right.displayOrder;
   });
+}
+
+export function missingValuableParticipantInstitutions(
+  institutions: Array<{ id: string; name: string }>,
+  selectedInstitutionIds: Iterable<string>,
+) {
+  const selected = new Set(selectedInstitutionIds);
+  return institutions
+    .filter((institution) => !selected.has(institution.id))
+    .map((institution) => institution.name);
 }
 
 export function rankActivityWinners(
@@ -116,7 +127,7 @@ export async function getAwardsData(
   eventId: string,
 ): Promise<AwardsData | null> {
   const db = getDatabase();
-  const [[event], sportRows, publicationRows, [institutionCount]] =
+  const [[event], sportRows, publicationRows, institutionRows] =
     await Promise.all([
       db
         .select({
@@ -142,9 +153,14 @@ export async function getAwardsData(
         .orderBy(asc(sports.displayOrder)),
       db.select().from(publications).where(eq(publications.eventId, eventId)),
       db
-        .select({ total: countDistinct(participants.institutionId) })
+        .selectDistinct({ id: institutions.id, name: institutions.name })
         .from(participants)
-        .where(eq(participants.eventId, eventId)),
+        .innerJoin(
+          institutions,
+          eq(participants.institutionId, institutions.id),
+        )
+        .where(eq(participants.eventId, eventId))
+        .orderBy(asc(institutions.name)),
     ]);
   if (!event) return null;
 
@@ -248,7 +264,6 @@ export async function getAwardsData(
       fullName: row.fullName!,
       sex: row.sex!,
     }));
-
   return {
     event,
     sports: awardSports,
@@ -259,6 +274,11 @@ export async function getAwardsData(
       N: activity ? rankActivityWinners(activity.participantRows, "N") : [],
     },
     valuableParticipants,
-    valuableParticipantInstitutionCount: institutionCount?.total ?? 0,
+    valuableParticipantInstitutionCount: institutionRows.length,
+    valuableParticipantMissingInstitutions:
+      missingValuableParticipantInstitutions(
+        institutionRows,
+        valuableParticipantRows.map((row) => row.institutionId),
+      ),
   };
 }

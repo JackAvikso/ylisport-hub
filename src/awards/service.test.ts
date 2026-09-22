@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  missingValuableParticipantInstitutions,
   rankActivityWinners,
   sortAwardSports,
   type AwardSport,
@@ -46,6 +47,21 @@ describe("autasustamise aktiivsusjärjestus", () => {
 
   it("ei lisa nullaktiivsusega osalejaid", () => {
     expect(rankActivityWinners([row("1", "N", 0)], "N")).toEqual([]);
+  });
+});
+
+describe("väärtuslikema osaleja täituvus", () => {
+  it("tagastab ainult valikuta kõrgkoolide nimed alusnimekirja järjekorras", () => {
+    expect(
+      missingValuableParticipantInstitutions(
+        [
+          { id: "1", name: "Eesti Maaülikool" },
+          { id: "2", name: "Tallinna Tehnikaülikool" },
+          { id: "3", name: "Tartu Ülikool" },
+        ],
+        ["2"],
+      ),
+    ).toEqual(["Eesti Maaülikool", "Tartu Ülikool"]);
   });
 });
 

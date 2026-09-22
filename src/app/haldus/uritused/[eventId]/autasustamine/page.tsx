@@ -310,6 +310,12 @@ export default async function AwardsPage({
               {data.valuableParticipants.length}/
               {data.valuableParticipantInstitutionCount} sisestatud
             </p>
+            <p className="awards-missing-institutions">
+              <strong>Puudu:</strong>{" "}
+              {data.valuableParticipantMissingInstitutions.length
+                ? data.valuableParticipantMissingInstitutions.join(", ")
+                : "ei ole"}
+            </p>
           </div>
           <span
             className={`public-status ${data.event.representativeAwardsLockedAt ? "final" : "preliminary"}`}
