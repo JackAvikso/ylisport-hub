@@ -1075,3 +1075,40 @@ Kõrgkooli esindaja ja eelregistreerimise kinnitatud mock-up'id:
 - PDF-is kasutada võimalusel sama visuaalset rühmitamist.
 - Excelis mitte ühendada lahtreid: korrata kohta, võistkonna nime ja tulemust igal liikmereal, et säiliks filtreerimise ja sortimise võimalus.
 - Muudatus on fikseeritud edasiseks tööks ja seda ei ole veel rakenduses teostatud.
+
+## 26. Tööde nimekiri: Esindaja vaade ja väärtuslikem osaleja
+
+### Administraatori ja sisestaja „Esindaja vaade“
+
+- Lisada administraatori ja sisestaja menüüsse eraldi moodul „Esindaja vaade“.
+- Vaade on ainult lugemiseks ning dubleerib kõrgkooli esindaja tegelikku töölauda ja tema sisestatud andmeid.
+- Vaates ei saa administraator ega sisestaja registreeringuid ega väärtuslikema osaleja valikut muuta.
+- Lisada kõrgkooli filter, mille kaudu saab vaadata iga kõrgkooli esindaja vaadet eraldi.
+- Kuvada valitud kõrgkooli esindaja või esindajate nimed.
+- Kuvada kõik esindajale registreerimiseks avatud spordialad ja nende limiitide täitumine, näiteks „Võrkpall 5/6“.
+- M/N eraldi arvestusega alal kuvada meeste ja naiste limiidid eraldi.
+- Kuvada sisestatud individuaalosalejad ning võistkonnad koos kõigi liikmete ID, nime, soo ja kõrgkooliga.
+- Kuvada registreeringute hoiatused, sealhulgas teise kõrgkooli liige ja sama inimese korduv registreering.
+- Esindaja senist registreerimise ja tulemuste sisestamise funktsionaalsust see vaade ei muuda.
+
+### Väärtuslikema osaleja valimine
+
+- Lisada kõrgkooli esindaja vaatesse plokk „Väärtuslikema osaleja valimine“.
+- Iga kõrgkool saab valida ühe väärtuslikema osaleja kogu ürituse kohta.
+- Osaleja valitakse ID või nimeotsinguga samal põhimõttel nagu muudes osaleja valimise vaadetes.
+- Valida saab ainult esindaja enda kõrgkooli osalejate nimekirjast.
+- Valik kuulub kõrgkoolile, mitte esindaja kasutajakontole; mitu sama kooli esindajat näevad ja muudavad sama valikut.
+- Esindaja saab valikut muuta kuni ürituse esmakordse lõpetamiseni.
+- Ürituse esmakordsel lõpetamisel valik lukustub püsivalt.
+- Lukustatud valikut ei saa muuta esindaja, sisestaja ega administraator.
+- Valik jääb lukku ka siis, kui üritus hiljem tulemuste parandamiseks taasavatakse.
+- Ürituse lõpetamisel kuvatakse hoiatus, kui mõni kõrgkool ei ole väärtuslikemat osalejat valinud, kuid see ei blokeeri lõpetamist.
+- Sisemises „Esindaja vaates“ kuvatakse valimata koolile „Väärtuslikem osaleja valimata“.
+
+### Avaldamine ja väljundid
+
+- Väärtuslikemaid osalejaid ei kuvata avalikult aktiivse ürituse ajal.
+- Ürituse lõpetamisel avaldatakse valitud väärtuslikemad automaatselt; eraldi avaldamisnuppu ei lisata.
+- Avalikus vaates kuvatakse ainult kõrgkoolid, kes on väärtuslikema osaleja valinud.
+- Väärtuslikemad lisatakse Autasustamise vaatesse ning selle PDF- ja Exceli eksporti.
+- Muudatused on fikseeritud edasiseks tööks ja neid ei ole veel rakenduses teostatud.
