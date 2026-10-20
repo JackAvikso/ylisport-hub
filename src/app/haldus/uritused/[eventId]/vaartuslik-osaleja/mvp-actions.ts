@@ -57,9 +57,9 @@ export async function saveMvpSelectionAction(
           eq(institutionMvpSelections.institutionId, assignment.institutionId),
         ),
       );
-    revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
-    revalidatePath(`/haldus/uritused/${eventId}/esindaja-vaade`);
-    return { success: "Väärtuslikema osaleja valik eemaldati." };
+    revalidatePath(`/haldus/uritused/${eventId}/vaartuslik-osaleja`);
+    revalidatePath(`/haldus/uritused/${eventId}`);
+    return { success: "Osaleja eemaldatud" };
   }
 
   const [participant] = await db
@@ -106,7 +106,7 @@ export async function saveMvpSelectionAction(
       metadata: { institutionId: assignment.institutionId },
     });
   });
-  revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
-  revalidatePath(`/haldus/uritused/${eventId}/esindaja-vaade`);
-  return { success: "Väärtuslikem osaleja salvestati." };
+  revalidatePath(`/haldus/uritused/${eventId}/vaartuslik-osaleja`);
+  revalidatePath(`/haldus/uritused/${eventId}`);
+  return { success: "Osaleja lisatud" };
 }

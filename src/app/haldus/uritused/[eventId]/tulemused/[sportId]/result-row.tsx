@@ -1,5 +1,6 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
 import { saveResultAction } from "../actions";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
@@ -8,6 +9,7 @@ type ResultType = "points" | "manual_place" | "time" | "points_and_time";
 type RowResult = {
   status: "missing" | "valid" | "dsq" | "dns";
   points: string | null;
+  pointSegments: Array<string | null> | null;
   manualPlace: number | null;
   startCentiseconds: number | null;
   finishCentiseconds: number | null;
@@ -96,6 +98,7 @@ export function ResultRow({
   isTeam,
   result,
   resultType,
+  pointsSegmentsCount,
   timeHasSeparateStart,
   editable,
 }: {
@@ -114,6 +117,7 @@ export function ResultRow({
   isTeam: boolean;
   result: RowResult;
   resultType: ResultType;
+  pointsSegmentsCount: number | null;
   timeHasSeparateStart: boolean;
   editable: boolean;
 }) {
@@ -123,11 +127,21 @@ export function ResultRow({
     result.status === "missing" ? "valid" : result.status,
   );
   const terminal = status === "dsq" || status === "dns";
+  const [segments, setSegments] = useState<string[]>(() =>
+    Array.from(
+      { length: pointsSegmentsCount ?? 0 },
+      (_, index) => result.pointSegments?.[index] ?? "",
+    ),
+  );
+  const partialTotal = segments.reduce(
+    (sum, value) => sum + (Number(value.replace(",", ".")) || 0),
+    0,
+  );
   return (
     <form
       action={action}
       onSubmit={onSubmit}
-      className={`result-entry-row ${state.error ? "row-error" : ""}`}
+      className={`result-entry-row ${isTeam ? "result-entry-team" : ""} ${state.error ? "row-error" : ""}`}
     >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
@@ -159,7 +173,7 @@ export function ResultRow({
       <fieldset disabled={!editable || pending} className="result-entry-fields">
         <label>
           Olek
-          <select
+          <AppSelect
             name="status"
             value={status}
             onChange={(event) => setStatus(event.target.value as typeof status)}
@@ -168,10 +182,40 @@ export function ResultRow({
             <option value="missing">Tulemus puudub</option>
             <option value="dsq">DSQ</option>
             <option value="dns">DNS</option>
-          </select>
+          </AppSelect>
         </label>
-        {!terminal &&
-        (resultType === "points" || resultType === "points_and_time") ? (
+        {!terminal && pointsSegmentsCount ? (
+          <div className="point-segments">
+            {segments.map((value, index) => (
+              <label key={index}>
+                Vahetulemus {index + 1}
+                <input
+                  name={`pointSegment_${index}`}
+                  type="number"
+                  step="0.0001"
+                  value={value}
+                  onChange={(event) =>
+                    setSegments((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? event.target.value : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+            ))}
+            <strong>
+              Jooksev summa:{" "}
+              {partialTotal.toLocaleString("et-EE", {
+                maximumFractionDigits: 4,
+              })}
+              {segments.every((value) => value !== "")
+                ? " · lõppskoor"
+                : " · pooleli"}
+            </strong>
+          </div>
+        ) : !terminal &&
+          (resultType === "points" || resultType === "points_and_time") ? (
           <label>
             Punktid
             <input

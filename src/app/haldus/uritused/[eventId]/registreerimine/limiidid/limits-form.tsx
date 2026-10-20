@@ -1,5 +1,6 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
 import { useActionState } from "react";
 import { saveRegistrationLimitsAction } from "../actions";
 import { registrationDeadlineOptions } from "@/domain/sport";
@@ -35,7 +36,7 @@ export function LimitsForm({
       <input name="sportId" type="hidden" value={sportId} />
       <label className="registration-deadline-select">
         Registreerimine suletakse enne ala algust
-        <select
+        <AppSelect
           name="registrationDeadlineMinutes"
           defaultValue={deadlineMinutes}
         >
@@ -48,7 +49,7 @@ export function LimitsForm({
                 : `${minutes} min`}
             </option>
           ))}
-        </select>
+        </AppSelect>
       </label>
       <div className={`limits-grid limits-${categories.length}`}>
         <strong>Kõrgkool</strong>

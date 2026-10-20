@@ -15,7 +15,7 @@ type ReportData = {
 
 export async function createReportXlsx(data: ReportData): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Spordiarvestus";
+  workbook.creator = "Ylisport Hub";
   const sheet = workbook.addWorksheet("Koond", {
     views: [
       { state: "frozen", ySplit: 2, xSplit: data.participantRows ? 5 : 3 },

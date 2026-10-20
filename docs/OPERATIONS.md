@@ -12,18 +12,20 @@ Anonüümse demo loomiseks määra vähemalt 12 märgi pikkune `DEMO_PASSWORD` j
 
 `DATABASE_POOL_MAX` määrab ühe rakenduseksemplari PostgreSQL-i ühenduste ülempiiri (vaikimisi 20, lubatud 1–50). Mitme rakenduseksemplari korral jäta nende ühenduste summa koos haldusvaruga alla PostgreSQL-i `max_connections` väärtuse.
 
+21.10.2026 töövooru uuenduse korral tee olemasolevast andmebaasist varukoopia ja käivita enne rakenduse uut versiooni `pnpm db:migrate`. Migratsioonid `0018`–`0022` lisavad ürituse kustutamise seoste parandused, üldised veateated, aktiivsusarvestuse osalejate alampiiri, sponsorite majutuse ja autasustamise ülevaatusmärgid. Kontrolli pärast migratsiooni olemasolevate ürituste ja osalejate arvu ning ava vähemalt üks majutuse ja avalike tulemuste vaade. Migratsioonide failide olemasolu hoidlas ei tõenda, et need oleks sihtandmebaasis juba rakendatud.
+
 ## Varundamine
 
 - Tee vähemalt üks PostgreSQL-i custom-formaadis varukoopia ööpäevas.
 - Võistluspäeval kasuta teenusepakkuja punkttaastet (PITR) või piisavalt sagedast WAL-arhiveerimist.
 - Säilita päevakoopiaid vähemalt 30 päeva ning tee lõpetatud üritusest eraldi lõpparhiiv.
-- Näide: `powershell -File scripts/backup.ps1 -OutputFile backups/spordiarvestus-2026-10-10.dump`.
+- Näide: `powershell -File scripts/backup.ps1 -OutputFile backups/ylisport-hub-2026-10-10.dump`.
 
 ## Taastamine
 
 Taasta esmalt eraldi tühja testandmebaasi. Kontrolli migratsioonitabelit, kasutajate sisselogimist, ürituste arvu, avalikke tulemusi ja juhuslikult valitud Exceli/PDF-i eksporti. Alles seejärel tee vajaduse korral tootmistaaste.
 
-Näide: `powershell -File scripts/restore.ps1 -InputFile backups/spordiarvestus-2026-10-10.dump -ConfirmRestore`.
+Näide: `powershell -File scripts/restore.ps1 -InputFile backups/ylisport-hub-2026-10-10.dump -ConfirmRestore`.
 
 ## Tervisekontroll ja seire
 

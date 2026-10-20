@@ -15,8 +15,16 @@ export const sportInputSchema = z
     startsAt: z.coerce.date(),
     sexMode: z.enum(["mixed", "separate"]),
     form: z.enum(["individual", "team"]),
-    teamMaxSize: z.coerce.number().int().min(2).max(10).optional(),
-    resultType: z.enum(["points", "manual_place", "time", "points_and_time"]),
+    teamMinSize: z.coerce.number().int().min(2).max(50).optional(),
+    teamMaxSize: z.coerce.number().int().min(2).max(50).optional(),
+    pointsSegmentsCount: z.coerce.number().int().min(2).max(30).optional(),
+    resultType: z.enum([
+      "points",
+      "manual_place",
+      "time",
+      "points_and_time",
+      "non_stop",
+    ]),
     pointsDirection: z.enum(["ascending", "descending"]).optional(),
     combinedPrimary: z.enum(["points", "time"]).optional(),
     timeHasSeparateStart: optionalBoolean.default(false),
@@ -24,16 +32,45 @@ export const sportInputSchema = z
     openToRepresentatives: optionalBoolean.default(false),
   })
   .superRefine((value, context) => {
+    if (value.resultType === "non_stop" && value.form !== "individual") {
+      context.addIssue({
+        code: "custom",
+        path: ["form"],
+        message: "Non-Stop on individuaalala.",
+      });
+    }
     if (
       value.form === "team" &&
-      (value.teamMaxSize == null ||
-        value.teamMaxSize < 2 ||
-        value.teamMaxSize > 10)
+      (value.teamMaxSize == null || value.teamMaxSize > 50)
     ) {
       context.addIssue({
         code: "custom",
         path: ["teamMaxSize"],
-        message: "Võistkonna maksimum peab olema 2–10.",
+        message: "Võistkonna maksimum peab olema 2–50.",
+      });
+    }
+    if (
+      value.form === "team" &&
+      (value.teamMinSize == null ||
+        value.teamMinSize < 2 ||
+        value.teamMinSize > (value.teamMaxSize ?? 0))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["teamMinSize"],
+        message:
+          "Võistkonna miinimum peab olema vähemalt 2 ega tohi ületada maksimumi.",
+      });
+    }
+    if (
+      value.resultType === "points" &&
+      value.pointsSegmentsCount !== undefined &&
+      (value.pointsSegmentsCount < 2 || value.pointsSegmentsCount > 30)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["pointsSegmentsCount"],
+        message: "Vahetulemuste arv peab olema 2–30.",
       });
     }
     if (
@@ -58,9 +95,18 @@ export const sportInputSchema = z
   .transform((value) => ({
     ...value,
     teamMaxSize: value.form === "individual" ? null : value.teamMaxSize!,
+    teamMinSize: value.form === "individual" ? null : value.teamMinSize!,
+    pointsSegmentsCount:
+      value.resultType === "points"
+        ? (value.pointsSegmentsCount ?? null)
+        : null,
     pointsDirection:
-      value.resultType === "points" || value.resultType === "points_and_time"
-        ? value.pointsDirection!
+      value.resultType === "points" ||
+      value.resultType === "points_and_time" ||
+      value.resultType === "non_stop"
+        ? value.resultType === "non_stop"
+          ? "descending"
+          : value.pointsDirection!
         : null,
     combinedPrimary:
       value.resultType === "points_and_time" ? value.combinedPrimary! : null,

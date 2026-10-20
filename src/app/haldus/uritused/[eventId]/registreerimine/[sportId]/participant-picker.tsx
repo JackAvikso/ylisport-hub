@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { canSearchParticipant } from "@/participants/search";
 
 type ParticipantOption = {
   id: string;
@@ -15,22 +17,39 @@ export function ParticipantPicker({
   eventId,
   multiple,
   maximum,
+  minimum = 2,
   initial = [],
   institutionId,
+  footerAction,
+  value,
+  onSelectionChange,
+  disabled = false,
 }: {
   eventId: string;
   multiple: boolean;
   maximum: number;
+  minimum?: number;
   initial?: ParticipantOption[];
   institutionId?: string;
+  footerAction?: ReactNode;
+  value?: ParticipantOption[];
+  onSelectionChange?: (selected: ParticipantOption[]) => void;
+  disabled?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ParticipantOption[]>([]);
-  const [selected, setSelected] = useState<ParticipantOption[]>(initial);
+  const [localSelected, setLocalSelected] =
+    useState<ParticipantOption[]>(initial);
+  const selected = value ?? localSelected;
+
+  function updateSelection(next: ParticipantOption[]) {
+    if (onSelectionChange) onSelectionChange(next);
+    else setLocalSelected(next);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
-    if (query.trim().length < 2) return () => controller.abort();
+    if (!canSearchParticipant(query)) return () => controller.abort();
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(
@@ -59,8 +78,8 @@ export function ParticipantPicker({
   }, [eventId, institutionId, query, selected]);
 
   function add(option: ParticipantOption) {
-    setSelected((current) =>
-      multiple ? [...current, option].slice(0, maximum) : [option],
+    updateSelection(
+      multiple ? [...selected, option].slice(0, maximum) : [option],
     );
     setQuery("");
     setOptions([]);
@@ -69,21 +88,27 @@ export function ParticipantPicker({
   return (
     <div className="participant-picker">
       <label>
-        Otsi osalejat nime või ID järgi
+        Lisa osaleja
         <input
+          disabled={disabled}
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
-            if (event.target.value.trim().length < 2) setOptions([]);
+            if (!canSearchParticipant(event.target.value)) setOptions([]);
           }}
-          placeholder="Vähemalt 2 märki"
+          placeholder="Nimi (vähemalt 2 tähte) või ID"
           autoComplete="off"
         />
       </label>
       {options.length > 0 ? (
         <div className="search-options">
           {options.map((option) => (
-            <button key={option.id} type="button" onClick={() => add(option)}>
+            <button
+              disabled={disabled}
+              key={option.id}
+              type="button"
+              onClick={() => add(option)}
+            >
               {option.fullName}, {option.externalId}, {option.institutionName}{" "}
               <small>{option.sex}</small>
             </button>
@@ -100,10 +125,12 @@ export function ParticipantPicker({
               {participant.institutionName}
             </span>
             <button
+              className="remove-button"
+              disabled={disabled}
               type="button"
               onClick={() =>
-                setSelected((current) =>
-                  current.filter((item) => item.id !== participant.id),
+                updateSelection(
+                  selected.filter((item) => item.id !== participant.id),
                 )
               }
             >
@@ -112,10 +139,21 @@ export function ParticipantPicker({
           </div>
         ))}
       </div>
-      <p className="form-note">
-        Valitud {selected.length}/{multiple ? maximum : 1}
-        {multiple ? ". Võistkonnas peab olema vähemalt 2 liiget." : ""}
-      </p>
+      <div
+        className={
+          footerAction
+            ? "participant-picker-footer with-action"
+            : "participant-picker-footer"
+        }
+      >
+        <p className="form-note">
+          Valitud {selected.length}/{multiple ? maximum : 1}
+          {multiple
+            ? `. Võistkonnas peab olema vähemalt ${minimum} liiget.`
+            : ""}
+        </p>
+        {footerAction}
+      </div>
     </div>
   );
 }

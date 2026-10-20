@@ -1,9 +1,10 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { updateParticipantAction } from "./actions";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import { ParticipantDeleteDialog } from "./participant-delete-dialog";
 
 type School = { id: string; name: string };
 type Participant = {
@@ -52,7 +53,7 @@ export function ParticipantRow({
           name="fullName"
           defaultValue={participant.fullName ?? ""}
         />
-        <select
+        <AppSelect
           aria-label="Sugu"
           name="sex"
           defaultValue={participant.sex ?? ""}
@@ -60,8 +61,8 @@ export function ParticipantRow({
           <option value="">—</option>
           <option value="M">M</option>
           <option value="N">N</option>
-        </select>
-        <select
+        </AppSelect>
+        <AppSelect
           aria-label="Kõrgkool"
           name="institutionId"
           defaultValue={participant.institutionId ?? ""}
@@ -72,7 +73,7 @@ export function ParticipantRow({
               {school.name}
             </option>
           ))}
-        </select>
+        </AppSelect>
         <input
           aria-label="Kommentaar"
           name="comment"
@@ -125,9 +126,14 @@ export function ParticipantRow({
           <span className="ok-badge">Korras</span>
         )}
       </span>
-      <span>
+      <div>
         {editable ? (
-          <span className="row-actions">
+          <div className="row-actions participant-row-actions">
+            <ParticipantDeleteDialog
+              eventId={eventId}
+              participantId={participant.id}
+              participantName={participant.fullName || "nimeta osaleja"}
+            />
             <button
               className="link-button"
               type="button"
@@ -135,15 +141,9 @@ export function ParticipantRow({
             >
               Muuda
             </button>
-            <Link
-              className="danger-link"
-              href={`/haldus/uritused/${eventId}/osalejad/${participant.id}`}
-            >
-              Kustuta
-            </Link>
-          </span>
+          </div>
         ) : null}
-      </span>
+      </div>
     </div>
   );
 }

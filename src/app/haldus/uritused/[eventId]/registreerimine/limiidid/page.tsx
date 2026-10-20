@@ -67,7 +67,7 @@ export default async function RegistrationLimitsPage({
     usageRows.map((row) => [`${row.institutionId}_${row.category}`, row.used]),
   );
   return (
-    <>
+    <div className="staff-workflow-page staff-registration-page">
       <header className="page-header">
         <div>
           <span className="eyebrow">REGISTREERIMINE</span>
@@ -130,6 +130,6 @@ export default async function RegistrationLimitsPage({
           ) : null}
         </>
       )}
-    </>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireEventStaffAccess } from "@/auth/session";
@@ -7,13 +7,20 @@ import {
   publications,
   resultImportErrors,
   sportLocks,
+  institutions,
   users,
 } from "@/db/schema";
 import { formatCentiseconds } from "@/domain/results-ranking";
+import { nonStopPoints } from "@/domain/non-stop";
 import { formatPlace } from "@/domain/scoring";
+import {
+  resultStatusLabels,
+  visibleResultStatus,
+} from "@/domain/result-workflow-status";
 import { getSportResultData } from "@/results/service";
 import { LockHeartbeat } from "../../registreerimine/[sportId]/lock-heartbeat";
 import { LiveResultRefresh } from "./live-result-refresh";
+import { ClearResultsForm } from "./clear-results-form";
 import {
   finalizeResultsAction,
   lockResultsAction,
@@ -23,14 +30,41 @@ import {
 } from "../actions";
 import { ResultEntryList } from "./result-entry-list";
 import { ResultImportPanel } from "./result-import-panel";
+import { NonStopImportPanel } from "./non-stop-import-panel";
+import { NonStopEntryList } from "./non-stop-entry-list";
+import { ManualParticipantForm } from "./manual-participant-form";
 import { resolveImportErrorAction } from "../actions";
 
 function formatNumber(value: string | null): string {
   if (value == null) return "";
-  return new Intl.NumberFormat("et-EE", { maximumFractionDigits: 2 }).format(
+  return new Intl.NumberFormat("et-EE", { maximumFractionDigits: 4 }).format(
     Number(value),
   );
 }
+
+type ImportError = typeof resultImportErrors.$inferSelect;
+
+function groupImportErrors(items: ImportError[]) {
+  const groups = new Map<string, { label: string; items: ImportError[] }>();
+  for (const item of items) {
+    const id = item.rawData.id ?? item.rawData.ID;
+    const key = id == null || String(id).trim() === "" ? item.id : `id:${id}`;
+    const existing = groups.get(key);
+    if (existing) existing.items.push(item);
+    else
+      groups.set(key, {
+        label: id == null ? `Rida ${item.sourceRow}` : `ID ${id}`,
+        items: [item],
+      });
+  }
+  return [...groups.values()];
+}
+
+const componentLabels: Record<string, string> = {
+  run: "Jooks",
+  shot: "Kuulitõuge",
+  jump: "Kaugushüpe",
+};
 
 export default async function ResultSportPage({
   params,
@@ -46,6 +80,13 @@ export default async function ResultSportPage({
   const data = await getSportResultData(eventId, sportId);
   if (!data) notFound();
   const db = getDatabase();
+  const institutionRows = !data.sport.openToRepresentatives
+    ? await db
+        .select({ id: institutions.id, name: institutions.name })
+        .from(institutions)
+        .where(eq(institutions.eventId, eventId))
+        .orderBy(asc(institutions.name))
+    : [];
   const [[publication], [lock]] = await Promise.all([
     db
       .select()
@@ -80,12 +121,17 @@ export default async function ResultSportPage({
       ),
     )
     .orderBy(resultImportErrors.sourceRow);
+  const importErrorGroups = groupImportErrors(importErrors);
   const ownLock = Boolean(
     lock &&
     lock.ownerUserId === access.user.id &&
     lock.sessionId === access.user.sessionId,
   );
   const editing = data.sport.resultLifecycle === "editing" && ownLock;
+  const status = visibleResultStatus(
+    data.sport.resultLifecycle,
+    publication?.state ?? null,
+  );
   const participantCounts = new Map<string, number>();
   for (const member of data.members)
     participantCounts.set(
@@ -121,7 +167,9 @@ export default async function ResultSportPage({
       (member) => (participantCounts.get(member.participantId) ?? 0) > 1,
     );
     if (duplicate)
-      warnings.push("Osaleja on samal alal mitmes registreeringus.");
+      warnings.push(
+        "Topeltosalus: osaleja on samal spordialal mitmes registreeringus. Mõlemad tulemused võib sisestada.",
+      );
     const timeRelevant =
       row.result.status !== "dsq" &&
       row.result.status !== "dns" &&
@@ -158,7 +206,7 @@ export default async function ResultSportPage({
       ...(row.entry.registrationWarningCodes.includes("INVALID_SEX_CATEGORY")
         ? ["Segakoosseis"]
         : []),
-      ...(duplicate ? ["Korduv osaleja"] : []),
+      ...(duplicate ? ["Topeltosalus"] : []),
       ...(row.entry.normalizedTeamName &&
       (teamNames.get(row.entry.normalizedTeamName) ?? 0) > 1
         ? ["Korduv võistkonna nimi"]
@@ -193,9 +241,13 @@ export default async function ResultSportPage({
       result: {
         status: row.result.status,
         points: row.result.points,
+        pointSegments: row.result.pointSegments,
         manualPlace: row.result.manualPlace,
         startCentiseconds: row.result.startCentiseconds,
         finishCentiseconds: row.result.finishCentiseconds,
+        elapsedCentiseconds: row.result.elapsedCentiseconds,
+        shotPutCentimeters: row.result.shotPutCentimeters,
+        longJumpCentimeters: row.result.longJumpCentimeters,
         version: row.result.version,
       },
     };
@@ -205,7 +257,7 @@ export default async function ResultSportPage({
       ? (["mixed"] as const)
       : (["M", "N"] as const);
   return (
-    <>
+    <div className="staff-workflow-page staff-results-page">
       {!editing ? (
         <LiveResultRefresh eventId={eventId} sportId={sportId} />
       ) : null}
@@ -214,11 +266,7 @@ export default async function ResultSportPage({
           <span className="eyebrow">TULEMUSED</span>
           <h1>{data.sport.name}</h1>
           <p>
-            {editing
-              ? "Sisestamine avatud"
-              : data.sport.resultLifecycle === "final"
-                ? "Lõplikud tulemused"
-                : "Tulemused lukustatud"}
+            {editing ? "Sisestamine avatud" : resultStatusLabels[status]}
             {publication?.state !== "hidden"
               ? ` · avaldatud ${publication?.state === "final" ? "lõplikuna" : "esialgsena"}`
               : " · avaldamata"}
@@ -253,23 +301,17 @@ export default async function ResultSportPage({
               <input name="eventId" type="hidden" value={eventId} />
               <input name="sportId" type="hidden" value={sportId} />
               <button className="secondary-button" type="submit">
-                Lukusta tulemused
+                Peata sisestamine
               </button>
             </form>
             <form action={publishResultsAction}>
               <input name="eventId" type="hidden" value={eventId} />
               <input name="sportId" type="hidden" value={sportId} />
               <button className="primary-button" type="submit">
-                Avalda tulemused
+                Avalda esialgsed tulemused
               </button>
             </form>
-            <form action={finalizeResultsAction}>
-              <input name="eventId" type="hidden" value={eventId} />
-              <input name="sportId" type="hidden" value={sportId} />
-              <button className="primary-button" type="submit">
-                Kinnita lõplikud tulemused
-              </button>
-            </form>
+            <ClearResultsForm eventId={eventId} sportId={sportId} />
           </>
         ) : data.sport.resultLifecycle === "locked" ? (
           <>
@@ -294,18 +336,20 @@ export default async function ResultSportPage({
                   <input name="eventId" type="hidden" value={eventId} />
                   <input name="sportId" type="hidden" value={sportId} />
                   <button className="primary-button" type="submit">
-                    Avalda tulemused
+                    Avalda esialgsed tulemused
                   </button>
                 </form>
               </>
             )}
-            <form action={finalizeResultsAction}>
-              <input name="eventId" type="hidden" value={eventId} />
-              <input name="sportId" type="hidden" value={sportId} />
-              <button className="primary-button" type="submit">
-                Kinnita lõplikud tulemused
-              </button>
-            </form>
+            {publication?.state === "preliminary" ? (
+              <form action={finalizeResultsAction}>
+                <input name="eventId" type="hidden" value={eventId} />
+                <input name="sportId" type="hidden" value={sportId} />
+                <button className="primary-button" type="submit">
+                  Kinnita lõplikud tulemused
+                </button>
+              </form>
+            ) : null}
           </>
         ) : (
           <>
@@ -322,26 +366,19 @@ export default async function ResultSportPage({
                 Taasava muutmiseks
               </button>
             </form>
-            {publication?.state !== "final" ? (
-              <form action={publishResultsAction}>
-                <input name="eventId" type="hidden" value={eventId} />
-                <input name="sportId" type="hidden" value={sportId} />
-                <button className="primary-button" type="submit">
-                  Avalda lõplikud tulemused
-                </button>
-              </form>
-            ) : null}
           </>
         )}
       </div>
-      <div className="results-split">
+      <div
+        className={`results-split${data.sport.resultType === "non_stop" ? " non-stop-results-split" : ""}`}
+      >
         <section className="data-panel input-pane">
           <div className="section-heading">
             <div>
               <h2>Tulemuste sisestamine</h2>
               <p>{data.rows.length} tulemust.</p>
             </div>
-            {editing ? (
+            {editing && data.sport.openToRepresentatives ? (
               <Link
                 className="secondary-button"
                 href={`/haldus/uritused/${eventId}/registreerimine/${sportId}?edit=1`}
@@ -350,7 +387,21 @@ export default async function ResultSportPage({
               </Link>
             ) : null}
           </div>
-          {editing ? (
+          {editing && !data.sport.openToRepresentatives ? (
+            <div className="registration-editor-section">
+              <ManualParticipantForm
+                eventId={eventId}
+                sportId={sportId}
+                form={data.sport.form}
+                teamMinSize={data.sport.teamMinSize}
+                teamMaxSize={data.sport.teamMaxSize}
+                institutions={institutionRows}
+              />
+            </div>
+          ) : null}
+          {editing && data.sport.resultType === "non_stop" ? (
+            <NonStopImportPanel eventId={eventId} sportId={sportId} />
+          ) : editing ? (
             <ResultImportPanel
               eventId={eventId}
               sportId={sportId}
@@ -359,38 +410,116 @@ export default async function ResultSportPage({
           ) : null}
           {importErrors.length > 0 ? (
             <div className="import-error-list">
-              <h3>Impordi parandamist vajavad read ({importErrors.length})</h3>
-              {importErrors.map((item) => (
-                <article key={item.id}>
-                  <div>
-                    <strong>Rida {item.sourceRow}</strong>
-                    <span>{item.errors.join(" ")}</span>
-                    <code>{JSON.stringify(item.rawData)}</code>
-                  </div>
-                  {editing ? (
-                    <form action={resolveImportErrorAction}>
-                      <input name="eventId" type="hidden" value={eventId} />
-                      <input name="sportId" type="hidden" value={sportId} />
-                      <input name="errorId" type="hidden" value={item.id} />
-                      <button className="secondary-button" type="submit">
-                        Märgi lahendatuks
-                      </button>
-                    </form>
-                  ) : null}
-                </article>
-              ))}
+              <details className="import-error-overview">
+                <summary>
+                  Impordi parandamist vajavad read: {importErrors.length} viga,{" "}
+                  {importErrorGroups.length} gruppi
+                </summary>
+                <div className="import-error-groups">
+                  {importErrorGroups.map((group) => {
+                    const descriptions = [
+                      ...new Set(
+                        group.items.map((item) => item.errors.join(" ")),
+                      ),
+                    ];
+                    const components = [
+                      ...new Set(
+                        group.items
+                          .map((item) => String(item.rawData.component ?? ""))
+                          .filter(Boolean),
+                      ),
+                    ];
+                    return (
+                      <details
+                        className="import-error-group"
+                        key={group.items[0].id}
+                      >
+                        <summary>
+                          <strong>{group.label}</strong>
+                          <span>{group.items.length} viga</span>
+                          {components.length > 0 ? (
+                            <span>
+                              {components
+                                .map(
+                                  (component) =>
+                                    componentLabels[component] ?? component,
+                                )
+                                .join(", ")}
+                            </span>
+                          ) : null}
+                          {descriptions.length === 1 ? (
+                            <span>{descriptions[0]}</span>
+                          ) : null}
+                        </summary>
+                        <div className="import-error-items">
+                          {group.items.map((item) => (
+                            <article key={item.id}>
+                              <div>
+                                <strong>
+                                  Rida {item.sourceRow}
+                                  {item.rawData.component
+                                    ? ` · ${componentLabels[String(item.rawData.component)] ?? item.rawData.component}`
+                                    : ""}
+                                </strong>
+                                <span>{item.errors.join(" ")}</span>
+                                <code>{JSON.stringify(item.rawData)}</code>
+                              </div>
+                              {editing ? (
+                                <form action={resolveImportErrorAction}>
+                                  <input
+                                    name="eventId"
+                                    type="hidden"
+                                    value={eventId}
+                                  />
+                                  <input
+                                    name="sportId"
+                                    type="hidden"
+                                    value={sportId}
+                                  />
+                                  <input
+                                    name="errorId"
+                                    type="hidden"
+                                    value={item.id}
+                                  />
+                                  <button
+                                    className="secondary-button"
+                                    type="submit"
+                                  >
+                                    Märgi lahendatuks
+                                  </button>
+                                </form>
+                              ) : null}
+                            </article>
+                          ))}
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+              </details>
             </div>
           ) : null}
-          <ResultEntryList
-            rows={entryRows}
-            common={{
-              eventId,
-              sportId,
-              resultType: data.sport.resultType,
-              timeHasSeparateStart: data.sport.timeHasSeparateStart,
-              editable: editing,
-            }}
-          />
+          {data.sport.resultType === "non_stop" ? (
+            <NonStopEntryList
+              rows={entryRows}
+              eventId={eventId}
+              sportId={sportId}
+              editable={editing}
+            />
+          ) : (
+            <ResultEntryList
+              rows={entryRows}
+              common={{
+                eventId,
+                sportId,
+                resultType: data.sport.resultType,
+                pointsSegmentsCount: data.sport.pointsSegmentsCount,
+                timeHasSeparateStart: data.sport.timeHasSeparateStart,
+                editable: editing,
+                openToRepresentatives: data.sport.openToRepresentatives,
+              }}
+            />
+          )}
         </section>
         <aside className="data-panel preview-pane">
           <h2>
@@ -405,17 +534,28 @@ export default async function ResultSportPage({
               <section className="preview-category" key={category}>
                 <h3>
                   {category === "mixed"
-                    ? "Ühisarvestus"
+                    ? "Segaarvestus"
                     : category === "M"
                       ? "Mehed"
                       : "Naised"}
                 </h3>
-                <div className="preview-table">
+                <div
+                  className={`preview-table${data.sport.resultType === "non_stop" ? " preview-table-non-stop" : ""}`}
+                >
                   <div className="preview-head">
                     <span>Koht</span>
                     <span>Nimi / võistkond</span>
-                    <span>Tulemus</span>
-                    <span>Paremusarvestus</span>
+                    {data.sport.resultType === "non_stop" ? (
+                      <>
+                        <span>Jooks</span>
+                        <span>Kuulitõuge</span>
+                        <span>Kaugushüpe</span>
+                        <span>Kokku</span>
+                      </>
+                    ) : (
+                      <span>Tulemus</span>
+                    )}
+                    <span>Tulemusarvestus</span>
                   </div>
                   {categoryRows.map((ranked) => {
                     const source = data.rows.find(
@@ -440,6 +580,11 @@ export default async function ResultSportPage({
                                 : data.sport.resultType === "points_and_time"
                                   ? `${formatNumber(source.result.points)} · ${formatCentiseconds(source.result.elapsedCentiseconds)}`
                                   : formatNumber(source.result.points);
+                    const nonStop =
+                      data.sport.resultType === "non_stop"
+                        ? nonStopPoints(source.result)
+                        : null;
+                    const showPoints = ranked.displayStatus === "ranked";
                     return (
                       <div className="preview-result" key={ranked.entryId}>
                         <span>
@@ -462,7 +607,45 @@ export default async function ResultSportPage({
                             </small>
                           )}
                         </span>
-                        <span>{resultText}</span>
+                        {nonStop ? (
+                          <>
+                            <span className="non-stop-preview-value">
+                              <strong>
+                                {formatCentiseconds(
+                                  nonStop.elapsedCentiseconds,
+                                ) || "—"}
+                              </strong>
+                              {showPoints ? (
+                                <small>{nonStop.run} p</small>
+                              ) : null}
+                            </span>
+                            <span className="non-stop-preview-value">
+                              <strong>
+                                {source.result.shotPutCentimeters == null
+                                  ? "—"
+                                  : `${formatNumber(String(source.result.shotPutCentimeters / 100))} m`}
+                              </strong>
+                              {showPoints ? (
+                                <small>{nonStop.shot} p</small>
+                              ) : null}
+                            </span>
+                            <span className="non-stop-preview-value">
+                              <strong>
+                                {source.result.longJumpCentimeters == null
+                                  ? "—"
+                                  : `${formatNumber(String(source.result.longJumpCentimeters / 100))} m`}
+                              </strong>
+                              {showPoints ? (
+                                <small>{nonStop.jump} p</small>
+                              ) : null}
+                            </span>
+                            <span>
+                              {showPoints ? `${nonStop.total} p` : resultText}
+                            </span>
+                          </>
+                        ) : (
+                          <span>{resultText}</span>
+                        )}
                         <span>
                           {ranked.performancePoints == null
                             ? ""
@@ -477,6 +660,6 @@ export default async function ResultSportPage({
           })}
         </aside>
       </div>
-    </>
+    </div>
   );
 }

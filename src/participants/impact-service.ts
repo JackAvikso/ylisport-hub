@@ -12,8 +12,8 @@ import {
   sports,
   users,
 } from "@/db/schema";
-import { remainingTeamAction } from "@/domain/participant-impact";
 import { deriveEntryCategory } from "@/domain/registration";
+import { canRemoveTeamMember } from "@/domain/participant-impact";
 import { recalculateSportRankings } from "@/results/service";
 import { recomputeParticipantErrors } from "./service";
 
@@ -323,6 +323,21 @@ export async function deleteParticipantWithImpact(input: {
         await tx.delete(entries).where(eq(entries.id, entry.entryId));
         continue;
       }
+      const [[{ members: currentMembers }], [sport]] = await Promise.all([
+        tx
+          .select({ members: count() })
+          .from(entryMembers)
+          .where(eq(entryMembers.entryId, entry.entryId)),
+        tx
+          .select({ teamMinSize: sports.teamMinSize, name: sports.name })
+          .from(sports)
+          .where(eq(sports.id, entry.sportId))
+          .limit(1),
+      ]);
+      if (!canRemoveTeamMember(currentMembers, sport?.teamMinSize ?? 2))
+        throw new Error(
+          `Osalejat ei saa kustutada: ala ${sport?.name ?? "võistkond"} võistkond jääks alla lubatud miinimumi. Muuda või eemalda esmalt võistkond.`,
+        );
       await tx
         .delete(entryMembers)
         .where(
@@ -331,21 +346,10 @@ export async function deleteParticipantWithImpact(input: {
             eq(entryMembers.participantId, input.participantId),
           ),
         );
-      const [{ members }] = await tx
-        .select({ members: count() })
-        .from(entryMembers)
-        .where(eq(entryMembers.entryId, entry.entryId));
-      const action = remainingTeamAction(members);
-      if (action === "delete")
-        await tx.delete(entries).where(eq(entries.id, entry.entryId));
-      else
-        await tx
-          .update(entries)
-          .set({
-            status: action === "incomplete" ? "incomplete" : "registered",
-            updatedAt: new Date(),
-          })
-          .where(eq(entries.id, entry.entryId));
+      await tx
+        .update(entries)
+        .set({ status: "registered", updatedAt: new Date() })
+        .where(eq(entries.id, entry.entryId));
     }
     await tx
       .delete(participants)

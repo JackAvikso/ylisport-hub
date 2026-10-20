@@ -1,9 +1,19 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
-import { updateSportBaseAction, updateSportScheduleAction } from "../actions";
+import {
+  sportResultOptionFromSettings,
+  sportResultOptions,
+  type SportResultOption,
+} from "@/domain/sport-result-option";
+import {
+  updateSportBaseAction,
+  updateSportScheduleAction,
+  updateSportTeamSizeAction,
+} from "../actions";
 
 type SportDefaults = {
   name: string;
@@ -11,7 +21,10 @@ type SportDefaults = {
   sexMode: "mixed" | "separate";
   form: "individual" | "team";
   teamMaxSize: number | null;
-  resultType: "points" | "manual_place" | "time" | "points_and_time";
+  teamMinSize: number | null;
+  pointsSegmentsCount: number | null;
+  resultType:
+    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
   pointsDirection: "ascending" | "descending" | null;
   combinedPrimary: "points" | "time" | null;
   timeHasSeparateStart: boolean;
@@ -33,10 +46,16 @@ export function SportBaseSettingsForm({
   const [state, action, pending] = useActionState(updateSportBaseAction, {});
   const onSubmit = usePersistentFormSubmit(action);
   const [form, setForm] = useState(sport.form);
-  const [resultType, setResultType] = useState(sport.resultType);
-  const showsPoints =
-    resultType === "points" || resultType === "points_and_time";
-  const showsTime = resultType === "time" || resultType === "points_and_time";
+  const [resultOption, setResultOption] = useState<SportResultOption>(
+    sportResultOptionFromSettings(sport.resultType, sport.timeHasSeparateStart),
+  );
+  const [pointsMode, setPointsMode] = useState(
+    sport.pointsSegmentsCount ? "segments" : "final",
+  );
+  const isCombined =
+    resultOption === "points_and_time" ||
+    resultOption === "points_and_time_separate_start";
+  const showsPoints = resultOption === "points" || isCombined;
 
   return (
     <form action={action} onSubmit={onSubmit} className="form-card sport-form">
@@ -58,7 +77,7 @@ export function SportBaseSettingsForm({
                 value="mixed"
                 defaultChecked={sport.sexMode === "mixed"}
               />
-              Ühisarvestus – M ja N koos
+              Segaarvestus – M ja N koos
             </label>
             <label className="choice-card">
               <input
@@ -88,39 +107,83 @@ export function SportBaseSettingsForm({
                 type="radio"
                 value="team"
                 checked={form === "team"}
+                disabled={resultOption === "non_stop"}
                 onChange={() => setForm("team")}
               />
               Võistkond
             </label>
           </fieldset>
           {form === "team" ? (
-            <label>
-              Võistkonna liikmete maksimum *
-              <input
-                name="teamMaxSize"
-                type="number"
-                min="2"
-                max="10"
-                defaultValue={sport.teamMaxSize ?? 5}
-                required
-              />
-            </label>
+            <>
+              <label>
+                Võistkonna liikmete miinimum *
+                <input
+                  name="teamMinSize"
+                  type="number"
+                  min="2"
+                  max="50"
+                  defaultValue={sport.teamMinSize ?? 2}
+                  required
+                />
+              </label>
+              <label>
+                Võistkonna liikmete maksimum *
+                <input
+                  name="teamMaxSize"
+                  type="number"
+                  min="2"
+                  max="50"
+                  defaultValue={sport.teamMaxSize ?? 5}
+                  required
+                />
+              </label>
+            </>
           ) : null}
           <label className="span-two">
             Tulemuse tüüp *
-            <select
+            <AppSelect
               name="resultType"
-              value={resultType}
-              onChange={(event) =>
-                setResultType(event.target.value as SportDefaults["resultType"])
-              }
+              value={resultOption}
+              onChange={(event) => {
+                const option = event.target.value as SportResultOption;
+                setResultOption(option);
+                if (option === "non_stop") setForm("individual");
+              }}
             >
-              <option value="points">Punktid</option>
-              <option value="manual_place">Koht käsitsi</option>
-              <option value="time">Aeg</option>
-              <option value="points_and_time">Tulemus + aeg</option>
-            </select>
+              {sportResultOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </AppSelect>
           </label>
+          {resultOption === "points" ? (
+            <>
+              <label>
+                Punktide sisestamine
+                <AppSelect
+                  value={pointsMode}
+                  onChange={(event) => setPointsMode(event.target.value)}
+                >
+                  <option value="final">Lõppskoor</option>
+                  <option value="segments">Vahetulemused ja lõppskoor</option>
+                </AppSelect>
+              </label>
+              {pointsMode === "segments" ? (
+                <label>
+                  Vahetulemuste arv *
+                  <input
+                    name="pointsSegmentsCount"
+                    type="number"
+                    min="2"
+                    max="30"
+                    defaultValue={sport.pointsSegmentsCount ?? undefined}
+                    required
+                  />
+                </label>
+              ) : null}
+            </>
+          ) : null}
           {showsPoints ? (
             <fieldset>
               <legend>Punktides on parem</legend>
@@ -144,7 +207,7 @@ export function SportBaseSettingsForm({
               </label>
             </fieldset>
           ) : null}
-          {resultType === "points_and_time" ? (
+          {isCombined ? (
             <fieldset>
               <legend>Esmane näitaja</legend>
               <label className="choice-card">
@@ -167,23 +230,13 @@ export function SportBaseSettingsForm({
               </label>
             </fieldset>
           ) : null}
-          {showsTime ? (
-            <label className="toggle-row span-two">
-              <input
-                name="timeHasSeparateStart"
-                type="checkbox"
-                defaultChecked={sport.timeHasSeparateStart}
-              />
-              Sisestatakse eraldi stardi- ja lõpuaeg
-            </label>
-          ) : null}
           <label className="toggle-row span-two">
             <input
               name="includeInPerformance"
               type="checkbox"
               defaultChecked={sport.includeInPerformance}
             />
-            Arvesta kõrgkoolide paremusarvestuses
+            Arvesta kõrgkoolide tulemusarvestuses
           </label>
           <label className="toggle-row span-two">
             <input
@@ -218,6 +271,64 @@ export function SportBaseSettingsForm({
           </button>
         </div>
       ) : null}
+    </form>
+  );
+}
+
+export function SportTeamSizeForm({
+  eventId,
+  sportId,
+  minimum,
+  maximum,
+}: {
+  eventId: string;
+  sportId: string;
+  minimum: number;
+  maximum: number;
+}) {
+  const [state, action, pending] = useActionState(
+    updateSportTeamSizeAction,
+    {},
+  );
+  return (
+    <form action={action} className="form-card compact-form">
+      <input name="eventId" type="hidden" value={eventId} />
+      <input name="sportId" type="hidden" value={sportId} />
+      <label>
+        Võistkonna liikmete miinimum
+        <input
+          name="teamMinSize"
+          type="number"
+          min="2"
+          max="50"
+          defaultValue={minimum}
+          required
+        />
+      </label>
+      <label>
+        Võistkonna liikmete maksimum
+        <input
+          name="teamMaxSize"
+          type="number"
+          min="2"
+          max="50"
+          defaultValue={maximum}
+          required
+        />
+      </label>
+      {state.error ? (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p className="form-success" role="status">
+          {state.success}
+        </p>
+      ) : null}
+      <button className="primary-button" disabled={pending} type="submit">
+        Salvesta liikmete piirid
+      </button>
     </form>
   );
 }

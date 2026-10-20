@@ -1,10 +1,14 @@
 import ExcelJS from "exceljs";
 import { timePartsToCentiseconds } from "./results-ranking";
+import { parsePointSegments } from "./point-segments";
 
 export type ResultImportConfig = {
   form: "individual" | "team";
   teamMaxSize: number | null;
-  resultType: "points" | "manual_place" | "time" | "points_and_time";
+  teamMinSize?: number | null;
+  pointsSegmentsCount?: number | null;
+  resultType:
+    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
   timeHasSeparateStart: boolean;
 };
 
@@ -15,6 +19,7 @@ export type ParsedResultRow = {
   memberExternalIds: string[];
   status: "missing" | "valid" | "dsq" | "dns";
   points: number | null;
+  pointSegments: Array<string | null> | null;
   manualPlace: number | null;
   startCentiseconds: number | null;
   finishCentiseconds: number | null;
@@ -38,19 +43,34 @@ function parseTime(
   columns: Map<string, number>,
   prefix: "Stardi" | "Lõpu" | "",
 ): number | null | undefined {
-  const label = (name: string) => `${prefix ? `${prefix} ` : ""}${name}`;
+  const label = (name: string) =>
+    prefix
+      ? `${prefix} ${name}`
+      : `${name[0].toLocaleUpperCase("et-EE")}${name.slice(1)}`;
   const value = (header: string) => {
     const column = columns.get(header);
     return column ? text(row.getCell(column)) : "";
   };
   const hour = value(label("tund"));
   const minute = value(label("minut"));
-  const second = value(label("sajandik"));
-  if (!hour && !minute && !second) return null;
+  const secondColumn = columns.has(label("sekund"));
+  const second = secondColumn ? value(label("sekund")) : "";
+  const hundredth = value(label("sajandik"));
+  if (!hour && !minute && !second && !hundredth) return null;
+  const parsedSecond = Number((second || "0").replace(",", "."));
+  const parsedHundredth = Number((hundredth || "0").replace(",", "."));
+  if (
+    secondColumn &&
+    (!Number.isInteger(parsedSecond) ||
+      !Number.isInteger(parsedHundredth) ||
+      parsedHundredth < 0 ||
+      parsedHundredth > 99)
+  )
+    return undefined;
   const parsed = timePartsToCentiseconds(
     Number(hour || 0),
     Number(minute || 0),
-    Number((second || "0").replace(",", ".")),
+    secondColumn ? parsedSecond + parsedHundredth / 100 : parsedHundredth,
   );
   return parsed == null ? undefined : parsed;
 }
@@ -75,6 +95,10 @@ export async function parseResultWorkbook(
     .sort((left, right) => left[1] - right[1]);
   if (config.form === "team" && memberColumns.length === 0)
     headerErrors.push("Puuduvad liikmete ID veerud.");
+  if (config.pointsSegmentsCount)
+    for (let index = 1; index <= config.pointsSegmentsCount; index += 1)
+      if (!columns.has(`Vahetulemus ${index}`))
+        headerErrors.push(`Puudub veerg Vahetulemus ${index}.`);
   const rows: ParsedResultRow[] = [];
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber += 1) {
     const row = sheet.getRow(rowNumber);
@@ -100,8 +124,13 @@ export async function parseResultWorkbook(
       allMemberIds.length > (config.teamMaxSize ?? 0)
     )
       errors.push(`Liikmeid on üle lubatud maksimumi ${config.teamMaxSize}.`);
-    if (config.form === "team" && memberExternalIds.length < 2)
-      errors.push("Võistkonnas peab olema vähemalt 2 liiget.");
+    if (
+      config.form === "team" &&
+      memberExternalIds.length < (config.teamMinSize ?? 2)
+    )
+      errors.push(
+        `Võistkonnas peab olema vähemalt ${config.teamMinSize ?? 2} liiget.`,
+      );
     if (new Set(memberExternalIds).size !== memberExternalIds.length)
       errors.push("Sama liige kordub võistkonnas.");
     const statusText = value("Olek (tulemus/DSQ/DNS)").toLocaleLowerCase(
@@ -115,7 +144,20 @@ export async function parseResultWorkbook(
           : statusText === "puudub"
             ? "missing"
             : "valid";
-    const points = numeric(value("Punktid"));
+    const parsedSegments = config.pointsSegmentsCount
+      ? parsePointSegments(
+          Array.from({ length: config.pointsSegmentsCount }, (_, index) =>
+            value(`Vahetulemus ${index + 1}`),
+          ),
+        )
+      : null;
+    if (config.pointsSegmentsCount && !parsedSegments)
+      errors.push("Vahetulemus ei ole korrektne arv.");
+    const points = config.pointsSegmentsCount
+      ? parsedSegments?.total == null
+        ? null
+        : Number(parsedSegments.total)
+      : numeric(value("Punktid"));
     const manualPlace = numeric(value("Koht"));
     const startCentiseconds = config.timeHasSeparateStart
       ? parseTime(row, columns, "Stardi")
@@ -147,9 +189,11 @@ export async function parseResultWorkbook(
       requestedStatus === "dns" ||
       requestedStatus === "missing"
         ? requestedStatus
-        : hasValue
-          ? "valid"
-          : "missing";
+        : parsedSegments && !parsedSegments.complete
+          ? "missing"
+          : hasValue
+            ? "valid"
+            : "missing";
     const rawData = Object.fromEntries(
       [...columns].map(([header, column]) => [
         header,
@@ -163,6 +207,7 @@ export async function parseResultWorkbook(
       memberExternalIds,
       status,
       points: points != null && !Number.isNaN(points) ? points : null,
+      pointSegments: parsedSegments?.segments ?? null,
       manualPlace:
         manualPlace != null && Number.isInteger(manualPlace)
           ? manualPlace

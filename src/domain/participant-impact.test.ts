@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { remainingTeamAction } from "./participant-impact";
+import { canRemoveTeamMember } from "./participant-impact";
 
 describe("võistkond pärast osaleja kustutamist", () => {
-  it("kustutab liikmeteta võistkonna", () =>
-    expect(remainingTeamAction(0)).toBe("delete"));
-  it("märgib ühe liikmega võistkonna pooleliolevaks", () =>
-    expect(remainingTeamAction(1)).toBe("incomplete"));
-  it("jätab vähemalt kahe liikmega võistkonna arvestusse", () => {
-    expect(remainingTeamAction(2)).toBe("registered");
-    expect(remainingTeamAction(10)).toBe("registered");
+  it("ei luba kustutamist, kui võistkond jääks alla ala miinimumi", () => {
+    expect(canRemoveTeamMember(3, 3)).toBe(false);
+    expect(canRemoveTeamMember(4, 3)).toBe(true);
   });
-  it("keelab vigase liikmete arvu", () =>
-    expect(() => remainingTeamAction(-1)).toThrow());
+  it("keelab vigase liikmete arvu või miinimumi", () => {
+    expect(() => canRemoveTeamMember(-1, 2)).toThrow();
+    expect(() => canRemoveTeamMember(2, 1)).toThrow();
+  });
 });

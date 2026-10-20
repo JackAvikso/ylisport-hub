@@ -1,0 +1,1 @@
+ALTER TABLE "lodging_bookings" ADD COLUMN "organizer_assigned" boolean DEFAULT false NOT NULL;

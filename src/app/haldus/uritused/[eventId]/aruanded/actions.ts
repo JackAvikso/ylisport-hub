@@ -2,7 +2,9 @@
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireEventEditor } from "@/auth/session";
+import { can } from "@/auth/permissions";
 import { getDatabase } from "@/db/client";
 import { auditLogs, events, publications } from "@/db/schema";
 
@@ -13,9 +15,11 @@ export async function toggleReportPublicationAction(
   const kind = String(formData.get("kind") ?? "");
   if (kind !== "performance" && kind !== "activity") return;
   const access = await requireEventEditor(eventId);
+  if (!can(access.role, "report:publish"))
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
   const db = getDatabase();
   const [event] = await db
-    .select({ status: events.status })
+    .select({ status: events.status, publicSlug: events.publicSlug })
     .from(events)
     .where(eq(events.id, eventId))
     .limit(1);
@@ -70,5 +74,7 @@ export async function toggleReportPublicationAction(
     });
   });
   revalidatePath(`/haldus/uritused/${eventId}/aruanded`);
-  revalidatePath(`/v`);
+  revalidatePath(`/v/${event.publicSlug}`);
+  revalidatePath(`/v/${event.publicSlug}/paremus`);
+  revalidatePath(`/v/${event.publicSlug}/aktiivsus`);
 }

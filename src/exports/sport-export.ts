@@ -4,6 +4,7 @@ import { formatCentiseconds } from "@/domain/results-ranking";
 import { formatPlace } from "@/domain/scoring";
 import type { SportResultData } from "@/results/service";
 import { resultText } from "@/components/public-result-table";
+import { nonStopPoints } from "@/domain/non-stop";
 
 type Data = NonNullable<SportResultData>;
 type FlatRow = {
@@ -16,6 +17,7 @@ type FlatRow = {
   representedInstitution: string;
   team: string;
   points: string;
+  pointSegments: string[];
   time: string;
   result: string;
   performance: string;
@@ -28,7 +30,7 @@ type FlatRow = {
 function numeric(value: string | null): string {
   return value == null
     ? ""
-    : new Intl.NumberFormat("et-EE", { maximumFractionDigits: 2 }).format(
+    : new Intl.NumberFormat("et-EE", { maximumFractionDigits: 4 }).format(
         Number(value),
       );
 }
@@ -45,7 +47,7 @@ export function flattenSportResults(data: Data): FlatRow[] {
         rows.push({
           category:
             category === "mixed"
-              ? "Ühisarvestus"
+              ? "Segaarvestus"
               : category === "M"
                 ? "Mehed"
                 : "Naised",
@@ -60,6 +62,11 @@ export function flattenSportResults(data: Data): FlatRow[] {
             ranked.displayStatus === "ranked"
               ? numeric(source.result.points)
               : "",
+          pointSegments: Array.from(
+            { length: data.sport.pointsSegmentsCount ?? 0 },
+            (_, segmentIndex) =>
+              numeric(source.result.pointSegments?.[segmentIndex] ?? null),
+          ),
           time:
             ranked.displayStatus === "ranked"
               ? formatCentiseconds(source.result.elapsedCentiseconds)
@@ -91,7 +98,86 @@ export async function createSportXlsx(
   options: { operational?: boolean } = {},
 ): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Spordiarvestus";
+  if (data.sport.resultType === "non_stop") {
+    workbook.creator = "Ylisport Hub";
+    const sheet = workbook.addWorksheet("Non-Stop", {
+      views: [{ state: "frozen", ySplit: 3 }],
+    });
+    sheet.addRow([event.name]);
+    sheet.addRow([data.sport.name]);
+    const headers = [
+      "Arvestus",
+      "Koht",
+      "ID",
+      "Nimi",
+      "Kõrgkool",
+      "Stardiaeg",
+      "Lõpuaeg",
+      "Jooksuaeg",
+      "Jooksu punktid",
+      "Kuulitõuge (m)",
+      "Kuulitõuke punktid",
+      "Kaugushüpe (m)",
+      "Kaugushüppe punktid",
+      "Kogupunktid",
+      "Staatus",
+      ...(data.sport.includeInPerformance ? ["Tulemusarvestus"] : []),
+    ];
+    sheet.addRow(headers);
+    for (const category of ["M", "N", "mixed"] as const)
+      for (const ranked of data.rankedByCategory[category]) {
+        const source = data.rows.find(
+          (row) => row.entry.id === ranked.entryId,
+        )!;
+        const member = data.members.find(
+          (row) => row.entryId === ranked.entryId,
+        );
+        const score = nonStopPoints(source.result);
+        sheet.addRow([
+          category === "mixed"
+            ? "Segaarvestus"
+            : category === "M"
+              ? "Mehed"
+              : "Naised",
+          ranked.place ? formatPlace(ranked.place) : "",
+          member?.externalId ?? "",
+          member?.fullName ?? "",
+          source.representedInstitutionName ?? "",
+          formatCentiseconds(source.result.startCentiseconds),
+          formatCentiseconds(source.result.finishCentiseconds),
+          formatCentiseconds(score.elapsedCentiseconds),
+          ranked.displayStatus === "ranked" ? score.run : "",
+          source.result.shotPutCentimeters == null
+            ? ""
+            : source.result.shotPutCentimeters / 100,
+          ranked.displayStatus === "ranked" ? score.shot : "",
+          source.result.longJumpCentimeters == null
+            ? ""
+            : source.result.longJumpCentimeters / 100,
+          ranked.displayStatus === "ranked" ? score.jump : "",
+          ranked.displayStatus === "ranked" ? score.total : "",
+          ranked.displayStatus,
+          ...(data.sport.includeInPerformance
+            ? [ranked.performancePoints ?? ""]
+            : []),
+        ]);
+      }
+    sheet.getRow(3).font = { bold: true, color: { argb: "FFFFFFFF" } };
+    sheet.getRow(3).fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF082744" },
+    };
+    sheet.columns = headers.map((header) => ({
+      width: Math.max(13, Math.min(28, header.length + 3)),
+    }));
+    sheet.autoFilter = {
+      from: { row: 3, column: 1 },
+      to: { row: Math.max(4, sheet.rowCount), column: headers.length },
+    };
+    return workbook.xlsx.writeBuffer();
+  }
+  workbook.creator = "Ylisport Hub";
   const sheet = workbook.addWorksheet("Tulemused", {
     views: [{ state: "frozen", ySplit: 4 }],
   });
@@ -106,12 +192,16 @@ export async function createSportXlsx(
     ...(data.sport.sexMode === "mixed" ? ["Sugu"] : []),
     "Kõrgkool",
     ...(data.sport.form === "team" ? ["Esindatav kõrgkool", "Võistkond"] : []),
+    ...Array.from(
+      { length: data.sport.pointsSegmentsCount ?? 0 },
+      (_, index) => `Vahetulemus ${index + 1}`,
+    ),
     ...(data.sport.resultType === "points_and_time"
       ? ["Punktid", "Aeg"]
       : data.sport.resultType === "manual_place"
         ? []
         : ["Tulemus"]),
-    ...(data.sport.includeInPerformance ? ["Paremusarvestus"] : []),
+    ...(data.sport.includeInPerformance ? ["Tulemusarvestus"] : []),
     ...(options.operational
       ? [
           "Staatus",
@@ -132,6 +222,9 @@ export async function createSportXlsx(
       ...(data.sport.form === "team"
         ? [row.representedInstitution, row.team]
         : []),
+      ...row.pointSegments.map((value) =>
+        value === "" ? "" : Number(value.replace(",", ".")),
+      ),
       ...(data.sport.resultType === "points_and_time"
         ? [row.points || row.result, row.time]
         : data.sport.resultType === "manual_place"

@@ -1,15 +1,65 @@
 "use server";
 
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { auditLogs, events } from "@/db/schema";
+import { auditLogs, entries, events, participants, sports } from "@/db/schema";
 import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 import { eventInputSchema } from "@/domain/event";
 
 export type EventSettingsState = { error?: string; success?: string };
+
+export async function updateActivityMinimumAction(
+  _previous: EventSettingsState,
+  formData: FormData,
+): Promise<EventSettingsState> {
+  const eventId = String(formData.get("eventId") ?? "");
+  const access = await requireEventAdmin(eventId);
+  const raw = String(formData.get("minimumParticipants") ?? "").trim();
+  if (!/^\d+$/.test(raw) || Number(raw) > 100000)
+    return {
+      error: "Osalejate alampiir peab olema täisarv vahemikus 0–100 000.",
+    };
+  const minimum = Number(raw);
+  const db = getDatabase();
+  const [event] = await db
+    .select({
+      status: events.status,
+      publicSlug: events.publicSlug,
+      activityMinimumParticipants: events.activityMinimumParticipants,
+    })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (!event) return { error: "Üritust ei leitud." };
+  if (event.status === "finished")
+    return {
+      error: "Lõpetatud ürituse aktiivsusarvestuse alampiiri ei saa muuta.",
+    };
+  await db.transaction(async (tx) => {
+    await tx
+      .update(events)
+      .set({ activityMinimumParticipants: minimum, updatedAt: new Date() })
+      .where(eq(events.id, eventId));
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "event.activity_minimum_updated",
+      entityType: "event",
+      entityId: eventId,
+      previousValue: {
+        activityMinimumParticipants: event.activityMinimumParticipants,
+      },
+      nextValue: { activityMinimumParticipants: minimum },
+    });
+  });
+  revalidatePath(`/haldus/uritused/${eventId}/seaded`);
+  revalidatePath(`/haldus/uritused/${eventId}/aruanded`);
+  revalidatePath(`/v/${event.publicSlug}/aktiivsus`);
+  return { success: "Aktiivsusarvestuse osalejate alampiir salvestatud." };
+}
 
 export async function updateEventSettingsAction(
   _previous: EventSettingsState,
@@ -32,6 +82,7 @@ export async function updateEventSettingsAction(
     publicSlug: String(formData.get("publicSlug") ?? ""),
     description: String(formData.get("description") ?? "") || undefined,
     location: String(formData.get("location") ?? "") || undefined,
+    themeColor: String(formData.get("themeColor") ?? existing.themeColor),
     startsAt: parseEstonianDateTimeLocal(
       String(formData.get("startsAt") ?? ""),
     ),
@@ -93,6 +144,7 @@ export async function updateEventSettingsAction(
         startsAt: existing.startsAt,
         endsAt: existing.endsAt,
         logoChanged: false,
+        themeColor: existing.themeColor,
       },
       nextValue: {
         ...parsed.data,
@@ -101,9 +153,12 @@ export async function updateEventSettingsAction(
     });
   });
   revalidatePath(`/haldus/uritused/${eventId}`);
+  revalidatePath(`/haldus/uritused/${eventId}`, "layout");
   revalidatePath(`/haldus/uritused/${eventId}/seaded`);
   revalidatePath(`/v/${existing.publicSlug}`);
+  revalidatePath(`/v/${existing.publicSlug}`, "layout");
   revalidatePath(`/v/${parsed.data.publicSlug}`);
+  revalidatePath(`/v/${parsed.data.publicSlug}`, "layout");
   return { success: "Ürituse üldandmed salvestatud." };
 }
 
@@ -113,7 +168,7 @@ export async function deleteEventAction(
 ): Promise<EventSettingsState> {
   const eventId = String(formData.get("eventId") ?? "");
   const confirmation = String(formData.get("confirmation") ?? "");
-  const access = await requireEventAdmin(eventId);
+  await requireEventAdmin(eventId);
   const db = getDatabase();
   const [event] = await db
     .select()
@@ -126,14 +181,21 @@ export async function deleteEventAction(
       error: "Kinnituseks sisestatud nimi ei vasta täpselt ürituse nimele.",
     };
   await db.transaction(async (tx) => {
-    await tx.insert(auditLogs).values({
-      eventId,
-      actorUserId: access.user.id,
-      action: "event.deleted",
-      entityType: "event",
-      entityId: eventId,
-      previousValue: { name: event.name, publicSlug: event.publicSlug },
-    });
+    // Registrations and participants restrict deleting their institutions.
+    // Remove them before the event cascades to institutions and sports.
+    await tx
+      .delete(entries)
+      .where(
+        inArray(
+          entries.sportId,
+          tx
+            .select({ id: sports.id })
+            .from(sports)
+            .where(eq(sports.eventId, eventId)),
+        ),
+      );
+    await tx.delete(participants).where(eq(participants.eventId, eventId));
+    await tx.delete(auditLogs).where(eq(auditLogs.eventId, eventId));
     await tx.delete(events).where(eq(events.id, eventId));
   });
   redirect("/haldus");

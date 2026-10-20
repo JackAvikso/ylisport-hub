@@ -9,6 +9,8 @@ import {
   events,
   eventUsers,
   institutions,
+  lodgingRepresentativeAssignments,
+  lodgingSchools,
   representativeAssignments,
   users,
 } from "@/db/schema";
@@ -25,12 +27,15 @@ export async function assignEventUserAction(
   const userId = String(formData.get("userId") ?? "");
   const role = String(formData.get("role") ?? "");
   const institutionId = String(formData.get("institutionId") ?? "");
+  const lodgingSchoolId = String(formData.get("lodgingSchoolId") ?? "");
   const access = await requireEventAdmin(eventId);
 
   if (!userId || !allowedRoles.has(role))
     return { error: "Vali kasutaja ja roll." };
-  if (role === "representative" && !institutionId)
-    return { error: "Esindajale tuleb valida kõrgkool." };
+  if (role === "representative" && !institutionId && !lodgingSchoolId)
+    return {
+      error: "Esindajale tuleb valida Ylisport Hubi või majutuse kõrgkool.",
+    };
 
   const db = getDatabase();
   const [event] = await db
@@ -49,17 +54,34 @@ export async function assignEventUserAction(
     return { error: "Aktiivset kasutajat ei leitud." };
 
   if (role === "representative") {
-    const [institution] = await db
-      .select({ id: institutions.id })
-      .from(institutions)
-      .where(
-        and(
-          eq(institutions.id, institutionId),
-          eq(institutions.eventId, eventId),
-        ),
-      )
-      .limit(1);
-    if (!institution) return { error: "Kõrgkool ei kuulu sellele üritusele." };
+    if (institutionId) {
+      const [institution] = await db
+        .select({ id: institutions.id })
+        .from(institutions)
+        .where(
+          and(
+            eq(institutions.id, institutionId),
+            eq(institutions.eventId, eventId),
+          ),
+        )
+        .limit(1);
+      if (!institution)
+        return { error: "Kõrgkool ei kuulu sellele üritusele." };
+    }
+    if (lodgingSchoolId) {
+      const [lodgingSchool] = await db
+        .select({ id: lodgingSchools.id })
+        .from(lodgingSchools)
+        .where(
+          and(
+            eq(lodgingSchools.id, lodgingSchoolId),
+            eq(lodgingSchools.eventId, eventId),
+          ),
+        )
+        .limit(1);
+      if (!lodgingSchool)
+        return { error: "Majutuse kõrgkool ei kuulu sellele üritusele." };
+    }
   }
 
   await db.transaction(async (tx) => {
@@ -76,16 +98,48 @@ export async function assignEventUserAction(
       });
 
     if (role === "representative") {
-      await tx
-        .insert(representativeAssignments)
-        .values({ eventId, userId, institutionId })
-        .onConflictDoUpdate({
-          target: [
-            representativeAssignments.eventId,
-            representativeAssignments.userId,
-          ],
-          set: { institutionId },
-        });
+      if (institutionId) {
+        await tx
+          .insert(representativeAssignments)
+          .values({ eventId, userId, institutionId })
+          .onConflictDoUpdate({
+            target: [
+              representativeAssignments.eventId,
+              representativeAssignments.userId,
+            ],
+            set: { institutionId },
+          });
+      } else {
+        await tx
+          .delete(representativeAssignments)
+          .where(
+            and(
+              eq(representativeAssignments.eventId, eventId),
+              eq(representativeAssignments.userId, userId),
+            ),
+          );
+      }
+      if (lodgingSchoolId) {
+        await tx
+          .insert(lodgingRepresentativeAssignments)
+          .values({ eventId, userId, lodgingSchoolId })
+          .onConflictDoUpdate({
+            target: [
+              lodgingRepresentativeAssignments.eventId,
+              lodgingRepresentativeAssignments.userId,
+            ],
+            set: { lodgingSchoolId },
+          });
+      } else {
+        await tx
+          .delete(lodgingRepresentativeAssignments)
+          .where(
+            and(
+              eq(lodgingRepresentativeAssignments.eventId, eventId),
+              eq(lodgingRepresentativeAssignments.userId, userId),
+            ),
+          );
+      }
     } else {
       await tx
         .delete(representativeAssignments)
@@ -93,6 +147,14 @@ export async function assignEventUserAction(
           and(
             eq(representativeAssignments.eventId, eventId),
             eq(representativeAssignments.userId, userId),
+          ),
+        );
+      await tx
+        .delete(lodgingRepresentativeAssignments)
+        .where(
+          and(
+            eq(lodgingRepresentativeAssignments.eventId, eventId),
+            eq(lodgingRepresentativeAssignments.userId, userId),
           ),
         );
     }
@@ -106,6 +168,8 @@ export async function assignEventUserAction(
       nextValue: {
         role,
         institutionId: role === "representative" ? institutionId : null,
+        lodgingSchoolId:
+          role === "representative" ? lodgingSchoolId || null : null,
       },
       metadata: { username: target.username },
     });
@@ -129,6 +193,14 @@ export async function removeEventUserAction(formData: FormData): Promise<void> {
   if (!event || event.status === "finished") return;
 
   await getDatabase().transaction(async (tx) => {
+    await tx
+      .delete(lodgingRepresentativeAssignments)
+      .where(
+        and(
+          eq(lodgingRepresentativeAssignments.eventId, eventId),
+          eq(lodgingRepresentativeAssignments.userId, userId),
+        ),
+      );
     await tx
       .delete(eventUsers)
       .where(

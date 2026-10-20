@@ -102,6 +102,7 @@ export function missingValuableParticipantInstitutions(
 export function rankActivityWinners(
   rows: ParticipantActivityRow[],
   sex: "M" | "N",
+  maxPlace = 3,
 ): ActivityWinner[] {
   const collator = new Intl.Collator("et-EE", {
     numeric: true,
@@ -120,7 +121,7 @@ export function rankActivityWinners(
   );
   return eligible
     .map((row, index) => ({ ...row, place: formatPlace(places[index]) }))
-    .filter((_row, index) => places[index].from <= 3);
+    .filter((_row, index) => places[index].from <= maxPlace);
 }
 
 export async function getAwardsData(

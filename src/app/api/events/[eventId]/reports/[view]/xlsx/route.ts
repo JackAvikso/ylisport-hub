@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { requireEventStaffAccess } from "@/auth/session";
 import { createReportXlsx } from "@/exports/report-export";
+import { createSchoolActivityXlsx } from "@/exports/school-activity-export";
+import { getDatabase } from "@/db/client";
+import { events } from "@/db/schema";
 import { getActivityReport, getPerformanceReport } from "@/reports/service";
+import { buildSchoolActivityRanking } from "@/reports/school-activity-ranking";
 
 export async function GET(
   _request: Request,
@@ -13,7 +18,7 @@ export async function GET(
     view === "performance"
       ? await getPerformanceReport(eventId).then((report) =>
           createReportXlsx({
-            title: "Kõrgkoolide paremusarvestus",
+            title: "Kõrgkoolide tulemusarvestus",
             columns: report.columns,
             schoolRows: report.rows,
           }),
@@ -34,7 +39,26 @@ export async function GET(
                 participantRows: report.participantRows,
               }),
             )
-          : notFound();
+          : view === "activity-ranking"
+            ? await Promise.all([
+                getActivityReport(eventId),
+                getDatabase()
+                  .select({ minimum: events.activityMinimumParticipants })
+                  .from(events)
+                  .where(eq(events.id, eventId))
+                  .limit(1),
+              ]).then(([report, [event]]) => {
+                if (!event) notFound();
+                return createSchoolActivityXlsx(
+                  buildSchoolActivityRanking(
+                    report.schoolRows,
+                    report.participantCountBySchool,
+                    event.minimum,
+                  ),
+                  event.minimum,
+                );
+              })
+            : notFound();
   return new Response(file, {
     headers: {
       "Content-Type":

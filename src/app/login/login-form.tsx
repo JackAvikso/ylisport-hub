@@ -1,33 +1,63 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { loginAction } from "./actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, {});
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <form action={action} className="auth-form">
-      <label>
-        Kasutajanimi
-        <input name="username" autoComplete="username" required />
-      </label>
-      <label>
-        Parool
+    <form action={action} className="login-form">
+      <label htmlFor="login-username">Kasutajanimi</label>
+      <input
+        autoComplete="username"
+        id="login-username"
+        name="username"
+        placeholder="Sinu kasutajanimi"
+        required
+      />
+
+      <label htmlFor="login-password">Parool</label>
+      <div className="login-password-wrap">
         <input
-          name="password"
-          type="password"
           autoComplete="current-password"
+          id="login-password"
+          name="password"
+          placeholder="Sinu parool"
           required
+          type={showPassword ? "text" : "password"}
         />
-      </label>
+        <button
+          aria-label={showPassword ? "Peida parool" : "Näita parooli"}
+          aria-pressed={showPassword}
+          className="login-password-toggle"
+          onClick={() => setShowPassword((visible) => !visible)}
+          type="button"
+        >
+          {showPassword ? (
+            <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
+              <path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8" />
+              <path d="M9.9 5.3A10.9 10.9 0 0112 5c5.1 0 8.6 4.2 9.5 7-.3 1-1 2.2-2 3.3M6.2 6.2C4.2 7.5 2.9 9.7 2.5 12c.9 2.8 4.4 7 9.5 7 1.6 0 3-.4 4.3-1.1" />
+            </svg>
+          ) : (
+            <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
+              <path d="M2.5 12c.9-2.8 4.4-7 9.5-7s8.6 4.2 9.5 7c-.9 2.8-4.4 7-9.5 7s-8.6-4.2-9.5-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          )}
+        </button>
+      </div>
       {state.error ? (
-        <p className="form-error" role="alert">
+        <p className="login-error" role="alert">
           {state.error}
         </p>
       ) : null}
-      <button className="primary-button" disabled={pending} type="submit">
-        {pending ? "Sisenen…" : "Logi sisse"}
+      <button className="login-submit" disabled={pending} type="submit">
+        <span>{pending ? "Sisenen…" : "Logi sisse"}</span>
+        <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
+          <path d="M4 12h16m-6-6 6 6-6 6" />
+        </svg>
       </button>
     </form>
   );

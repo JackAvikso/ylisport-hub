@@ -1,11 +1,12 @@
 import { formatCentiseconds } from "@/domain/results-ranking";
 import { formatPlace } from "@/domain/scoring";
 import type { SportResultData } from "@/results/service";
+import { nonStopPoints } from "@/domain/non-stop";
 
 function numberText(value: string | null): string {
   return value == null
     ? ""
-    : new Intl.NumberFormat("et-EE", { maximumFractionDigits: 2 }).format(
+    : new Intl.NumberFormat("et-EE", { maximumFractionDigits: 4 }).format(
         Number(value),
       );
 }
@@ -20,6 +21,12 @@ export function resultText(
   if (displayStatus === "dns") return "DNS";
   if (displayStatus === "missing") {
     if (row.entry.status === "incomplete") return "Võistkond pooleli";
+    if (
+      data.sport.pointsSegmentsCount &&
+      row.result.pointSegments?.some((value) => value != null) &&
+      row.result.pointSegments.some((value) => value == null)
+    )
+      return `${numberText(row.result.points)} (pooleli)`;
     if (
       data.sport.resultType === "points_and_time" &&
       row.result.points == null &&
@@ -62,10 +69,15 @@ export function resultText(
 export function PublicResultTable({
   data,
   compact = false,
+  rowIds,
+  rowIdPrefix = "participant",
 }: {
   data: NonNullable<SportResultData>;
   compact?: boolean;
+  rowIds?: string[];
+  rowIdPrefix?: string;
 }) {
+  const visibleRows = rowIds ? new Set(rowIds) : null;
   const categories =
     data.sport.sexMode === "mixed"
       ? (["mixed"] as const)
@@ -86,13 +98,23 @@ export function PublicResultTable({
       }
     >
       {categories.map((category) => {
-        const rows = data.rankedByCategory[category];
+        const rows = data.rankedByCategory[category].filter(
+          (ranked) =>
+            !visibleRows ||
+            data.members.some(
+              (member) =>
+                member.entryId === ranked.entryId &&
+                visibleRows.has(
+                  `participant-${member.participantId}-${ranked.entryId}`,
+                ),
+            ),
+        );
         if (rows.length === 0) return null;
         return (
           <section className="public-result-category" key={category}>
             <h2>
               {category === "mixed"
-                ? "Ühisarvestus"
+                ? "Segaarvestus"
                 : category === "M"
                   ? "Mehed"
                   : "Naised"}
@@ -110,7 +132,25 @@ export function PublicResultTable({
                       <th>Esindatav kõrgkool</th>
                     ) : null}
                     {data.sport.form === "team" ? <th>Võistkond</th> : null}
-                    {data.sport.resultType === "points_and_time" ? (
+                    {data.sport.pointsSegmentsCount
+                      ? Array.from(
+                          { length: data.sport.pointsSegmentsCount },
+                          (_, index) => (
+                            <th key={index}>Vahetulemus {index + 1}</th>
+                          ),
+                        )
+                      : null}
+                    {data.sport.resultType === "non_stop" ? (
+                      <>
+                        <th>Jooks</th>
+                        <th>Jooksu p</th>
+                        <th>Kuulitõuge</th>
+                        <th>Kuulitõuke p</th>
+                        <th>Kaugushüpe</th>
+                        <th>Kaugushüppe p</th>
+                        <th>Kokku</th>
+                      </>
+                    ) : data.sport.resultType === "points_and_time" ? (
                       <>
                         <th>Punktid</th>
                         <th>Aeg</th>
@@ -119,7 +159,7 @@ export function PublicResultTable({
                       <th>Tulemus</th>
                     ) : null}
                     {data.sport.includeInPerformance ? (
-                      <th>Paremusarvestus</th>
+                      <th>Tulemusarvestus</th>
                     ) : null}
                   </tr>
                 </thead>
@@ -129,11 +169,16 @@ export function PublicResultTable({
                       (row) => row.entry.id === ranked.entryId,
                     )!;
                     const members = data.members.filter(
-                      (member) => member.entryId === ranked.entryId,
+                      (member) =>
+                        member.entryId === ranked.entryId &&
+                        (!visibleRows ||
+                          visibleRows.has(
+                            `participant-${member.participantId}-${ranked.entryId}`,
+                          )),
                     );
                     return members.map((member, memberIndex) => (
                       <tr
-                        id={`participant-${member.participantId}-${ranked.entryId}`}
+                        id={`${rowIdPrefix}-${member.participantId}-${ranked.entryId}`}
                         className={
                           ranked.displayStatus === "missing"
                             ? "missing-result"
@@ -154,7 +199,78 @@ export function PublicResultTable({
                         {data.sport.form === "team" ? (
                           <td>{source.entry.teamName}</td>
                         ) : null}
-                        {data.sport.resultType === "points_and_time" ? (
+                        {data.sport.pointsSegmentsCount
+                          ? Array.from(
+                              { length: data.sport.pointsSegmentsCount },
+                              (_, index) => (
+                                <td key={index}>
+                                  {source.result.pointSegments?.[index] == null
+                                    ? ""
+                                    : numberText(
+                                        source.result.pointSegments[index],
+                                      )}
+                                </td>
+                              ),
+                            )
+                          : null}
+                        {data.sport.resultType === "non_stop" ? (
+                          (() => {
+                            const score = nonStopPoints(source.result);
+                            return (
+                              <>
+                                <td>
+                                  {formatCentiseconds(
+                                    score.elapsedCentiseconds,
+                                  )}
+                                </td>
+                                <td>
+                                  {ranked.displayStatus === "ranked"
+                                    ? score.run
+                                    : ""}
+                                </td>
+                                <td>
+                                  {source.result.shotPutCentimeters == null
+                                    ? ""
+                                    : numberText(
+                                        String(
+                                          source.result.shotPutCentimeters /
+                                            100,
+                                        ),
+                                      )}
+                                </td>
+                                <td>
+                                  {ranked.displayStatus === "ranked"
+                                    ? score.shot
+                                    : ""}
+                                </td>
+                                <td>
+                                  {source.result.longJumpCentimeters == null
+                                    ? ""
+                                    : numberText(
+                                        String(
+                                          source.result.longJumpCentimeters /
+                                            100,
+                                        ),
+                                      )}
+                                </td>
+                                <td>
+                                  {ranked.displayStatus === "ranked"
+                                    ? score.jump
+                                    : ""}
+                                </td>
+                                <td>
+                                  {ranked.displayStatus === "ranked"
+                                    ? score.total
+                                    : resultText(
+                                        data,
+                                        ranked.entryId,
+                                        ranked.displayStatus,
+                                      )}
+                                </td>
+                              </>
+                            );
+                          })()
+                        ) : data.sport.resultType === "points_and_time" ? (
                           <>
                             <td>
                               {ranked.displayStatus === "ranked"

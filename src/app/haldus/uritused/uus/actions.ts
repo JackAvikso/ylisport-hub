@@ -4,7 +4,7 @@ import { auditLogs, eventUsers, events } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { requireSystemAdmin } from "@/auth/session";
-import { eventInputSchema } from "@/domain/event";
+import { defaultEventThemeColor, eventInputSchema } from "@/domain/event";
 import { redirect } from "next/navigation";
 import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 
@@ -25,6 +25,7 @@ export async function createEventAction(
     publicSlug: String(formData.get("publicSlug") ?? ""),
     description: String(formData.get("description") ?? "") || undefined,
     location: String(formData.get("location") ?? "") || undefined,
+    themeColor: String(formData.get("themeColor") ?? defaultEventThemeColor),
     startsAt: parseEstonianDateTimeLocal(startsAtInput),
     endsAt: parseEstonianDateTimeLocal(endsAtInput),
   };
@@ -37,6 +38,7 @@ export async function createEventAction(
         publicSlug: raw.publicSlug,
         description: raw.description ?? "",
         location: raw.location ?? "",
+        themeColor: raw.themeColor,
         startsAt: startsAtInput,
         endsAt: endsAtInput,
       },
@@ -57,6 +59,7 @@ export async function createEventAction(
         publicSlug: raw.publicSlug,
         description: raw.description ?? "",
         location: raw.location ?? "",
+        themeColor: raw.themeColor,
         startsAt: startsAtInput,
         endsAt: endsAtInput,
       },
@@ -75,6 +78,7 @@ export async function createEventAction(
           publicSlug: raw.publicSlug,
           description: raw.description ?? "",
           location: raw.location ?? "",
+          themeColor: raw.themeColor,
           startsAt: startsAtInput,
           endsAt: endsAtInput,
         },
@@ -92,6 +96,7 @@ export async function createEventAction(
         startsAt: parsed.data.startsAt,
         endsAt: parsed.data.endsAt,
         logoPath,
+        themeColor: parsed.data.themeColor ?? defaultEventThemeColor,
       })
       .returning({ id: events.id });
     await tx

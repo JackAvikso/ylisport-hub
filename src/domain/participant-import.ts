@@ -31,6 +31,16 @@ function cellText(cell: ExcelJS.Cell): string {
   return cell.text.trim();
 }
 
+function compactSpaces(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+function nameCase(value: string): string {
+  return compactSpaces(value)
+    .toLocaleLowerCase("et-EE")
+    .replace(/(^|[\s'-])\p{L}/gu, (part) => part.toLocaleUpperCase("et-EE"));
+}
+
 export async function parseParticipantWorkbook(
   input: ArrayBuffer,
   existingIds: ReadonlySet<string> = new Set(),
@@ -70,11 +80,12 @@ export async function parseParticipantWorkbook(
       institutionValue,
       commentValue,
     ] = raw;
-    const externalId = externalIdValue || null;
-    const fullName = fullNameValue || null;
+    const externalId = externalIdValue.replace(/\s+/g, "") || null;
+    const fullName = nameCase(fullNameValue) || null;
     const sexValue = rawSex.toLocaleUpperCase("et-EE");
     const sex = sexValue === "M" || sexValue === "N" ? sexValue : null;
-    const institutionName = institutionValue || null;
+    const institutionName =
+      compactSpaces(institutionValue).toLocaleUpperCase("et-EE") || null;
     const errors: string[] = [];
 
     if (!externalId) errors.push("ID puudub");
@@ -91,7 +102,7 @@ export async function parseParticipantWorkbook(
       fullName,
       sex,
       institutionName,
-      comment: commentValue || null,
+      comment: compactSpaces(commentValue) || null,
       errors,
     });
   }
@@ -115,7 +126,7 @@ export async function createParticipantTemplate(): Promise<ArrayBuffer> {
     views: [{ state: "frozen", ySplit: 1 }],
   });
   sheet.addRow([...PARTICIPANT_HEADERS]);
-  sheet.addRow(["1001", "Mari Maasik", "N", "Tartu Ülikool", ""]);
+  sheet.addRow(["1001", "Mari Maasik", "N", "TARTU ÜLIKOOL", ""]);
   sheet.columns = [
     { width: 16 },
     { width: 28 },

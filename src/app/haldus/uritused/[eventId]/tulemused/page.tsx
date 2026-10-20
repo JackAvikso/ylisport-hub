@@ -3,6 +3,10 @@ import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { publications, sportLocks, sports, users } from "@/db/schema";
+import {
+  resultStatusLabels,
+  visibleResultStatus,
+} from "@/domain/result-workflow-status";
 import { openResultEditorAction } from "./actions";
 
 export default async function ResultsPage({
@@ -45,7 +49,7 @@ export default async function ResultsPage({
       .where(gt(sportLocks.expiresAt, new Date())),
   ]);
   return (
-    <>
+    <div className="staff-workflow-page staff-results-page">
       <header className="page-header">
         <div>
           <span className="eyebrow">ÜRITUS</span>
@@ -70,6 +74,10 @@ export default async function ResultsPage({
                   : publication?.state === "preliminary"
                     ? "Avaldatud esialgsed"
                     : "Avaldamata";
+              const status = visibleResultStatus(
+                sport.resultLifecycle,
+                publication?.state ?? null,
+              );
               return (
                 <article
                   className="sport-list-row result-sport-row"
@@ -95,21 +103,16 @@ export default async function ResultsPage({
                     }).format(sport.startsAt)}
                   </time>
                   <span
-                    className={`state state-${sport.resultLifecycle === "final" ? "finished" : sport.resultLifecycle === "editing" ? "active" : "draft"}`}
+                    className={`state result-sport-status result-sport-status-${status}`}
                   >
-                    {sport.resultLifecycle === "empty"
-                      ? "Tulemusi pole"
-                      : sport.resultLifecycle === "editing"
-                        ? "Sisestamisel"
-                        : sport.resultLifecycle === "locked"
-                          ? "Lukustatud"
-                          : "Lõplik"}
+                    {resultStatusLabels[status]}
                   </span>
                   <div>
                     {lock && lock.ownerUserId !== access.user.id ? (
                       <span className="lock-owner">Kasutusel</span>
                     ) : sport.resultLifecycle === "final" ||
-                      publication?.state !== "hidden" ? (
+                      publication?.state === "preliminary" ||
+                      publication?.state === "final" ? (
                       <Link
                         className="secondary-button"
                         href={`/haldus/uritused/${eventId}/tulemused/${sport.id}`}
@@ -134,6 +137,6 @@ export default async function ResultsPage({
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }

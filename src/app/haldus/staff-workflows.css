@@ -1,0 +1,638 @@
+.staff-workflow-page {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  font-family: Archivo, Arial, sans-serif;
+}
+
+.staff-workflow-page > .page-header {
+  align-items: flex-end;
+  margin: 0;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #dedede;
+}
+
+.staff-workflow-page > .page-header p {
+  margin-bottom: 0;
+}
+
+.staff-workflow-page > .data-panel,
+.staff-workflow-page > .form-card,
+.staff-workflow-page .results-split > .data-panel {
+  min-width: 0;
+  border: 1px solid #dedede;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.staff-workflow-page .section-heading {
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.staff-workflow-page .section-heading h2,
+.staff-workflow-page .data-panel h2 {
+  margin: 0;
+  color: #171717;
+  font:
+    800 1.4rem/1.2 Archivo,
+    Arial,
+    sans-serif;
+  letter-spacing: 0;
+}
+
+.staff-workflow-page .section-heading p,
+.staff-workflow-page .data-panel p {
+  line-height: 1.5;
+}
+
+.staff-workflow-page .section-heading p {
+  margin: 6px 0 0;
+  color: #555;
+}
+
+.staff-workflow-page :is(.primary-button, .secondary-button, .danger-button) {
+  min-height: 42px;
+  border-radius: 3px;
+  box-shadow: none;
+  font-family: Archivo, Arial, sans-serif;
+}
+
+.staff-sports-page .sport-list-row {
+  grid-template-columns: 36px minmax(0, 1fr) 150px 130px 72px;
+  gap: 14px;
+  padding: 16px 0;
+  border-color: #dedede;
+}
+
+.staff-sports-page .sport-list-row > div:nth-child(2) {
+  min-width: 0;
+}
+
+.staff-sports-page .sport-list-row strong,
+.staff-results-page .result-sport-row strong {
+  color: #111;
+  font-size: 0.98rem;
+}
+
+.staff-sports-page .sport-list-row small,
+.staff-results-page .result-sport-row small {
+  color: #596477;
+  line-height: 1.4;
+}
+
+.staff-sports-page .sport-list-row .state {
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  text-align: center;
+}
+
+.staff-sports-page .sport-list-row .state-empty {
+  color: #485463;
+  background: #f5f5f5;
+  border-color: #dedede;
+}
+
+.staff-sports-page .sport-list-row .state-in-progress {
+  color: #075a67;
+  background: #e7f9f8;
+  border-color: #a8dcdb;
+}
+
+.staff-sports-page .sport-list-row .state-preliminary {
+  color: #775800;
+  background: #fff6d7;
+  border-color: #eadca7;
+}
+
+.staff-sports-page .sport-list-row .state-final {
+  color: #086c40;
+  background: #e6f6ec;
+  border-color: #bddfcb;
+}
+
+.staff-sports-page .order-actions {
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.staff-sports-page .order-actions button {
+  width: 32px;
+  height: 32px;
+  color: #171717;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.staff-sports-page .order-actions button:disabled {
+  cursor: not-allowed;
+}
+
+.staff-sports-page .settings-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.staff-sports-page .settings-grid > div {
+  min-width: 0;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+}
+
+.staff-sports-page .settings-grid strong {
+  overflow-wrap: anywhere;
+  font-size: 0.94rem;
+  line-height: 1.35;
+}
+
+.staff-sports-page .sport-form .form-grid {
+  gap: 18px 20px;
+}
+
+.staff-sports-page .sport-form .form-grid > fieldset {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+}
+
+.staff-sports-page .sport-form .form-grid > fieldset legend {
+  padding: 0 5px;
+  color: #171717;
+}
+
+.staff-sports-page .sport-form .choice-card,
+.staff-sports-page .sport-form .toggle-row {
+  min-height: 42px;
+  margin: 0;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.staff-sports-page .sport-form .choice-card:has(input:checked),
+.staff-sports-page .sport-form .toggle-row:has(input:checked) {
+  background: var(--green-soft);
+  border-color: color-mix(in srgb, var(--green) 45%, #dedede);
+}
+
+.staff-sports-page
+  .sport-form
+  :is(input[type="radio"], input[type="checkbox"]) {
+  accent-color: var(--green);
+}
+
+.staff-sports-page .sport-form .form-actions {
+  flex-wrap: wrap;
+  margin-top: 24px;
+  border-color: #dedede;
+}
+
+.staff-sports-page > section > .form-card {
+  max-width: none;
+}
+
+.staff-sports-page .danger-zone {
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.staff-results-page .result-toolbar {
+  position: static;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 5px;
+  backdrop-filter: none;
+}
+
+.staff-results-page .result-toolbar form {
+  margin: 0;
+}
+
+.staff-results-page .result-import-panel,
+.staff-results-page .non-stop-import-panel {
+  margin-bottom: 18px;
+  padding: 16px;
+  background: #f7f8f8;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.staff-results-page .import-error-overview,
+.staff-results-page .import-error-group {
+  border-radius: 4px;
+}
+
+.staff-results-page .import-error-list article {
+  border: 1px solid #f0caca;
+  border-radius: 3px;
+}
+
+.staff-results-page .non-stop-import-item {
+  border-color: #dedede;
+}
+
+.staff-results-page .non-stop-row {
+  margin-top: 12px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+}
+
+.staff-results-page .non-stop-row:first-child {
+  margin-top: 0;
+}
+
+.staff-results-page .non-stop-clock {
+  border-color: #dedede;
+  border-radius: 4px;
+}
+
+.staff-results-page .result-filters {
+  position: static;
+  gap: 12px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.staff-results-page .result-filters button {
+  min-height: 36px;
+  padding: 7px 11px;
+  color: #171717;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 3px;
+  font:
+    700 0.82rem/1.2 Archivo,
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+
+.staff-results-page .result-filters button.active {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.staff-results-page .result-filters .filter-jump-actions button {
+  background: #f5f7f8;
+}
+
+.staff-results-page .result-entry-list {
+  gap: 12px;
+}
+
+.staff-results-page .result-entry-row {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.staff-results-page .result-member-table {
+  border-color: #dedede;
+  border-radius: 3px;
+}
+
+.staff-results-page .result-member-head,
+.staff-results-page .preview-head {
+  color: #3c4853;
+  background: #f5f6f6;
+}
+
+.staff-results-page .preview-category + .preview-category {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #dedede;
+}
+
+.staff-results-page .preview-pane {
+  min-width: 0;
+}
+
+.staff-results-page .preview-category {
+  overflow-x: auto;
+}
+
+.staff-results-page .preview-category h3 {
+  margin: 0 0 10px;
+  font:
+    800 1rem/1.3 Archivo,
+    Arial,
+    sans-serif;
+}
+
+.staff-results-page .preview-table {
+  border: 1px solid #dedede;
+  border-radius: 4px;
+}
+
+.staff-results-page .preview-result:last-child {
+  border-bottom: 0;
+}
+
+.staff-results-page .registration-editor-section {
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #dedede;
+}
+
+.staff-results-page .registration-editor-section .form-card {
+  border: 1px solid #dedede;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.staff-registration-page .header-actions {
+  align-items: center;
+  gap: 8px;
+}
+
+.staff-registration-page .header-actions form {
+  margin: 0;
+}
+
+.staff-registration-page .registration-overview-scroll {
+  min-width: 0;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+}
+
+.staff-registration-page .registration-overview-table > thead > tr > th,
+.staff-registration-page .registration-school-table thead th {
+  color: #35404b;
+  background: #f5f6f6;
+  border-color: #dedede;
+  font-family: Archivo, Arial, sans-serif;
+}
+
+.staff-registration-page .registration-overview-table > tbody > tr > td,
+.staff-registration-page .registration-school-table :is(th, td) {
+  border-color: #dedede;
+}
+
+.staff-registration-page .registration-overview-table > tbody > tr:hover > td {
+  background: #fafafa;
+}
+
+.staff-registration-page .registration-overview-state,
+.staff-registration-page .registration-overview-capacity span,
+.staff-registration-page .registration-school-fill {
+  min-height: 34px;
+  border: 1px solid #dedede;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.staff-registration-page .registration-overview-state,
+.staff-registration-page
+  .registration-overview-action
+  :is(a, button, .lock-owner) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  text-align: center;
+}
+
+.staff-registration-page .registration-school-details > summary {
+  min-height: 36px;
+  padding: 8px 10px;
+  color: #171717;
+  background: #fff;
+  border-color: #dedede;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.staff-registration-page .registration-school-details > summary:hover,
+.staff-registration-page .registration-school-details[open] > summary {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.staff-registration-page .registration-school-table-scroll {
+  border: 1px solid #dedede;
+  border-radius: 3px;
+}
+
+.staff-registration-page .sport-tabs {
+  gap: 8px;
+  margin: 0;
+  padding-bottom: 4px;
+}
+
+.staff-registration-page .sport-tabs a {
+  min-height: 42px;
+  padding: 10px 14px;
+  border-color: #dedede;
+  border-radius: 3px;
+  font-weight: 700;
+}
+
+.staff-registration-page .sport-tabs a.active {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.staff-registration-page .registration-deadline-select {
+  margin-bottom: 20px;
+}
+
+.staff-registration-page .limits-grid {
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  border-color: #dedede;
+  border-radius: 4px;
+  overflow-x: auto;
+}
+
+.staff-registration-page .limits-grid > * {
+  min-width: 0;
+  padding: 12px;
+  border-bottom: 1px solid #dedede;
+}
+
+.staff-registration-page .limits-grid > strong {
+  background: #f5f6f6;
+  color: #35404b;
+}
+
+.staff-registration-page .limits-grid label {
+  border-radius: 0;
+}
+
+.staff-registration-page .registration-form fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.staff-registration-page .search-options {
+  border-color: #dedede;
+  border-radius: 4px;
+  box-shadow: 0 8px 22px #00000014;
+}
+
+.staff-registration-page .selected-participants > div,
+.staff-registration-page .registration-team-members {
+  background: #fff;
+  border: 1px solid #dedede;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.staff-registration-page .registration-list .registration-row {
+  border-color: #dedede;
+}
+
+.staff-registration-page .organizer-link-cell {
+  min-width: 0;
+}
+
+.staff-registration-page .organizer-link-cell a {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1150px) {
+  .staff-sports-page .sport-list-row {
+    grid-template-columns: 36px minmax(0, 1fr) 130px;
+    gap: 8px 12px;
+  }
+
+  .staff-sports-page .sport-list-row > .sport-order {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .staff-sports-page .sport-list-row > div:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .staff-sports-page .sport-list-row > time {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .staff-sports-page .sport-list-row > .state {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .staff-sports-page .sport-list-row > .order-actions {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .staff-sports-page .settings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .staff-workflow-page {
+    gap: 18px;
+  }
+
+  .staff-workflow-page > .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-bottom: 18px;
+  }
+
+  .staff-workflow-page .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .staff-sports-page .sport-form .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-sports-page .sport-form .span-two {
+    grid-column: auto;
+  }
+
+  .staff-sports-page .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .staff-results-page .result-toolbar {
+    align-items: stretch;
+  }
+
+  .staff-results-page .result-toolbar :is(form, a, button) {
+    max-width: 100%;
+  }
+
+  .staff-registration-page .header-actions {
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .staff-registration-page .header-actions :is(form, a, button) {
+    width: 100%;
+  }
+
+  .staff-registration-page .limits-grid {
+    grid-template-columns: minmax(160px, 1fr) repeat(2, minmax(120px, 1fr));
+  }
+
+  .staff-registration-page .limits-grid.limits-1 {
+    grid-template-columns: minmax(160px, 1fr) minmax(120px, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .staff-sports-page .sport-list-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .staff-sports-page .sport-list-row > .state {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    width: min(170px, 100%);
+  }
+
+  .staff-sports-page .sport-list-row > .order-actions {
+    grid-column: 2;
+    grid-row: 4;
+    justify-content: flex-start;
+  }
+
+  .staff-results-page .result-toolbar > :is(form, a),
+  .staff-results-page .result-toolbar > form button {
+    width: 100%;
+  }
+}

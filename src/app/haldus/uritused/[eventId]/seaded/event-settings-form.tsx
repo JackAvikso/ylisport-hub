@@ -1,10 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { EventThemePicker } from "@/components/event-theme-picker";
+import { FilePicker } from "@/components/file-picker";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import type { events } from "@/db/schema";
-import { deleteEventAction, updateEventSettingsAction } from "./actions";
+import {
+  deleteEventAction,
+  updateActivityMinimumAction,
+  updateEventSettingsAction,
+} from "./actions";
 
 type Event = typeof events.$inferSelect;
 function localValue(value: Date | null) {
@@ -31,7 +37,7 @@ export function EventSettingsForm({ event }: { event: Event }) {
     <form
       action={action}
       onSubmit={onSubmit}
-      className="form-card two-column-form"
+      className="form-card two-column-form event-settings-form"
     >
       <input name="eventId" type="hidden" value={event.id} />
       <label>
@@ -50,10 +56,20 @@ export function EventSettingsForm({ event }: { event: Event }) {
         Toimumiskoht
         <input name="location" defaultValue={event.location ?? ""} />
       </label>
-      <label>
-        Uus logo
-        <input name="logo" type="file" accept="image/png,image/jpeg" />
-      </label>
+      <fieldset className="event-logo-field">
+        <legend>Lisa logo</legend>
+        <FilePicker
+          name="logo"
+          accept="image/png,image/jpeg"
+          ariaLabel="Ürituse logo fail"
+        />
+        {event.logoPath ? (
+          <label className="event-logo-remove checkbox-label">
+            <input name="removeLogo" type="checkbox" />
+            Eemalda olemasolev logo
+          </label>
+        ) : null}
+      </fieldset>
       <label>
         Algus
         <EstonianDateTimeInput
@@ -76,22 +92,59 @@ export function EventSettingsForm({ event }: { event: Event }) {
           defaultValue={event.description ?? ""}
         />
       </label>
-      {event.logoPath ? (
-        <label className="checkbox-label span-two">
-          <input name="removeLogo" type="checkbox" /> Eemalda olemasolev logo
-        </label>
-      ) : null}
+      <EventThemePicker value={event.themeColor} />
       {state.error ? (
-        <p className="form-error span-two">{state.error}</p>
+        <p className="form-error span-two" role="alert">
+          {state.error}
+        </p>
       ) : null}
       {state.success ? (
-        <p className="form-success span-two">{state.success}</p>
+        <p className="form-success span-two" role="status">
+          {state.success}
+        </p>
       ) : null}
       <div className="form-actions span-two">
         <button className="primary-button" disabled={pending} type="submit">
           {pending ? "Salvestan…" : "Salvesta üldandmed"}
         </button>
       </div>
+    </form>
+  );
+}
+
+export function ActivityMinimumForm({ event }: { event: Event }) {
+  const [state, action, pending] = useActionState(
+    updateActivityMinimumAction,
+    {},
+  );
+  const onSubmit = usePersistentFormSubmit(action);
+  return (
+    <form action={action} className="activity-minimum-form" onSubmit={onSubmit}>
+      <input name="eventId" type="hidden" value={event.id} />
+      <label>
+        Minimaalne osalejate arv
+        <input
+          defaultValue={event.activityMinimumParticipants}
+          max={100000}
+          min={0}
+          name="minimumParticipants"
+          required
+          type="number"
+        />
+      </label>
+      <button className="primary-button" disabled={pending} type="submit">
+        {pending ? "Salvestan…" : "Määra minimaalne osalejate arv"}
+      </button>
+      {state.error ? (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p className="form-success" role="status">
+          {state.success}
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -104,23 +157,67 @@ export function DeleteEventForm({
   eventName: string;
 }) {
   const [state, action, pending] = useActionState(deleteEventAction, {});
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (state.error && !dialogRef.current?.open) dialogRef.current?.showModal();
+  }, [state.error]);
+
   return (
-    <form action={action} className="danger-zone">
-      <input name="eventId" type="hidden" value={eventId} />
-      <h2>Kustuta üritus</h2>
-      <p>
-        See eemaldab jäädavalt kõik ürituse osalejad, spordialad,
-        registreeringud, tulemused ja avalikud vaated. Taastamisvõimalust
-        rakenduses ei ole.
-      </p>
-      <label>
-        Kinnituseks sisesta täpselt „{eventName}“
-        <input name="confirmation" required autoComplete="off" />
-      </label>
-      {state.error ? <p className="form-error">{state.error}</p> : null}
-      <button className="danger-button" disabled={pending} type="submit">
-        {pending ? "Kustutan…" : "Kustuta üritus jäädavalt"}
-      </button>
-    </form>
+    <>
+      <section className="danger-zone">
+        <h2>Kustuta üritus</h2>
+        <p>
+          Ürituse kustutamisega kustutatakse ka kõik sellega seotud andmed.
+          Taastamisvõimalust rakenduses ei ole.
+        </p>
+        <button
+          className="danger-button"
+          onClick={() => dialogRef.current?.showModal()}
+          type="button"
+        >
+          Kustuta üritus
+        </button>
+      </section>
+      <dialog
+        aria-labelledby="event-delete-dialog-title"
+        aria-describedby="event-delete-dialog-description"
+        className="event-delete-dialog"
+        ref={dialogRef}
+      >
+        <form action={action} data-no-unsaved-warning>
+          <input name="eventId" type="hidden" value={eventId} />
+          <h2 id="event-delete-dialog-title">
+            Kas oled kindel, et soovid ürituse kustutada?
+          </h2>
+          <p id="event-delete-dialog-description">
+            Ürituse „{eventName}“ kustutamisega kustutatakse ka kõik sellega
+            seotud andmed. Seda toimingut ei saa tagasi võtta.
+          </p>
+          <label>
+            Kinnituseks sisesta täpselt „{eventName}“
+            <input name="confirmation" required autoComplete="off" />
+          </label>
+          {state.error ? (
+            <p className="form-error" role="alert">
+              {state.error}
+            </p>
+          ) : null}
+          <div className="event-delete-dialog-actions">
+            <button
+              className="secondary-button"
+              disabled={pending}
+              onClick={() => dialogRef.current?.close()}
+              type="button"
+            >
+              Loobu
+            </button>
+            <button className="danger-button" disabled={pending} type="submit">
+              {pending ? "Kustutan…" : "Kustuta üritus"}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
   );
 }

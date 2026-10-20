@@ -1,5 +1,16 @@
 "use server";
 
+import { parsePointSegments } from "@/domain/point-segments";
+import {
+  nonStopPoints,
+  nonStopStatus,
+  parseNonStopDistance,
+} from "@/domain/non-stop";
+import {
+  parseNonStopWorkbook,
+  type NonStopComponent,
+} from "@/domain/non-stop-workbook";
+
 import { and, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,7 +20,9 @@ import {
   auditLogs,
   entries,
   entryMembers,
+  events,
   exportJobs,
+  institutions,
   participants,
   publications,
   resultImportErrors,
@@ -43,6 +56,198 @@ import {
 } from "@/results/service";
 
 export type ResultActionState = { error?: string; success?: string };
+
+export async function addResultParticipantAction(
+  _previous: ResultActionState,
+  formData: FormData,
+): Promise<ResultActionState> {
+  const eventId = String(formData.get("eventId") ?? "");
+  const sportId = String(formData.get("sportId") ?? "");
+  const access = await requireEventEditor(eventId);
+  if (!(await hasOwnLock(sportId, access.user.id, access.user.sessionId)))
+    return { error: "Sisestuslukk on aegunud. Ava ala uuesti." };
+  const db = getDatabase();
+  const [[sport], [event]] = await Promise.all([
+    db
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .limit(1),
+    db
+      .select({ status: events.status })
+      .from(events)
+      .where(eq(events.id, eventId))
+      .limit(1),
+  ]);
+  if (
+    !sport ||
+    sport.openToRepresentatives ||
+    sport.resultLifecycle !== "editing" ||
+    !event ||
+    event.status === "finished"
+  )
+    return { error: "Sellel alal ei saa osalejaid tulemuste juures lisada." };
+  const participantIds = formData
+    .getAll("participantId")
+    .map(String)
+    .filter(Boolean);
+  const uniqueIds = [...new Set(participantIds)];
+  if (uniqueIds.length !== participantIds.length)
+    return { error: "Sama osalejat ei saa ühte võistkonda mitu korda lisada." };
+  if (
+    sport.form === "individual"
+      ? uniqueIds.length !== 1
+      : uniqueIds.length < (sport.teamMinSize ?? 2) ||
+        uniqueIds.length > (sport.teamMaxSize ?? 50)
+  )
+    return {
+      error:
+        sport.form === "individual"
+          ? "Vali üks osaleja."
+          : `Võistkonnas peab olema ${sport.teamMinSize ?? 2}–${sport.teamMaxSize ?? 50} liiget.`,
+    };
+  const memberRows = await db
+    .select()
+    .from(participants)
+    .where(
+      and(
+        eq(participants.eventId, eventId),
+        inArray(participants.id, uniqueIds),
+      ),
+    );
+  if (
+    memberRows.length !== uniqueIds.length ||
+    memberRows.some(
+      (member) =>
+        member.hasImportError ||
+        !member.sex ||
+        !member.institutionId ||
+        !member.externalId ||
+        !member.fullName,
+    )
+  )
+    return {
+      error:
+        "Valitud osalejad peavad olema ürituse nimekirjas ja täielike alusandmetega.",
+    };
+  const orderedMembers = uniqueIds.map((id) =>
+    memberRows.find((member) => member.id === id)!,
+  );
+  const category = deriveEntryCategory(
+    sport.sexMode,
+    orderedMembers.map((member) => member.sex!),
+  );
+  if (!category)
+    return { error: "Osalejate sooline koosseis ei sobi ala arvestusega." };
+  const teamName =
+    sport.form === "team"
+      ? String(formData.get("teamName") ?? "").trim()
+      : null;
+  if (sport.form === "team" && !teamName)
+    return { error: "Sisesta võistkonna nimi." };
+  const representedInstitutionId =
+    sport.form === "individual"
+      ? orderedMembers[0].institutionId!
+      : String(formData.get("representedInstitutionId") ?? "");
+  const [institution] = await db
+    .select({ id: institutions.id })
+    .from(institutions)
+    .where(
+      and(
+        eq(institutions.id, representedInstitutionId),
+        eq(institutions.eventId, eventId),
+      ),
+    )
+    .limit(1);
+  if (!institution) return { error: "Vali võistkonna kõrgkool." };
+  const [sameName] = teamName
+    ? await db
+        .select({ id: entries.id })
+        .from(entries)
+        .where(
+          and(
+            eq(entries.sportId, sportId),
+            eq(entries.normalizedTeamName, normalizeSportName(teamName)),
+          ),
+        )
+        .limit(1)
+    : [];
+  if (sameName) return { error: "Sama nimega võistkond on alal juba olemas." };
+  const duplicates = await db
+    .select({ participantId: entryMembers.participantId })
+    .from(entryMembers)
+    .innerJoin(entries, eq(entries.id, entryMembers.entryId))
+    .where(
+      and(
+        eq(entries.sportId, sportId),
+        inArray(entryMembers.participantId, uniqueIds),
+        ne(entries.status, "withdrawn"),
+      ),
+    );
+  const warnings = registrationWarnings({
+    representedInstitutionId,
+    participantInstitutionIds: orderedMembers.map(
+      (member) => member.institutionId,
+    ),
+    duplicateOnSport: duplicates.length > 0,
+    overLimit: false,
+  });
+  await db.transaction(async (tx) => {
+    const [entry] = await tx
+      .insert(entries)
+      .values({
+        sportId,
+        kind: sport.form,
+        teamName,
+        normalizedTeamName: teamName ? normalizeSportName(teamName) : null,
+        representedInstitutionId,
+        category,
+        status: "registered",
+        registeredByUserId: access.user.id,
+        registrationWarningCodes: warnings,
+      })
+      .returning({ id: entries.id });
+    await tx.insert(entryMembers).values(
+      orderedMembers.map((member, index) => ({
+        entryId: entry.id,
+        participantId: member.id,
+        memberOrder: index + 1,
+      })),
+    );
+    await tx.insert(results).values({ entryId: entry.id, status: "missing" });
+    await recalculateSportRankings(tx, sport);
+    await tx
+      .update(sports)
+      .set({ settingsLocked: true, updatedAt: new Date() })
+      .where(eq(sports.id, sportId));
+    await tx
+      .update(exportJobs)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(exportJobs.eventId, eventId),
+          or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId)),
+        ),
+      );
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "results.participant_added",
+      entityType: "entry",
+      entityId: entry.id,
+      nextValue: {
+        sportId,
+        participantIds: uniqueIds,
+        representedInstitutionId,
+        warnings,
+      },
+    });
+  });
+  revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
+  return {
+    success: sport.form === "team" ? "Võistkond lisatud." : "Osaleja lisatud.",
+  };
+}
 
 function nullableNumber(value: FormDataEntryValue | null): number | null {
   const text = String(value ?? "")
@@ -168,15 +373,32 @@ export async function saveResultAction(
     )
     .limit(1);
   if (!sport) return { error: "Spordiala ei ole muutmiseks avatud." };
+  if (sport.resultType === "non_stop")
+    return { error: "Kasuta Non-Stopi tulemuste sisestamise vormi." };
   const requestedStatus = String(formData.get("status") ?? "valid");
   if (!new Set(["missing", "valid", "dsq", "dns"]).has(requestedStatus))
     return { error: "Tundmatu tulemuse olek." };
   const points = nullableNumber(formData.get("points"));
+  const segmentValues = sport.pointsSegmentsCount
+    ? Array.from({ length: sport.pointsSegmentsCount }, (_, index) =>
+        String(formData.get(`pointSegment_${index}`) ?? ""),
+      )
+    : null;
+  const parsedSegments = segmentValues
+    ? parsePointSegments(segmentValues)
+    : null;
+  if (segmentValues && !parsedSegments)
+    return { error: "Vahetulemus peab olema kuni nelja komakohaga arv." };
+  const effectivePoints = parsedSegments
+    ? parsedSegments.total == null
+      ? null
+      : Number(parsedSegments.total)
+    : points;
   const manualPlace = nullableNumber(formData.get("manualPlace"));
   const startCentiseconds = timeValue(formData, "start");
   const finishCentiseconds = timeValue(formData, "finish");
   if (
-    [points, manualPlace].some(
+    [effectivePoints, manualPlace].some(
       (value) => value != null && Number.isNaN(value),
     ) ||
     startCentiseconds === undefined ||
@@ -199,16 +421,18 @@ export async function saveResultAction(
         sport.timeHasSeparateStart,
       );
   const hasAnyValue =
-    points != null ||
+    effectivePoints != null ||
     manualPlace != null ||
     startCentiseconds != null ||
     finishCentiseconds != null;
   const status = (
     terminal || explicitlyMissing
       ? requestedStatus
-      : hasAnyValue
-        ? "valid"
-        : "missing"
+      : parsedSegments && !parsedSegments.complete
+        ? "missing"
+        : hasAnyValue
+          ? "valid"
+          : "missing"
   ) as "missing" | "valid" | "dsq" | "dns";
   let conflict = false;
   await db.transaction(async (tx) => {
@@ -216,7 +440,11 @@ export async function saveResultAction(
       .update(results)
       .set({
         status,
-        points: clearValues || points == null ? null : String(points),
+        points:
+          clearValues || effectivePoints == null
+            ? null
+            : String(effectivePoints),
+        pointSegments: clearValues ? null : (parsedSegments?.segments ?? null),
         manualPlace: clearValues || manualPlace == null ? null : manualPlace,
         startCentiseconds: clearValues ? null : startCentiseconds,
         finishCentiseconds: clearValues ? null : finishCentiseconds,
@@ -239,7 +467,8 @@ export async function saveResultAction(
       entityId: entryId,
       nextValue: {
         status,
-        points,
+        points: effectivePoints,
+        pointSegments: parsedSegments?.segments ?? null,
         manualPlace,
         startCentiseconds,
         finishCentiseconds,
@@ -254,6 +483,216 @@ export async function saveResultAction(
     };
   revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
   return { success: "Tulemus salvestatud." };
+}
+
+export async function saveNonStopResultAction(
+  _previous: ResultActionState,
+  formData: FormData,
+): Promise<ResultActionState> {
+  const eventId = String(formData.get("eventId") ?? "");
+  const sportId = String(formData.get("sportId") ?? "");
+  const entryId = String(formData.get("entryId") ?? "");
+  const version = Number(formData.get("version"));
+  const access = await requireEventEditor(eventId);
+  if (!(await hasOwnLock(sportId, access.user.id, access.user.sessionId)))
+    return { error: "Sisestuslukk on aegunud. Ava ala uuesti." };
+  const db = getDatabase();
+  const [sport] = await db
+    .select()
+    .from(sports)
+    .where(
+      and(
+        eq(sports.id, sportId),
+        eq(sports.eventId, eventId),
+        eq(sports.resultLifecycle, "editing"),
+        eq(sports.resultType, "non_stop"),
+      ),
+    )
+    .limit(1);
+  if (!sport) return { error: "Non-Stopi ala ei ole muutmiseks avatud." };
+  const requestedStatus = String(formData.get("status") ?? "valid");
+  if (!["valid", "missing", "dsq", "dns"].includes(requestedStatus))
+    return { error: "Tundmatu tulemuse olek." };
+  const clear = requestedStatus !== "valid";
+  const values = {
+    startCentiseconds: clear ? null : timeValue(formData, "start"),
+    finishCentiseconds: clear ? null : timeValue(formData, "finish"),
+    elapsedCentiseconds: clear ? null : timeValue(formData, "net"),
+    shotPutCentimeters: clear
+      ? null
+      : parseNonStopDistance(String(formData.get("shotPut") ?? "")),
+    longJumpCentimeters: clear
+      ? null
+      : parseNonStopDistance(String(formData.get("longJump") ?? "")),
+  };
+  if (Object.values(values).some((value) => value === undefined))
+    return {
+      error:
+        "Kontrolli aegu ja kaugusi. Kaugus sisesta meetrites kahe komakohaga.",
+    };
+  if (
+    (values.startCentiseconds ?? 0) >= 8_640_000 ||
+    (values.finishCentiseconds ?? 0) >= 8_640_000
+  )
+    return { error: "Stardi- ja lõpuaeg peavad olema sama päeva kellaajad." };
+  let score: ReturnType<typeof nonStopPoints>;
+  try {
+    score = nonStopPoints(values as Parameters<typeof nonStopPoints>[0]);
+  } catch (error) {
+    return { error: (error as Error).message };
+  }
+  const status = clear
+    ? requestedStatus
+    : nonStopStatus(values as Parameters<typeof nonStopStatus>[0]);
+  let conflict = false;
+  await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(results)
+      .set({
+        status: status as "valid" | "missing" | "dsq" | "dns",
+        points: status === "valid" ? String(score.total) : null,
+        startCentiseconds: values.startCentiseconds,
+        finishCentiseconds: values.finishCentiseconds,
+        elapsedCentiseconds:
+          status === "valid" ? score.elapsedCentiseconds : null,
+        shotPutCentimeters: values.shotPutCentimeters,
+        longJumpCentimeters: values.longJumpCentimeters,
+        version: sql`${results.version} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(results.entryId, entryId),
+          eq(results.version, version),
+          inArray(
+            results.entryId,
+            tx
+              .select({ id: entries.id })
+              .from(entries)
+              .where(eq(entries.sportId, sportId)),
+          ),
+        ),
+      )
+      .returning({ id: results.id });
+    if (!updated.length) {
+      conflict = true;
+      return;
+    }
+    await recalculateSportRankings(tx, sport);
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "result.updated",
+      entityType: "entry",
+      entityId: entryId,
+      nextValue: { status, ...values, ...score },
+    });
+  });
+  if (conflict)
+    return { error: "Seda tulemust muudeti teises aknas. Värskenda lehte." };
+  revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
+  return { success: "Non-Stopi tulemus salvestatud." };
+}
+
+export async function clearSportResultsAction(
+  _previous: ResultActionState,
+  formData: FormData,
+): Promise<ResultActionState> {
+  const eventId = String(formData.get("eventId") ?? "");
+  const sportId = String(formData.get("sportId") ?? "");
+  const access = await requireEventEditor(eventId);
+  if (!(await hasOwnLock(sportId, access.user.id, access.user.sessionId)))
+    return { error: "Sisestuslukk on aegunud. Ava ala uuesti." };
+
+  const db = getDatabase();
+  const result = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`publication:sport:${sportId}`}))`,
+    );
+    const [[sport], [publication]] = await Promise.all([
+      tx
+        .select({ id: sports.id, lifecycle: sports.resultLifecycle })
+        .from(sports)
+        .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+        .limit(1),
+      tx
+        .select({ state: publications.state })
+        .from(publications)
+        .where(
+          and(
+            eq(publications.sportId, sportId),
+            eq(publications.kind, "sport"),
+          ),
+        )
+        .limit(1),
+    ]);
+    if (
+      !sport ||
+      sport.lifecycle !== "editing" ||
+      (publication && publication.state !== "hidden")
+    )
+      return {
+        error:
+          "Avaldatud või suletud tulemusi ei saa kustutada. Ava esmalt sisestamine.",
+      };
+
+    await tx
+      .update(results)
+      .set({
+        status: "missing",
+        pointSegments: null,
+        points: null,
+        manualPlace: null,
+        startCentiseconds: null,
+        finishCentiseconds: null,
+        elapsedCentiseconds: null,
+        shotPutCentimeters: null,
+        longJumpCentimeters: null,
+        rankFrom: null,
+        rankTo: null,
+        performancePoints: null,
+        version: sql`${results.version} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(
+        inArray(
+          results.entryId,
+          tx
+            .select({ id: entries.id })
+            .from(entries)
+            .where(eq(entries.sportId, sportId)),
+        ),
+      );
+    await tx
+      .delete(resultImportErrors)
+      .where(eq(resultImportErrors.sportId, sportId));
+    await tx
+      .update(exportJobs)
+      .set({ invalidatedAt: new Date() })
+      .where(
+        and(
+          eq(exportJobs.eventId, eventId),
+          or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId)),
+        ),
+      );
+    await tx
+      .update(sports)
+      .set({ updatedAt: new Date() })
+      .where(eq(sports.id, sportId));
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "results.cleared",
+      entityType: "sport",
+      entityId: sportId,
+    });
+    return { success: "Tulemused kustutatud. Registreeringud on alles." };
+  });
+  if (result.success) {
+    revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
+    revalidatePath(`/haldus/uritused/${eventId}/tulemused`);
+  }
+  return result;
 }
 
 async function importParsedRows(input: {
@@ -282,7 +721,11 @@ async function importParsedRows(input: {
         )
     : [];
   const existingMembers = await db
-    .select({ participantId: entryMembers.participantId })
+    .select({
+      entryId: entries.id,
+      participantId: entryMembers.participantId,
+      teamName: entries.normalizedTeamName,
+    })
     .from(entryMembers)
     .innerJoin(entries, eq(entries.id, entryMembers.entryId))
     .where(
@@ -291,6 +734,12 @@ async function importParsedRows(input: {
   const existingParticipantIds = new Set(
     existingMembers.map((row) => row.participantId),
   );
+  const existingEntryMembers = new Map<string, string[]>();
+  for (const member of existingMembers)
+    existingEntryMembers.set(member.entryId, [
+      ...(existingEntryMembers.get(member.entryId) ?? []),
+      member.participantId,
+    ]);
   const existingTeams = new Set(
     (
       await db
@@ -330,19 +779,42 @@ async function importParsedRows(input: {
         )
       )
         errors.push("Vähemalt ühe osaleja alusandmed on vigased.");
-      if (
-        input.sport.form === "individual" &&
-        memberRows.some((participant) =>
-          existingParticipantIds.has(participant.id),
-        )
-      )
-        errors.push(
-          "Selle ID-ga tulemus on alal juba olemas; olemasolevat tulemust ei kirjutatud üle.",
-        );
       const normalizedTeamName = parsed.teamName
         ? normalizeSportName(parsed.teamName)
         : null;
-      if (normalizedTeamName && existingTeams.has(normalizedTeamName))
+      const matchingEntries = [
+        ...new Set(
+          existingMembers
+            .filter((member) =>
+              input.sport.form === "individual"
+                ? member.participantId === memberRows[0]?.id
+                : member.teamName === normalizedTeamName,
+            )
+            .map((member) => member.entryId),
+        ),
+      ];
+      const matchingEntryId =
+        matchingEntries.length === 1 ? matchingEntries[0] : null;
+      if (matchingEntries.length > 1)
+        errors.push("Selle ID või nimega on alal mitu registreeringut.");
+      if (matchingEntryId && input.sport.form === "team") {
+        const registeredMembers =
+          existingEntryMembers.get(matchingEntryId) ?? [];
+        if (
+          registeredMembers.length !== memberRows.length ||
+          registeredMembers.some(
+            (id) => !memberRows.some((member) => member.id === id),
+          )
+        )
+          errors.push(
+            "Võistkonna liikmed ei vasta olemasolevale registreeringule.",
+          );
+      }
+      if (
+        !matchingEntryId &&
+        normalizedTeamName &&
+        existingTeams.has(normalizedTeamName)
+      )
         errors.push("Sama nimega võistkond on alal juba olemas.");
       const category =
         memberRows.length === externalIds.length &&
@@ -381,6 +853,29 @@ async function importParsedRows(input: {
         parsed.finishCentiseconds,
         input.sport.timeHasSeparateStart,
       );
+      const terminal = parsed.status === "dsq" || parsed.status === "dns";
+      const resultValues = {
+        status: parsed.status,
+        points:
+          terminal || parsed.points == null ? null : String(parsed.points),
+        pointSegments: terminal ? null : parsed.pointSegments,
+        manualPlace: terminal ? null : parsed.manualPlace,
+        startCentiseconds: terminal ? null : parsed.startCentiseconds,
+        finishCentiseconds: terminal ? null : parsed.finishCentiseconds,
+        elapsedCentiseconds: terminal ? null : elapsed,
+      };
+      if (matchingEntryId) {
+        await tx
+          .update(results)
+          .set({
+            ...resultValues,
+            version: sql`${results.version} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(eq(results.entryId, matchingEntryId));
+        imported += 1;
+        continue;
+      }
       const [entry] = await tx
         .insert(entries)
         .values({
@@ -402,16 +897,9 @@ async function importParsedRows(input: {
           memberOrder: index + 1,
         })),
       );
-      const terminal = parsed.status === "dsq" || parsed.status === "dns";
       await tx.insert(results).values({
         entryId: entry.id,
-        status: parsed.status,
-        points:
-          terminal || parsed.points == null ? null : String(parsed.points),
-        manualPlace: terminal ? null : parsed.manualPlace,
-        startCentiseconds: terminal ? null : parsed.startCentiseconds,
-        finishCentiseconds: terminal ? null : parsed.finishCentiseconds,
-        elapsedCentiseconds: terminal ? null : elapsed,
+        ...resultValues,
       });
       memberRows.forEach((participant) =>
         existingParticipantIds.add(participant.id),
@@ -466,6 +954,8 @@ export async function importResultsAction(
     )
     .limit(1);
   if (!sport) return { error: "Spordiala ei ole muutmiseks avatud." };
+  if (sport.resultType === "non_stop")
+    return { error: "Kasuta Non-Stopi kolme eraldi impordivormi." };
   try {
     const parsed = await parseResultWorkbook(await file.arrayBuffer(), sport);
     if (parsed.headerErrors.length > 0)
@@ -483,6 +973,244 @@ export async function importResultsAction(
   } catch {
     return { error: "Exceli faili ei õnnestunud lugeda." };
   }
+}
+
+export async function importNonStopAction(
+  _previous: ResultActionState,
+  formData: FormData,
+): Promise<ResultActionState> {
+  const eventId = String(formData.get("eventId") ?? "");
+  const sportId = String(formData.get("sportId") ?? "");
+  const component = String(formData.get("component") ?? "") as NonStopComponent;
+  const file = formData.get("file");
+  const access = await requireEventEditor(eventId);
+  if (!(await hasOwnLock(sportId, access.user.id, access.user.sessionId)))
+    return { error: "Sisestuslukk on aegunud. Ava ala uuesti." };
+  if (!["run", "shot", "jump"].includes(component))
+    return { error: "Tundmatu alaosa." };
+  if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024)
+    return { error: "Vali kuni 10 MB suurune Exceli fail." };
+  const data = await getSportResultData(eventId, sportId);
+  if (
+    !data ||
+    data.sport.resultType !== "non_stop" ||
+    data.sport.resultLifecycle !== "editing"
+  )
+    return { error: "Non-Stopi ala ei ole muutmiseks avatud." };
+  let parsed: Awaited<ReturnType<typeof parseNonStopWorkbook>>;
+  try {
+    parsed = await parseNonStopWorkbook(await file.arrayBuffer(), component);
+  } catch (error) {
+    return {
+      error:
+        error instanceof Error
+          ? error.message
+          : "Exceli faili ei õnnestunud lugeda.",
+    };
+  }
+  if (!parsed.length) return { error: "Failis pole tulemuste ridu." };
+  const db = getDatabase();
+  const participantRows = await db
+    .select()
+    .from(participants)
+    .where(
+      and(
+        eq(participants.eventId, eventId),
+        inArray(
+          participants.externalId,
+          parsed.map((row) => row.id),
+        ),
+      ),
+    );
+  const participantsById = new Map<
+    string,
+    Array<typeof participants.$inferSelect>
+  >();
+  for (const participant of participantRows)
+    if (participant.externalId)
+      participantsById.set(participant.externalId, [
+        ...(participantsById.get(participant.externalId) ?? []),
+        participant,
+      ]);
+  const activeEntries = new Set(
+    data.rows
+      .filter((row) => row.entry.status !== "withdrawn")
+      .map((row) => row.entry.id),
+  );
+  const entriesById = new Map<string, string[]>();
+  for (const member of data.members)
+    if (member.externalId && activeEntries.has(member.entryId))
+      entriesById.set(member.externalId, [
+        ...(entriesById.get(member.externalId) ?? []),
+        member.entryId,
+      ]);
+  const current = new Map(data.rows.map((row) => [row.entry.id, row.result]));
+  const checked = parsed.map((row) => {
+    const matches = entriesById.get(row.id) ?? [];
+    const people = participantsById.get(row.id) ?? [];
+    const participant = people[0];
+    const reason =
+      row.error ??
+      (matches.length > 1
+        ? `ID ${row.id} esineb sellel alal mitu korda.`
+        : null) ??
+      (people.length === 0
+        ? `ID ${row.id} puudub ürituse osalejate nimekirjast.`
+        : null) ??
+      (people.length > 1
+        ? `ID ${row.id} esineb ürituse osalejate nimekirjas mitu korda.`
+        : null) ??
+      (participant.hasImportError ||
+      !participant.fullName ||
+      !participant.sex ||
+      !participant.institutionId
+        ? `ID ${row.id} osaleja alusandmed on puudulikud.`
+        : null);
+    return { row, reason };
+  });
+  const validRows = checked
+    .filter((item) => !item.reason)
+    .map((item) => item.row);
+  const invalidRows = checked.filter((item) => item.reason);
+  let created = 0;
+  await db.transaction(async (tx) => {
+    const repeatedIds = new Set(parsed.map((row) => row.id));
+    const previousErrors = await tx
+      .select({
+        id: resultImportErrors.id,
+        rawData: resultImportErrors.rawData,
+      })
+      .from(resultImportErrors)
+      .where(
+        and(
+          eq(resultImportErrors.sportId, sportId),
+          isNull(resultImportErrors.resolvedAt),
+        ),
+      );
+    const superseded = previousErrors
+      .filter(
+        (item) =>
+          item.rawData.component === component &&
+          repeatedIds.has(String(item.rawData.id ?? "")),
+      )
+      .map((item) => item.id);
+    if (superseded.length)
+      await tx
+        .update(resultImportErrors)
+        .set({ resolvedAt: new Date() })
+        .where(inArray(resultImportErrors.id, superseded));
+    for (const { row, reason } of invalidRows)
+      await tx.insert(resultImportErrors).values({
+        sportId,
+        sourceRow: row.row,
+        rawData: {
+          component,
+          id: row.id,
+          startCentiseconds: row.startCentiseconds ?? null,
+          finishCentiseconds: row.finishCentiseconds ?? null,
+          netCentiseconds: row.netCentiseconds ?? null,
+          centimeters: row.centimeters ?? null,
+        },
+        errors: [reason!],
+      });
+    for (const row of validRows) {
+      let entryId = entriesById.get(row.id)?.[0];
+      const prior = entryId ? current.get(entryId) : null;
+      const values = {
+        startCentiseconds:
+          component === "run"
+            ? (row.startCentiseconds ?? null)
+            : (prior?.startCentiseconds ?? null),
+        finishCentiseconds:
+          component === "run"
+            ? (row.finishCentiseconds ?? null)
+            : (prior?.finishCentiseconds ?? null),
+        elapsedCentiseconds:
+          component === "run"
+            ? (row.netCentiseconds ?? null)
+            : (prior?.elapsedCentiseconds ?? null),
+        shotPutCentimeters:
+          component === "shot"
+            ? (row.centimeters ?? null)
+            : (prior?.shotPutCentimeters ?? null),
+        longJumpCentimeters:
+          component === "jump"
+            ? (row.centimeters ?? null)
+            : (prior?.longJumpCentimeters ?? null),
+      };
+      const score = nonStopPoints(values);
+      const status = nonStopStatus(values);
+      const resultValues = {
+        ...values,
+        elapsedCentiseconds: score.elapsedCentiseconds,
+        points: status === "valid" ? String(score.total) : null,
+        status,
+      };
+      if (!entryId) {
+        const participant = participantsById.get(row.id)![0];
+        const category = deriveEntryCategory(data.sport.sexMode, [
+          participant.sex!,
+        ]);
+        if (!category) throw new Error(`ID ${row.id} sooarvestus on vigane.`);
+        const [entry] = await tx
+          .insert(entries)
+          .values({
+            sportId,
+            kind: "individual",
+            representedInstitutionId: participant.institutionId,
+            category,
+            status: "registered",
+            registeredByUserId: access.user.id,
+            registrationWarningCodes: [],
+          })
+          .returning({ id: entries.id });
+        entryId = entry.id;
+        await tx
+          .insert(entryMembers)
+          .values({ entryId, participantId: participant.id, memberOrder: 1 });
+        await tx.insert(results).values({ entryId, ...resultValues });
+        created += 1;
+      } else {
+        await tx
+          .update(results)
+          .set({
+            ...resultValues,
+            version: sql`${results.version} + 1`,
+            updatedAt: new Date(),
+          })
+          .where(eq(results.entryId, entryId));
+      }
+    }
+    if (validRows.length) {
+      await tx
+        .update(sports)
+        .set({ settingsLocked: true, updatedAt: new Date() })
+        .where(eq(sports.id, sportId));
+      await recalculateSportRankings(tx, data.sport);
+    }
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: "results.imported",
+      entityType: "sport",
+      entityId: sportId,
+      metadata: {
+        component,
+        imported: validRows.length,
+        errors: invalidRows.length,
+        created,
+      },
+    });
+  });
+  revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
+  return {
+    success: validRows.length
+      ? `Imporditud ${validRows.length} ${component === "run" ? "jooksu" : component === "shot" ? "kuulitõuke" : "kaugushüppe"} tulemust. Lisatud ${created} uut osalejat sellele alale.`
+      : undefined,
+    error: invalidRows.length
+      ? `${invalidRows.length} rida jäi importimata. Vaata allpool vigade loendit. ID peab olema selle ürituse osalejate nimekirjas.`
+      : undefined,
+  };
 }
 
 export async function pasteEntriesAction(
@@ -524,14 +1252,17 @@ export async function pasteEntriesAction(
       memberExternalIds: team ? cells.slice(1).filter(Boolean) : [],
       status: "missing",
       points: null,
+      pointSegments: null,
       manualPlace: null,
       startCentiseconds: null,
       finishCentiseconds: null,
       errors:
-        team && cells.slice(1).filter(Boolean).length < 2
-          ? ["Võistkonnas peab olema vähemalt 2 liiget."]
+        team && cells.slice(1).filter(Boolean).length < (sport.teamMinSize ?? 2)
+          ? [
+              `Võistkonnas peab olema vähemalt ${sport.teamMinSize ?? 2} liiget.`,
+            ]
           : team &&
-              cells.slice(1).filter(Boolean).length > (sport.teamMaxSize ?? 10)
+              cells.slice(1).filter(Boolean).length > (sport.teamMaxSize ?? 50)
             ? [`Liikmeid on üle lubatud maksimumi ${sport.teamMaxSize}.`]
             : [],
       rawData: { pasted: line },
@@ -594,7 +1325,7 @@ export async function lockResultsAction(formData: FormData): Promise<void> {
     userId: access.user.id,
     sessionId: access.user.sessionId,
   });
-  redirect(`/haldus/uritused/${eventId}/tulemused`);
+  revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
 }
 
 async function publicationSnapshot(eventId: string, sportId: string) {
@@ -755,7 +1486,26 @@ export async function finalizeResultsAction(formData: FormData): Promise<void> {
   const access = await requireEventEditor(eventId);
   const data = await getSportResultData(eventId, sportId);
   if (!data) return;
-  const [unresolvedImportError] = await getDatabase()
+  const db = getDatabase();
+  const [publication] = await db
+    .select({ state: publications.state })
+    .from(publications)
+    .where(
+      and(
+        eq(publications.eventId, eventId),
+        eq(publications.sportId, sportId),
+        eq(publications.kind, "sport"),
+      ),
+    )
+    .limit(1);
+  if (
+    publication?.state !== "preliminary" ||
+    data.sport.resultLifecycle !== "locked"
+  )
+    redirect(
+      `/haldus/uritused/${eventId}/tulemused/${sportId}?error=${encodeURIComponent("Avalda enne esialgsed tulemused.")}`,
+    );
+  const [unresolvedImportError] = await db
     .select({ id: resultImportErrors.id })
     .from(resultImportErrors)
     .where(
@@ -774,39 +1524,62 @@ export async function finalizeResultsAction(formData: FormData): Promise<void> {
     redirect(
       `/haldus/uritused/${eventId}/tulemused/${sportId}?error=${encodeURIComponent(errors[0])}`,
     );
-  if (
-    data.sport.resultLifecycle === "editing" &&
-    !(await hasOwnLock(sportId, access.user.id, access.user.sessionId))
-  )
-    return;
-  await getDatabase().transaction(async (tx) => {
-    await tx
+  const snapshot = await publicationSnapshot(eventId, sportId);
+  const finalized = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`publication:sport:${sportId}`}))`,
+    );
+    const [updatedPublication] = await tx
       .update(publications)
       .set({
-        state: "hidden",
-        snapshot: null,
+        state: "final",
+        snapshot,
+        publishedAt: new Date(),
+        publishedByUserId: access.user.id,
         version: sql`${publications.version} + 1`,
         updatedAt: new Date(),
       })
       .where(
-        and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
-      );
+        and(
+          eq(publications.eventId, eventId),
+          eq(publications.sportId, sportId),
+          eq(publications.kind, "sport"),
+          eq(publications.state, "preliminary"),
+        ),
+      )
+      .returning({ id: publications.id });
+    if (!updatedPublication) return false;
     await tx
       .update(sports)
       .set({ resultLifecycle: "final", updatedAt: new Date() })
-      .where(eq(sports.id, sportId));
-    await tx.insert(auditLogs).values({
-      eventId,
-      actorUserId: access.user.id,
-      action: "results.finalized",
-      entityType: "sport",
-      entityId: sportId,
-    });
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)));
+    await tx.insert(auditLogs).values([
+      {
+        eventId,
+        actorUserId: access.user.id,
+        action: "results.finalized",
+        entityType: "sport",
+        entityId: sportId,
+      },
+      {
+        eventId,
+        actorUserId: access.user.id,
+        action: "results.final_published",
+        entityType: "sport",
+        entityId: sportId,
+      },
+    ]);
+    return true;
   });
+  if (!finalized)
+    redirect(
+      `/haldus/uritused/${eventId}/tulemused/${sportId}?error=${encodeURIComponent("Esialgsed tulemused ei ole enam avaldatud.")}`,
+    );
   await releaseSportLock({
     sportId,
     userId: access.user.id,
     sessionId: access.user.sessionId,
   });
+  revalidatePath(`/tulemused`);
   redirect(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
 }

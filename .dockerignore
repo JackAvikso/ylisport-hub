@@ -1,6 +1,7 @@
 .git
 .next
 node_modules
+.cache
 coverage
 playwright-report
 test-results

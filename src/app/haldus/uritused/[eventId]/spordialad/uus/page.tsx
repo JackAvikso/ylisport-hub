@@ -9,7 +9,7 @@ export default async function NewSportPage({
   const { eventId } = await params;
   await requireEventEditor(eventId);
   return (
-    <>
+    <div className="staff-workflow-page staff-sports-page">
       <header className="page-header">
         <div>
           <span className="eyebrow">SPORDIALAD</span>
@@ -18,6 +18,6 @@ export default async function NewSportPage({
         </div>
       </header>
       <SportForm eventId={eventId} />
-    </>
+    </div>
   );
 }

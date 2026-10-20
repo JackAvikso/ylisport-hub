@@ -1,9 +1,12 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ResultRow } from "./result-row";
 import { deleteRegistrationAction } from "../../registreerimine/actions";
 import Link from "next/link";
+import { ResultSearchInput } from "./result-search-input";
+import { matchesParticipantSearch } from "@/participants/search";
 
 type Row = {
   entryId: string;
@@ -38,7 +41,7 @@ export function ResultEntryList({
   common: Omit<
     Parameters<typeof ResultRow>[0],
     "entryId" | "label" | "detail" | "members" | "isTeam" | "result"
-  >;
+  > & { openToRepresentatives: boolean };
 }) {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -50,16 +53,14 @@ export function ResultEntryList({
   const storageKey = `result-filters:${common.eventId}:${common.sportId}`;
   useEffect(() => {
     filtersLoaded.current = false;
-    let saved:
-      | {
-          filter?: string;
-          query?: string;
-          institution?: string;
-          category?: string;
-          sort?: string;
-          issuesFirst?: boolean;
-        }
-      | null = null;
+    let saved: {
+      filter?: string;
+      query?: string;
+      institution?: string;
+      category?: string;
+      sort?: string;
+      issuesFirst?: boolean;
+    } | null = null;
     try {
       saved = JSON.parse(window.sessionStorage.getItem(storageKey) ?? "null");
     } catch {
@@ -83,14 +84,19 @@ export function ResultEntryList({
     if (!filtersLoaded.current) return;
     window.sessionStorage.setItem(
       storageKey,
-      JSON.stringify({ filter, query, institution, category, sort, issuesFirst }),
+      JSON.stringify({
+        filter,
+        query,
+        institution,
+        category,
+        sort,
+        issuesFirst,
+      }),
     );
   }, [category, filter, institution, issuesFirst, query, sort, storageKey]);
   const counts = useMemo(
     () => ({
-      missing: rows.filter(
-        (row) => row.result.status === "missing",
-      ).length,
+      missing: rows.filter((row) => row.result.status === "missing").length,
       ready: rows.filter(
         (row) =>
           row.result.status === "valid" &&
@@ -130,14 +136,17 @@ export function ResultEntryList({
   const shown = rows
     .filter(
       (row) =>
-        row.search
-          .toLocaleLowerCase("et-EE")
-          .includes(query.toLocaleLowerCase("et-EE")) &&
+        (/^\d+$/.test(query.trim())
+          ? row.members.some((member) =>
+              matchesParticipantSearch(query, member.externalId, member.name),
+            )
+          : row.search
+              .toLocaleLowerCase("et-EE")
+              .includes(query.trim().toLocaleLowerCase("et-EE"))) &&
         (!institution || row.institutionId === institution) &&
         (!category || row.category === category) &&
         (filter === "all" ||
-          (filter === "missing" &&
-            row.result.status === "missing") ||
+          (filter === "missing" && row.result.status === "missing") ||
           (filter === "ready" &&
             row.result.status === "valid" &&
             row.errors.length === 0 &&
@@ -189,16 +198,11 @@ export function ResultEntryList({
   return (
     <>
       <div className="result-filters">
-        <input
-          aria-label="Otsi tulemust"
-          placeholder="Otsi ID, nime, kõrgkooli või võistkonna nime"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <ResultSearchInput value={query} onChange={setQuery} />
         <div className="filter-selects">
           <label>
             Kõrgkool
-            <select
+            <AppSelect
               value={institution}
               onChange={(event) => setInstitution(event.target.value)}
             >
@@ -208,23 +212,23 @@ export function ResultEntryList({
                   {name}
                 </option>
               ))}
-            </select>
+            </AppSelect>
           </label>
           <label>
             Sugu/arvestus
-            <select
+            <AppSelect
               value={category}
               onChange={(event) => setCategory(event.target.value)}
             >
               <option value="">Kõik</option>
               <option value="M">Mehed</option>
               <option value="N">Naised</option>
-              <option value="mixed">Ühisarvestus</option>
-            </select>
+              <option value="mixed">Segaarvestus</option>
+            </AppSelect>
           </label>
           <label>
             Sortimine
-            <select
+            <AppSelect
               value={sort}
               onChange={(event) => setSort(event.target.value)}
             >
@@ -232,7 +236,7 @@ export function ResultEntryList({
               <option value="id">ID / võistkond</option>
               <option value="start">Stardiaeg</option>
               <option value="status">Staatus</option>
-            </select>
+            </AppSelect>
           </label>
           <label className="checkbox-label">
             <input
@@ -268,11 +272,7 @@ export function ResultEntryList({
           <button
             className="secondary-button"
             type="button"
-            onClick={() =>
-              goTo(
-                (row) => row.result.status === "missing",
-              )
-            }
+            onClick={() => goTo((row) => row.result.status === "missing")}
           >
             Järgmine sisestamata
           </button>
@@ -313,7 +313,7 @@ export function ResultEntryList({
             />
             {common.editable ? (
               <div className="result-row-actions">
-                {row.isTeam ? (
+                {row.isTeam && common.openToRepresentatives ? (
                   <Link
                     className="secondary-button"
                     href={`/haldus/uritused/${common.eventId}/registreerimine/${common.sportId}?edit=1&entryId=${row.entryId}`}

@@ -13,7 +13,7 @@ export async function createInstitutionParticipantsXlsx(input: {
   }>;
 }): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Spordiarvestus";
+  workbook.creator = "Ylisport Hub";
   const sheet = workbook.addWorksheet("Osalejad", {
     views: [{ state: "frozen", ySplit: 3 }],
   });

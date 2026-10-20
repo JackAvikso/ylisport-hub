@@ -14,6 +14,8 @@ export type ReportColumn = {
   key: string;
   sportId: string;
   category: "M" | "N" | "mixed";
+  number: number;
+  sportName: string;
   label: string;
   order: number;
 };
@@ -53,12 +55,14 @@ export function numberedColumns(
       key: `${sport.id}_${category}`,
       sportId: sport.id,
       category,
+      sportName: sport.name,
       label: `${sport.name}${category === "mixed" ? "" : ` ${category}`}`,
       order: sport.displayOrder,
     }));
   });
   return columns.map((column, index) => ({
     ...column,
+    number: index + 1,
     label: `${String(index + 1).padStart(2, "0")}. ${column.label}`,
   }));
 }
@@ -183,6 +187,7 @@ export async function getActivityReport(
   columns: ReportColumn[];
   participantRows: ParticipantActivityRow[];
   schoolRows: SchoolReportRow[];
+  participantCountBySchool: Record<string, number>;
 }> {
   const db = getDatabase();
   const [sportRows, participantRows, occurrenceRows, institutionRows] =
@@ -237,6 +242,12 @@ export async function getActivityReport(
     ? sportRows.filter((sport) => publishedSportIds.has(sport.id))
     : sportRows;
   const columns = numberedColumns(visibleSports);
+  const participantCountBySchool: Record<string, number> = {};
+  for (const participant of participantRows) {
+    if (!participant.institutionId) continue;
+    participantCountBySchool[participant.institutionId] =
+      (participantCountBySchool[participant.institutionId] ?? 0) + 1;
+  }
   const occurrencesByCell = new Map<string, ActivityOccurrence[]>();
   for (const occurrence of occurrenceRows) {
     const key = activityKey(
@@ -325,5 +336,6 @@ export async function getActivityReport(
     columns,
     participantRows: individuals,
     schoolRows: addPlaces(schools),
+    participantCountBySchool,
   };
 }

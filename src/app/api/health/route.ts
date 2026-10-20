@@ -9,14 +9,14 @@ export async function GET() {
   try {
     await getDatabase().execute(sql`select 1`);
     return NextResponse.json(
-      { status: "ok", service: "spordiarvestus", database: "ok", timestamp },
+      { status: "ok", service: "ylisport-hub", database: "ok", timestamp },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {
     return NextResponse.json(
       {
         status: "error",
-        service: "spordiarvestus",
+        service: "ylisport-hub",
         database: "unavailable",
         timestamp,
       },

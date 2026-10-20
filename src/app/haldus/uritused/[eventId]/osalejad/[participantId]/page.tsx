@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { requireEventAdmin } from "@/auth/session";
 import { getParticipantImpact } from "@/participants/impact-service";
 import { DeleteParticipantForm } from "./delete-form";
@@ -25,6 +26,12 @@ export default async function DeleteParticipantPage({
           <h1>Kustuta {impact.participant.fullName || "nimeta osaleja"}</h1>
           <p>ID {impact.participant.externalId || "puudub"}</p>
         </div>
+        <Link
+          className="secondary-button"
+          href={`/haldus/uritused/${eventId}/osalejad`}
+        >
+          Tagasi
+        </Link>
       </header>
       <section className="danger-zone participant-impact">
         <h2>See toiming on lõplik</h2>

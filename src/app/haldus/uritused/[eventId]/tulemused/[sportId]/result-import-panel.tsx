@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { importResultsAction, pasteEntriesAction } from "../actions";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import { FilePicker } from "@/components/file-picker";
 
 export function ResultImportPanel({
   eventId,
@@ -56,7 +57,12 @@ export function ResultImportPanel({
         >
           <input name="eventId" type="hidden" value={eventId} />
           <input name="sportId" type="hidden" value={sportId} />
-          <input name="file" type="file" accept=".xlsx" required />
+          <FilePicker
+            name="file"
+            accept=".xlsx"
+            required
+            ariaLabel="Tulemuste Exceli fail"
+          />
           <button
             className="primary-button"
             disabled={importPending}

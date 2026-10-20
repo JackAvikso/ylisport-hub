@@ -2,7 +2,10 @@
 
 import { useActionState } from "react";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { EventThemePicker } from "@/components/event-theme-picker";
+import { FilePicker } from "@/components/file-picker";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import { defaultEventThemeColor } from "@/domain/event";
 import { createEventAction } from "./actions";
 
 export function EventForm() {
@@ -53,10 +56,19 @@ export function EventForm() {
             rows={5}
           />
         </label>
-        <label className="span-two">
-          Ürituse logo (PNG või JPG, kuni 2 MB)
-          <input name="logo" type="file" accept="image/png,image/jpeg" />
-        </label>
+        <div className="app-file-field span-two">
+          <span className="app-file-field-label">
+            Ürituse logo (PNG või JPG, kuni 2 MB)
+          </span>
+          <FilePicker
+            name="logo"
+            accept="image/png,image/jpeg"
+            ariaLabel="Ürituse logo fail"
+          />
+        </div>
+        <EventThemePicker
+          value={state.fields?.themeColor ?? defaultEventThemeColor}
+        />
       </div>
       {state.error ? (
         <p className="form-error" role="alert">

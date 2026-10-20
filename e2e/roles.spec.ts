@@ -11,7 +11,7 @@ async function login(page: import("@playwright/test").Page, username: string) {
 }
 
 async function openDemoEvent(page: import("@playwright/test").Page) {
-  const eventLink = page.getByRole("link", { name: /Spordiarvestuse demo/ });
+  const eventLink = page.getByRole("link", { name: /Ylisport Hubi demo/ });
   const eventPath = await eventLink.getAttribute("href");
   expect(eventPath).toBeTruthy();
 
@@ -54,7 +54,7 @@ test.describe("demo rollide ligipääs", () => {
       modules.getByRole("link", { name: /Autasustamine/ }),
     ).toBeVisible();
     await expect(
-      modules.getByRole("link", { name: /Kasutajad/ }),
+      modules.getByRole("link", { name: /Ürituse kasutajate haldus/ }),
     ).toBeVisible();
   });
 
@@ -83,7 +83,9 @@ test.describe("demo rollide ligipääs", () => {
     await expect(page.getByRole("link", { name: /Auditilogi/ })).toHaveCount(0);
   });
 
-  test("esindaja näeb ainult oma registreerimispaneeli", async ({ page }) => {
+  test("esindaja näeb registreerimist ja väärtusliku osaleja lehte", async ({
+    page,
+  }) => {
     await login(page, "demo-esindaja");
     const eventPath = await openDemoEvent(page);
     const modules = page.locator(".event-modules");
@@ -111,6 +113,12 @@ test.describe("demo rollide ligipääs", () => {
     ]);
     await expect(
       page.getByRole("heading", { name: /Tartu Ülikool – registreerimine/ }),
+    ).toBeVisible();
+    await expect(page.locator(".mvp-selection-form")).toHaveCount(0);
+
+    await page.goto(`${eventPath}/vaartuslik-osaleja`);
+    await expect(
+      page.getByRole("heading", { name: "Väärtusliku osaleja valimine" }),
     ).toBeVisible();
 
     await page.goto(`${eventPath}/osalejad`);

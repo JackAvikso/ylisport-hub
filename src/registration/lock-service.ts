@@ -1,6 +1,6 @@
-import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { auditLogs, sportLocks, sports, users } from "@/db/schema";
+import { auditLogs, sportLocks, users } from "@/db/schema";
 
 const LOCK_DURATION_MS = 2 * 60 * 1000;
 
@@ -25,28 +25,9 @@ export async function acquireSportLock(input: {
   try {
     await db.transaction(async (tx) => {
       await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtextextended(${`user:${input.userId}`}, 0))`,
-      );
-      await tx.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`sport:${input.sportId}`}, 0))`,
       );
       await tx.delete(sportLocks).where(lt(sportLocks.expiresAt, now));
-      const [otherSport] = await tx
-        .select({ sportName: sports.name })
-        .from(sportLocks)
-        .innerJoin(sports, eq(sports.id, sportLocks.sportId))
-        .where(
-          and(
-            eq(sportLocks.ownerUserId, input.userId),
-            ne(sportLocks.sportId, input.sportId),
-            gt(sportLocks.expiresAt, now),
-          ),
-        )
-        .limit(1);
-      if (otherSport)
-        throw new SportLockError(
-          `Sul on juba muutmiseks avatud spordiala „${otherSport.sportName}“. Salvesta ja sule see enne.`,
-        );
       const [existing] = await tx
         .select({
           ownerUserId: sportLocks.ownerUserId,

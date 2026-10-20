@@ -1,18 +1,25 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import {
+  sportResultOptions,
+  type SportResultOption,
+} from "@/domain/sport-result-option";
 import { createSportAction } from "./actions";
 
 export function SportForm({ eventId }: { eventId: string }) {
   const [state, action, pending] = useActionState(createSportAction, {});
   const onSubmit = usePersistentFormSubmit(action);
   const [form, setForm] = useState("individual");
-  const [resultType, setResultType] = useState("points");
-  const showsPoints =
-    resultType === "points" || resultType === "points_and_time";
-  const showsTime = resultType === "time" || resultType === "points_and_time";
+  const [resultOption, setResultOption] = useState<SportResultOption>("points");
+  const [pointsMode, setPointsMode] = useState("final");
+  const isCombined =
+    resultOption === "points_and_time" ||
+    resultOption === "points_and_time_separate_start";
+  const showsPoints = resultOption === "points" || isCombined;
 
   return (
     <form action={action} onSubmit={onSubmit} className="form-card sport-form">
@@ -26,7 +33,7 @@ export function SportForm({ eventId }: { eventId: string }) {
           <legend>Sooarvestus *</legend>
           <label className="choice-card">
             <input name="sexMode" type="radio" value="mixed" defaultChecked />
-            Ühisarvestus – M ja N koos
+            Segaarvestus – M ja N koos
           </label>
           <label className="choice-card">
             <input name="sexMode" type="radio" value="separate" />
@@ -51,23 +58,36 @@ export function SportForm({ eventId }: { eventId: string }) {
               type="radio"
               value="team"
               checked={form === "team"}
+              disabled={resultOption === "non_stop"}
               onChange={() => setForm("team")}
             />
             Võistkond
           </label>
         </fieldset>
         {form === "team" ? (
-          <label>
-            Võistkonna liikmete maksimum *
-            <input
-              name="teamMaxSize"
-              type="number"
-              min="2"
-              max="10"
-              defaultValue="5"
-              required
-            />
-          </label>
+          <>
+            <label>
+              Võistkonna liikmete miinimum *
+              <input
+                name="teamMinSize"
+                type="number"
+                min="2"
+                max="50"
+                required
+              />
+            </label>
+            <label>
+              Võistkonna liikmete maksimum *
+              <input
+                name="teamMaxSize"
+                type="number"
+                min="2"
+                max="50"
+                defaultValue="5"
+                required
+              />
+            </label>
+          </>
         ) : null}
         <label>
           Algusaeg *
@@ -79,17 +99,48 @@ export function SportForm({ eventId }: { eventId: string }) {
         </label>
         <label className="span-two">
           Tulemuse tüüp *
-          <select
+          <AppSelect
             name="resultType"
-            value={resultType}
-            onChange={(event) => setResultType(event.target.value)}
+            value={resultOption}
+            onChange={(event) => {
+              const option = event.target.value as SportResultOption;
+              setResultOption(option);
+              if (option === "non_stop") setForm("individual");
+            }}
           >
-            <option value="points">Punktid</option>
-            <option value="manual_place">Koht käsitsi</option>
-            <option value="time">Aeg</option>
-            <option value="points_and_time">Tulemus + aeg</option>
-          </select>
+            {sportResultOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </AppSelect>
         </label>
+        {resultOption === "points" ? (
+          <>
+            <label>
+              Punktide sisestamine
+              <AppSelect
+                value={pointsMode}
+                onChange={(event) => setPointsMode(event.target.value)}
+              >
+                <option value="final">Lõppskoor</option>
+                <option value="segments">Vahetulemused ja lõppskoor</option>
+              </AppSelect>
+            </label>
+            {pointsMode === "segments" ? (
+              <label>
+                Vahetulemuste arv *
+                <input
+                  name="pointsSegmentsCount"
+                  type="number"
+                  min="2"
+                  max="30"
+                  required
+                />
+              </label>
+            ) : null}
+          </>
+        ) : null}
         {showsPoints ? (
           <fieldset>
             <legend>Punktides on parem</legend>
@@ -108,7 +159,7 @@ export function SportForm({ eventId }: { eventId: string }) {
             </label>
           </fieldset>
         ) : null}
-        {resultType === "points_and_time" ? (
+        {isCombined ? (
           <fieldset>
             <legend>Esmane näitaja</legend>
             <label className="choice-card">
@@ -126,15 +177,9 @@ export function SportForm({ eventId }: { eventId: string }) {
             </label>
           </fieldset>
         ) : null}
-        {showsTime ? (
-          <label className="toggle-row span-two">
-            <input name="timeHasSeparateStart" type="checkbox" />
-            Sisestatakse eraldi stardi- ja lõpuaeg
-          </label>
-        ) : null}
         <label className="toggle-row span-two">
           <input name="includeInPerformance" type="checkbox" defaultChecked />
-          Arvesta kõrgkoolide paremusarvestuses
+          Arvesta kõrgkoolide tulemusarvestuses
         </label>
         <label className="toggle-row span-two">
           <input name="openToRepresentatives" type="checkbox" />

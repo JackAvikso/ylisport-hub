@@ -84,6 +84,7 @@ export async function finishEventAction(
     });
   });
   revalidatePath(`/haldus/uritused/${eventId}`);
+  revalidatePath(`/haldus/uritused/${eventId}/seaded`);
   revalidatePath(`/v`);
   return {
     success: `Üritus on lõpetatud ja tervikuna lukustatud.${
@@ -129,5 +130,6 @@ export async function reopenEventAction(
     });
   });
   revalidatePath(`/haldus/uritused/${eventId}`);
+  revalidatePath(`/haldus/uritused/${eventId}/seaded`);
   return { success: "Üritus on uuesti avatud." };
 }

@@ -6,6 +6,7 @@ const base = {
   startsAt: "2026-10-10T10:00:00+03:00",
   sexMode: "separate",
   form: "team",
+  teamMinSize: 2,
   teamMaxSize: 10,
   resultType: "manual_place",
   includeInPerformance: true,
@@ -13,14 +14,35 @@ const base = {
 };
 
 describe("spordiala seaded", () => {
-  it("lubab võistkonnale maksimumi 2–10", () => {
+  it("lubab Non-Stopi ainult individuaalalana ja järjestab suurema punktisumma ette", () => {
+    expect(
+      sportInputSchema.safeParse({ ...base, resultType: "non_stop" }).success,
+    ).toBe(false);
+    const parsed = sportInputSchema.parse({
+      ...base,
+      resultType: "non_stop",
+      form: "individual",
+    });
+    expect(parsed.pointsDirection).toBe("descending");
+    expect(parsed.timeHasSeparateStart).toBe(false);
+  });
+  it("nõuab võistkonna miinimumi ja lubab maksimumi kuni 50", () => {
     expect(sportInputSchema.safeParse(base).success).toBe(true);
     expect(
       sportInputSchema.safeParse({ ...base, teamMaxSize: 1 }).success,
     ).toBe(false);
     expect(
-      sportInputSchema.safeParse({ ...base, teamMaxSize: 11 }).success,
+      sportInputSchema.safeParse({ ...base, teamMaxSize: 51 }).success,
     ).toBe(false);
+    expect(
+      sportInputSchema.safeParse({ ...base, teamMinSize: undefined }).success,
+    ).toBe(false);
+    expect(
+      sportInputSchema.safeParse({ ...base, teamMinSize: 11 }).success,
+    ).toBe(false);
+    expect(
+      sportInputSchema.safeParse({ ...base, teamMaxSize: 50 }).success,
+    ).toBe(true);
   });
 
   it("peidab individuaalalal võistkonna suuruse sisemise väärtuse", () => {
@@ -28,8 +50,10 @@ describe("spordiala seaded", () => {
       ...base,
       form: "individual",
       teamMaxSize: undefined,
+      teamMinSize: undefined,
     });
     expect(result.teamMaxSize).toBeNull();
+    expect(result.teamMinSize).toBeNull();
   });
 
   it("nõuab punktialal järjestussuunda", () => {

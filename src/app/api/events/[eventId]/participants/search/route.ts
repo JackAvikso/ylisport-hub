@@ -1,9 +1,11 @@
-import { and, asc, eq, ilike, or } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { institutions, participants } from "@/db/schema";
 import { representativeAssignments } from "@/db/schema";
+import { canSearchParticipant } from "@/participants/search";
+import { participantSearchCondition } from "@/participants/search-sql";
 
 export async function GET(
   request: Request,
@@ -30,8 +32,8 @@ export async function GET(
       return NextResponse.json({ participants: [] }, { status: 403 });
     institutionId = assignment.institutionId;
   }
-  if (query.length < 2) return NextResponse.json({ participants: [] });
-  const pattern = `%${query.replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
+  if (!canSearchParticipant(query))
+    return NextResponse.json({ participants: [] });
   const rows = await getDatabase()
     .select({
       id: participants.id,
@@ -50,13 +52,13 @@ export async function GET(
         ...(institutionId
           ? [eq(participants.institutionId, institutionId)]
           : []),
-        or(
-          ilike(participants.fullName, pattern),
-          ilike(participants.externalId, pattern),
-        ),
+        participantSearchCondition(query),
       ),
     )
-    .orderBy(asc(participants.fullName))
+    .orderBy(
+      sql<number>`case when ${participants.externalId} = ${query} then 0 else 1 end`,
+      asc(participants.fullName),
+    )
     .limit(12);
   return NextResponse.json({ participants: rows });
 }

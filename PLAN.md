@@ -1,4 +1,4 @@
-# Spordiarvestuse rakenduse teostusplaan
+# Ylisport Hubi rakenduse teostusplaan
 
 Lähteallikad:
 
@@ -13,8 +13,9 @@ Lähteallikad:
 - [x] 3. Spordialad, ajakava, sooarvestus ja tulemuse tüübid
 - [x] 4. Kõrgkooli esindajate eelregistreerimine ja limiidid
 - [x] 5. Tulemuste sisestamine, lukud, filtrid ja reaalajas eelvaade
-- [x] 6. Järjestamine, paremus- ja aktiivsusarvestus
+- [x] 6. Järjestamine, tulemus- ja aktiivsusarvestus
 - [x] 7. Avaldamine, avalik mobiilivaade, otsing ja ekspordid
+- [x] 7a. Non-Stopi tulemusetüüp, kolm eraldi Exceli importi, koondpunktid, avalik tabel ja ühine Exceli eksport
 - [ ] 8. Koormus-, turbe-, taastamis- ja vastuvõtutestid ning kasutusjuhend
 
 Iga kontrollpunkt on valmis alles siis, kui kood, migratsioonid, automaattestid ja kasutusjuhendi asjakohane osa on uuendatud.

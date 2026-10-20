@@ -6,12 +6,14 @@ import { getDatabase } from "@/db/client";
 import { entries, events, sports } from "@/db/schema";
 import { formatEstonianDateTimeLocal } from "@/domain/datetime";
 import { registrationDeadline } from "@/domain/sport";
+import { sportResultOptionLabel } from "@/domain/sport-result-option";
 import {
   deleteSportAction,
   toggleSportRegistrationPauseAction,
 } from "../actions";
 import {
   SportBaseSettingsForm,
+  SportTeamSizeForm,
   SportScheduleForm,
 } from "./sport-settings-forms";
 
@@ -47,7 +49,7 @@ export default async function SportPage({
     sport.registrationDeadlineMinutes,
   );
   return (
-    <>
+    <div className="staff-workflow-page staff-sports-page">
       <header className="page-header">
         <div>
           <span className="eyebrow">SPORDIALA {sport.displayOrder}</span>
@@ -74,7 +76,7 @@ export default async function SportPage({
           <span>Sooarvestus</span>
           <strong>
             {sport.sexMode === "mixed"
-              ? "Ühisarvestus – M ja N koos"
+              ? "Segaarvestus – M ja N koos"
               : "Mehed ja naised eraldi"}
           </strong>
         </div>
@@ -83,15 +85,20 @@ export default async function SportPage({
           <strong>
             {sport.form === "individual"
               ? "Individuaal"
-              : `Võistkond, 2–${sport.teamMaxSize} liiget`}
+              : `Võistkond, ${sport.teamMinSize ?? 2}–${sport.teamMaxSize} liiget`}
           </strong>
         </div>
         <div>
           <span>Tulemuse tüüp</span>
-          <strong>{sport.resultType}</strong>
+          <strong>
+            {sportResultOptionLabel(
+              sport.resultType,
+              sport.timeHasSeparateStart,
+            )}
+          </strong>
         </div>
         <div>
-          <span>Paremusarvestus</span>
+          <span>Tulemusarvestus</span>
           <strong>{sport.includeInPerformance ? "Jah" : "Ei"}</strong>
         </div>
         <div>
@@ -161,6 +168,8 @@ export default async function SportPage({
                 sexMode: sport.sexMode,
                 form: sport.form,
                 teamMaxSize: sport.teamMaxSize,
+                teamMinSize: sport.teamMinSize,
+                pointsSegmentsCount: sport.pointsSegmentsCount,
                 resultType: sport.resultType,
                 pointsDirection: sport.pointsDirection,
                 combinedPrimary: sport.combinedPrimary,
@@ -169,6 +178,14 @@ export default async function SportPage({
                 openToRepresentatives: sport.openToRepresentatives,
               }}
             />
+            {baseLocked && sport.form === "team" ? (
+              <SportTeamSizeForm
+                eventId={eventId}
+                sportId={sportId}
+                minimum={sport.teamMinSize ?? 2}
+                maximum={sport.teamMaxSize ?? 2}
+              />
+            ) : null}
           </section>
         </>
       ) : null}
@@ -220,6 +237,6 @@ export default async function SportPage({
           </form>
         </section>
       ) : null}
-    </>
+    </div>
   );
 }

@@ -1,72 +1,33 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import type {
   ParticipantActivityRow,
   ReportColumn,
   SchoolReportRow,
 } from "@/reports/service";
 
-function WideReportFrame({
-  columnCount,
-  fixedWidth,
-  children,
-}: {
-  columnCount: number;
-  fixedWidth: number;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [start, setStart] = useState(1);
-  const [visible, setVisible] = useState(Math.min(10, columnCount));
-  function sync() {
-    const element = ref.current;
-    if (!element) return;
-    const available = Math.max(95, element.clientWidth - fixedWidth);
-    const nextVisible = Math.max(1, Math.floor(available / 95));
-    const nextStart = Math.min(
-      Math.max(1, Math.floor(element.scrollLeft / 95) + 1),
-      Math.max(1, columnCount - nextVisible + 1),
-    );
-    setVisible(Math.min(nextVisible, columnCount));
-    setStart(nextStart);
-  }
-  function move(direction: -1 | 1) {
-    ref.current?.scrollBy({
-      left:
-        direction * Math.max(380, (ref.current.clientWidth - fixedWidth) * 0.9),
-      behavior: "smooth",
-    });
-    window.setTimeout(sync, 350);
-  }
+function SchoolReportFrame({ children }: { children: ReactNode }) {
+  return <div className="wide-report-scroll">{children}</div>;
+}
+
+function ReportSportHeading({ column }: { column: ReportColumn }) {
   return (
-    <>
-      <div className="report-column-navigation">
-        <span>
-          {columnCount} arvestuskategooriat · nähtaval {columnCount ? start : 0}
-          –{Math.min(columnCount, start + visible - 1)} / {columnCount}
-        </span>
-        <div>
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={() => move(-1)}
-          >
-            ← Eelmised
-          </button>
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={() => move(1)}
-          >
-            Järgmised →
-          </button>
-        </div>
-      </div>
-      <div className="wide-report-scroll" ref={ref} onScroll={sync}>
-        {children}
-      </div>
-    </>
+    <span className="report-sport-heading">
+      <span className="report-sport-number">
+        {String(column.number).padStart(2, "0")}
+      </span>
+      <span className="report-sport-name">{column.sportName}</span>
+      <span className="report-sport-category">
+        {column.category === "mixed" ? "Sega" : column.category}
+      </span>
+    </span>
   );
 }
 
@@ -78,15 +39,20 @@ export function SchoolReportTable({
   rows: SchoolReportRow[];
 }) {
   return (
-    <WideReportFrame columnCount={columns.length} fixedWidth={380}>
-      <table className="wide-report-table school-report">
+    <SchoolReportFrame>
+      <table
+        className="wide-report-table school-report"
+        style={{ width: 70 + 125 + 80 + columns.length * 108 }}
+      >
         <thead>
           <tr>
             <th>Koht</th>
             <th>Kõrgkool</th>
             <th>Kokku</th>
             {columns.map((column) => (
-              <th key={column.key}>{column.label}</th>
+              <th className="sport-column" key={column.key} scope="col">
+                <ReportSportHeading column={column} />
+              </th>
             ))}
           </tr>
         </thead>
@@ -105,7 +71,7 @@ export function SchoolReportTable({
           ))}
         </tbody>
       </table>
-    </WideReportFrame>
+    </SchoolReportFrame>
   );
 }
 
@@ -127,11 +93,20 @@ export function ParticipantActivityTable({
     firstVisible: 0,
     lastVisible: Math.min(15, rows.length),
   });
-  const [columnWindow, setColumnWindow] = useState({
-    start: 1,
-    visible: Math.min(10, columns.length),
-  });
-
+  const columnWidths = useMemo(() => {
+    const longestName = rows.reduce(
+      (length, row) => Math.max(length, row.fullName.length),
+      0,
+    );
+    const longestSchool = rows.reduce(
+      (length, row) => Math.max(length, row.institutionName.length),
+      "Kõrgkool".length,
+    );
+    return {
+      "--participant-name-width": `${Math.max(190, longestName * 9 + 24)}px`,
+      "--participant-school-width": `${Math.max(100, longestSchool * 9 + 24)}px`,
+    } as CSSProperties;
+  }, [rows]);
   function sync() {
     const element = ref.current;
     if (!element) return;
@@ -149,15 +124,6 @@ export function ParticipantActivityTable({
       firstVisible,
       lastVisible,
     });
-    const available = Math.max(95, element.clientWidth - 605);
-    const visible = Math.max(1, Math.floor(available / 95));
-    setColumnWindow({
-      start: Math.min(
-        Math.max(1, Math.floor(element.scrollLeft / 95) + 1),
-        Math.max(1, columns.length - visible + 1),
-      ),
-      visible: Math.min(visible, columns.length),
-    });
   }
 
   function moveColumns(direction: -1 | 1) {
@@ -173,17 +139,6 @@ export function ParticipantActivityTable({
   return (
     <>
       <div className="report-column-navigation">
-        <span>
-          {columns.length} arvestuskategooriat · nähtaval veerud{" "}
-          {columns.length ? columnWindow.start : 0}–
-          {Math.min(
-            columns.length,
-            columnWindow.start + columnWindow.visible - 1,
-          )}{" "}
-          / {columns.length} · read{" "}
-          {rows.length ? rowWindow.firstVisible + 1 : 0}–{rowWindow.lastVisible}{" "}
-          / {rows.length}
-        </span>
         <div>
           <button
             className="secondary-button"
@@ -202,7 +157,10 @@ export function ParticipantActivityTable({
         </div>
       </div>
       <div className="wide-report-scroll" ref={ref} onScroll={sync}>
-        <table className="wide-report-table participant-report">
+        <table
+          className="wide-report-table participant-report"
+          style={columnWidths}
+        >
           <thead>
             <tr>
               <th>ID</th>
@@ -211,7 +169,9 @@ export function ParticipantActivityTable({
               <th>Kõrgkool</th>
               <th>Kokku</th>
               {columns.map((column) => (
-                <th key={column.key}>{column.label}</th>
+                <th className="sport-column" key={column.key} scope="col">
+                  <ReportSportHeading column={column} />
+                </th>
               ))}
             </tr>
           </thead>

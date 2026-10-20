@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { EventParticipantNameInput } from "@/components/event-participant-name-input";
 
 export function ParticipantFilters({
+  eventId,
   initialSearch,
   initialErrorsOnly,
   shown,
   total,
 }: {
+  eventId: string;
   initialSearch: string;
   initialErrorsOnly: boolean;
   shown: number;
@@ -46,11 +49,10 @@ export function ParticipantFilters({
 
   return (
     <div className="participant-filter-bar">
-      <input
-        aria-label="Otsi ID või nime"
-        placeholder="Otsi ID või nime"
+      <EventParticipantNameInput
+        eventId={eventId}
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={setQuery}
       />
       <label className="checkbox-label">
         <input

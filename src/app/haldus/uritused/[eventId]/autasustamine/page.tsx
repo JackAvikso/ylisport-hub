@@ -1,26 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { requireEventStaffAccess } from "@/auth/session";
 import {
   getAwardsData,
   sortAwardSports,
   type AwardPublicationState,
 } from "@/awards/service";
-
-function publicationLabel(state: AwardPublicationState) {
-  return state === "final"
-    ? "Lõplikud tulemused"
-    : state === "preliminary"
-      ? "Esialgsed tulemused"
-      : "Tulemus puudub";
-}
+import { getDatabase } from "@/db/client";
+import { awardReviewChecks } from "@/db/schema";
+import { AutoSubmitSelect } from "./auto-submit-select";
+import { AwardAccordion } from "./award-accordion";
 
 function categoryLabel(category: "M" | "N" | "mixed") {
   return category === "M"
     ? "Mehed"
     : category === "N"
       ? "Naised"
-      : "Ühisarvestus";
+      : "Segaarvestus";
 }
 
 function publicationTime(value: Date | null) {
@@ -39,25 +36,45 @@ export default async function AwardsPage({
   params: Promise<{ eventId: string }>;
   searchParams: Promise<{
     sport?: string;
-    category?: string;
+    state?: string;
     sort?: string;
   }>;
 }) {
   const { eventId } = await params;
   const query = await searchParams;
   await requireEventStaffAccess(eventId);
-  const data = await getAwardsData(eventId);
+  const [data, reviewedRows] = await Promise.all([
+    getAwardsData(eventId),
+    getDatabase()
+      .select({ itemKey: awardReviewChecks.itemKey })
+      .from(awardReviewChecks)
+      .where(eq(awardReviewChecks.eventId, eventId)),
+  ]);
   if (!data) notFound();
-  const selectedCategory = new Set(["M", "N", "mixed"]).has(
-    query.category ?? "",
-  )
-    ? query.category
-    : undefined;
+  const reviewedKeys = new Set(reviewedRows.map((row) => row.itemKey));
+  const selectedState: AwardPublicationState | undefined =
+    query.state === "hidden" ||
+    query.state === "preliminary" ||
+    query.state === "final"
+      ? query.state
+      : undefined;
   const selectedSort = query.sort === "updated" ? "updated" : "order";
   const shownSports = sortAwardSports(
-    data.sports.filter((sport) => !query.sport || sport.id === query.sport),
+    data.sports.filter(
+      (sport) =>
+        (!query.sport || sport.id === query.sport) &&
+        (!selectedState || sport.publicationState === selectedState),
+    ),
     selectedSort,
   );
+  const valuableState: AwardPublicationState = data.valuableParticipants.length
+    ? data.event.representativeAwardsLockedAt
+      ? "final"
+      : "preliminary"
+    : "hidden";
+  const showActivity =
+    !selectedState || data.activityPublicationState === selectedState;
+  const showValuable = !selectedState || valuableState === selectedState;
 
   return (
     <>
@@ -86,91 +103,47 @@ export default async function AwardsPage({
         </div>
       </header>
 
-      <section className="data-panel awards-activity-section">
-        <div className="awards-section-heading">
-          <div>
-            <span className="eyebrow">AKTIIVSUSAUHINNAD</span>
-            <h2>Kõige aktiivsemad osalejad</h2>
-          </div>
-          <span className={`public-status ${data.activityPublicationState}`}>
-            {publicationLabel(data.activityPublicationState)}
-          </span>
-        </div>
-        {data.activityPublicationState === "hidden" ? (
-          <p className="empty-state">Tulemus puudub</p>
-        ) : (
-          <div className="activity-winner-grid">
-            {(["M", "N"] as const).map((sex) => (
-              <section key={sex}>
-                <h3>{sex === "M" ? "Mehed" : "Naised"}</h3>
-                {data.activityWinners[sex].length ? (
-                  <div className="award-table-wrap">
-                    <table className="award-table">
-                      <thead>
-                        <tr>
-                          <th>Koht</th>
-                          <th>ID</th>
-                          <th>Nimi</th>
-                          <th>Kõrgkool</th>
-                          <th>Osalusi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.activityWinners[sex].map((winner) => (
-                          <tr key={winner.participantId}>
-                            <td>{winner.place}</td>
-                            <td>{winner.externalId}</td>
-                            <td>
-                              <strong>{winner.fullName}</strong>
-                            </td>
-                            <td>{winner.institutionName}</td>
-                            <td>{winner.total}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <p className="empty-row">Tulemus puudub</p>
-                )}
-              </section>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <form className="data-panel awards-filter">
+      <form className="data-panel awards-filter" data-no-unsaved-warning>
         <label>
           Spordiala
-          <select name="sport" defaultValue={query.sport ?? ""}>
+          <AutoSubmitSelect
+            defaultValue={query.sport ?? ""}
+            key={query.sport ?? ""}
+            name="sport"
+          >
             <option value="">Kõik spordialad</option>
             {data.sports.map((sport) => (
               <option key={sport.id} value={sport.id}>
                 {sport.displayOrder}. {sport.name}
               </option>
             ))}
-          </select>
+          </AutoSubmitSelect>
         </label>
         <label>
           Järjestus
-          <select name="sort" defaultValue={selectedSort}>
+          <AutoSubmitSelect
+            defaultValue={selectedSort}
+            key={selectedSort}
+            name="sort"
+          >
             <option value="order">Spordialade järjekord</option>
             <option value="updated">Viimati muudetud</option>
-          </select>
+          </AutoSubmitSelect>
         </label>
         <label>
-          Arvestus
-          <select name="category" defaultValue={selectedCategory ?? ""}>
-            <option value="">Kõik arvestused</option>
-            <option value="M">Mehed</option>
-            <option value="N">Naised</option>
-            <option value="mixed">Ühisarvestus</option>
-          </select>
+          Tulemuse olek
+          <AutoSubmitSelect
+            defaultValue={selectedState ?? ""}
+            key={selectedState ?? ""}
+            name="state"
+          >
+            <option value="">Kõik olekud</option>
+            <option value="preliminary">Esialgne tulemus</option>
+            <option value="final">Kinnitatud tulemus</option>
+            <option value="hidden">Tulemus puudub</option>
+          </AutoSubmitSelect>
         </label>
-        <button className="primary-button" type="submit">
-          Filtreeri
-        </button>
-        {query.sport || selectedCategory || selectedSort === "updated" ? (
+        {query.sport || selectedState || selectedSort === "updated" ? (
           <Link
             className="secondary-button"
             href={`/haldus/uritused/${eventId}/autasustamine`}
@@ -180,44 +153,132 @@ export default async function AwardsPage({
         ) : null}
       </form>
 
+      {showActivity ? (
+        <AwardAccordion
+          eventId={eventId}
+          note={
+            data.activityPublicationState === "hidden" ? undefined : "Avaldatud"
+          }
+          reviewKey="activity"
+          reviewed={reviewedKeys.has("activity")}
+          state={data.activityPublicationState}
+          title="Kõige aktiivsemad osalejad"
+        >
+          {data.activityPublicationState === "hidden" ? (
+            <p className="empty-state">Tulemus puudub</p>
+          ) : (
+            <div className="activity-winner-grid">
+              {(["M", "N"] as const).map((sex) => (
+                <section key={sex}>
+                  <h3>{sex === "M" ? "Mehed" : "Naised"}</h3>
+                  {data.activityWinners[sex].length ? (
+                    <div className="award-table-wrap">
+                      <table className="award-table">
+                        <thead>
+                          <tr>
+                            <th>Koht</th>
+                            <th>ID</th>
+                            <th>Nimi</th>
+                            <th>Kõrgkool</th>
+                            <th>Osalusi</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {data.activityWinners[sex].map((winner) => (
+                            <tr key={winner.participantId}>
+                              <td>{winner.place}</td>
+                              <td>{winner.externalId}</td>
+                              <td>
+                                <strong>{winner.fullName}</strong>
+                              </td>
+                              <td>{winner.institutionName}</td>
+                              <td>{winner.total}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="empty-row">Tulemus puudub</p>
+                  )}
+                </section>
+              ))}
+            </div>
+          )}
+        </AwardAccordion>
+      ) : null}
+
+      {showValuable ? (
+        <AwardAccordion
+          eventId={eventId}
+          note={`${data.valuableParticipants.length}/${data.valuableParticipantInstitutionCount} sisestatud`}
+          reviewKey="valuable"
+          reviewed={reviewedKeys.has("valuable")}
+          state={valuableState}
+          title="Väärtuslikumad osalejad"
+        >
+          <p className="awards-missing-institutions">
+            <strong>Puudu:</strong>{" "}
+            {data.valuableParticipantMissingInstitutions.length
+              ? data.valuableParticipantMissingInstitutions.join(", ")
+              : "ei ole"}
+          </p>
+          {data.valuableParticipants.length ? (
+            <div className="award-table-wrap">
+              <table className="award-table">
+                <thead>
+                  <tr>
+                    <th>Kõrgkool</th>
+                    <th>ID</th>
+                    <th>Nimi</th>
+                    <th>Sugu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.valuableParticipants.map((participant) => (
+                    <tr key={participant.institutionId}>
+                      <td>{participant.institutionName}</td>
+                      <td>{participant.externalId}</td>
+                      <td>
+                        <strong>{participant.fullName}</strong>
+                      </td>
+                      <td>{participant.sex}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="empty-state">Ükski kõrgkool ei ole valikut teinud.</p>
+          )}
+        </AwardAccordion>
+      ) : null}
+
       <div className="awards-sport-list">
         {shownSports.map((sport) => {
           const categories =
             sport.sexMode === "mixed"
               ? (["mixed"] as const)
               : (["M", "N"] as const);
-          const shownCategories = categories.filter(
-            (category) => !selectedCategory || category === selectedCategory,
-          );
           return (
-            <section className="data-panel award-sport-card" key={sport.id}>
-              <header className="awards-section-heading">
-                <div>
-                  <span className="module-number">
-                    {String(sport.displayOrder).padStart(2, "0")}
-                  </span>
-                  <h2>{sport.name}</h2>
-                </div>
-                <div className="award-publication-state">
-                  <span className={`public-status ${sport.publicationState}`}>
-                    {publicationLabel(sport.publicationState)}
-                  </span>
-                  <small>
-                    {sport.publicationState === "hidden"
-                      ? "Avaldamata"
-                      : `Avaldatud – ${publicationTime(sport.publishedAt) ?? "aeg puudub"}`}
-                  </small>
-                </div>
-              </header>
+            <AwardAccordion
+              eventId={eventId}
+              key={sport.id}
+              note={
+                sport.publicationState === "hidden"
+                  ? undefined
+                  : `Avaldatud ${publicationTime(sport.publishedAt) ?? "aeg puudub"}`
+              }
+              reviewKey={sport.id}
+              reviewed={reviewedKeys.has(sport.id)}
+              state={sport.publicationState}
+              title={sport.name}
+            >
               {sport.publicationState === "hidden" ? (
                 <p className="empty-state">Tulemus puudub</p>
-              ) : shownCategories.length === 0 ? (
-                <p className="empty-row">
-                  Valitud arvestust sellel alal ei ole.
-                </p>
               ) : (
                 <div className="award-category-grid">
-                  {shownCategories.map((category) => {
+                  {categories.map((category) => {
                     const placements = sport.placements.filter(
                       (placement) => placement.category === category,
                     );
@@ -296,64 +357,15 @@ export default async function AwardsPage({
                   })}
                 </div>
               )}
-            </section>
+            </AwardAccordion>
           );
         })}
       </div>
-
-      <section className="data-panel awards-activity-section awards-valuable-section">
-        <div className="awards-section-heading">
-          <div>
-            <span className="eyebrow">VÄÄRTUSLIKEMAD OSALEJAD</span>
-            <h2>Kõrgkoolide valikud</h2>
-            <p>
-              {data.valuableParticipants.length}/
-              {data.valuableParticipantInstitutionCount} sisestatud
-            </p>
-            <p className="awards-missing-institutions">
-              <strong>Puudu:</strong>{" "}
-              {data.valuableParticipantMissingInstitutions.length
-                ? data.valuableParticipantMissingInstitutions.join(", ")
-                : "ei ole"}
-            </p>
-          </div>
-          <span
-            className={`public-status ${data.event.representativeAwardsLockedAt ? "final" : "preliminary"}`}
-          >
-            {data.event.representativeAwardsLockedAt
-              ? "Avalik"
-              : "Sisestamisel"}
-          </span>
-        </div>
-        {data.valuableParticipants.length ? (
-          <div className="award-table-wrap">
-            <table className="award-table">
-              <thead>
-                <tr>
-                  <th>Kõrgkool</th>
-                  <th>ID</th>
-                  <th>Nimi</th>
-                  <th>Sugu</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.valuableParticipants.map((participant) => (
-                  <tr key={participant.institutionId}>
-                    <td>{participant.institutionName}</td>
-                    <td>{participant.externalId}</td>
-                    <td>
-                      <strong>{participant.fullName}</strong>
-                    </td>
-                    <td>{participant.sex}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="empty-state">Ükski kõrgkool ei ole valikut teinud.</p>
-        )}
-      </section>
+      {!showActivity && !showValuable && shownSports.length === 0 ? (
+        <p className="data-panel empty-state">
+          Valitud olekuga autasustamise tulemusi ei ole.
+        </p>
+      ) : null}
     </>
   );
 }

@@ -4,4 +4,5 @@ node_modules/
 work/
 drizzle/
 outputs/
+backups/
 pnpm-lock.yaml

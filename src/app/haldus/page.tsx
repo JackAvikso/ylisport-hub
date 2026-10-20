@@ -4,6 +4,20 @@ import { requireCurrentUser } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { events, eventUsers } from "@/db/schema";
 
+const eventDateFormatter = new Intl.DateTimeFormat("et-EE", {
+  dateStyle: "long",
+  timeZone: "Europe/Tallinn",
+});
+
+function eventDate(startsAt: Date | null, endsAt: Date | null) {
+  if (!startsAt) return "Kuupäev määramata";
+  const firstDay = eventDateFormatter.format(startsAt);
+  const lastDay = endsAt ? eventDateFormatter.format(endsAt) : null;
+  return lastDay && lastDay !== firstDay
+    ? `${firstDay} – ${lastDay}`
+    : firstDay;
+}
+
 export default async function ManagementHomePage() {
   const user = await requireCurrentUser();
   const db = getDatabase();
@@ -13,7 +27,8 @@ export default async function ManagementHomePage() {
         .select({
           id: events.id,
           name: events.name,
-          location: events.location,
+          startsAt: events.startsAt,
+          endsAt: events.endsAt,
           status: events.status,
           createdAt: events.createdAt,
         })
@@ -23,46 +38,51 @@ export default async function ManagementHomePage() {
         .orderBy(desc(events.createdAt));
 
   return (
-    <>
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">TÖÖLAUD</span>
-          <h1>Üritused</h1>
-          <p>Vali olemasolev üritus või loo uus võistluskeskkond.</p>
-        </div>
-        {user.isSystemAdmin ? (
-          <Link className="primary-button" href="/haldus/uritused/uus">
-            Loo üritus
-          </Link>
-        ) : null}
-      </header>
+    <div className="management-home">
+      <div className="management-home-inner">
+        <header className="page-header management-home-header">
+          <div>
+            <span className="eyebrow">TÖÖLAUD</span>
+            <h1>Üritused</h1>
+            <p>Vali olemasolev üritus või loo uus võistluskeskkond.</p>
+          </div>
+          {user.isSystemAdmin ? (
+            <Link
+              className="primary-button create-event-button"
+              href="/haldus/uritused/uus"
+            >
+              Loo üritus
+            </Link>
+          ) : null}
+        </header>
 
-      <section className="data-panel">
-        {eventList.length === 0 ? (
-          <div className="empty-state">
-            <h2>Ühtegi üritust ei ole veel loodud</h2>
-            <p>Alusta ürituse nimest, kuupäevadest ja toimumiskohast.</p>
-          </div>
-        ) : (
-          <div className="event-list">
-            {eventList.map((event) => (
-              <Link href={`/haldus/uritused/${event.id}`} key={event.id}>
-                <span>
-                  <strong>{event.name}</strong>
-                  <small>{event.location || "Toimumiskoht määramata"}</small>
-                </span>
-                <span className={`state state-${event.status}`}>
-                  {event.status === "draft"
-                    ? "Ettevalmistamisel"
-                    : event.status === "active"
-                      ? "Aktiivne"
-                      : "Lõpetatud"}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-    </>
+        <section className="management-home-events" aria-label="Ürituste valik">
+          {eventList.length === 0 ? (
+            <div className="empty-state">
+              <h2>Ühtegi üritust ei ole veel loodud</h2>
+              <p>Alusta ürituse nimest, kuupäevadest ja toimumiskohast.</p>
+            </div>
+          ) : (
+            <div className="event-list">
+              {eventList.map((event) => (
+                <Link href={`/haldus/uritused/${event.id}`} key={event.id}>
+                  <span>
+                    <strong>{event.name}</strong>
+                    <small>{eventDate(event.startsAt, event.endsAt)}</small>
+                  </span>
+                  <span className={`state state-${event.status}`}>
+                    {event.status === "draft"
+                      ? "Ettevalmistamisel"
+                      : event.status === "active"
+                        ? "Aktiivne"
+                        : "Lõpetatud"}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

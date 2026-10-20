@@ -3,12 +3,26 @@ import { activityCell, numberedColumns } from "./service";
 
 describe("report columns", () => {
   it("numbers mixed and separate categories without group headings", () => {
+    const columns = numberedColumns([
+      { id: "a", name: "100 m", displayOrder: 1, sexMode: "separate" },
+      { id: "b", name: "Võrkpall", displayOrder: 2, sexMode: "mixed" },
+    ]);
+    expect(columns.map((column) => column.label)).toEqual([
+      "01. 100 m M",
+      "02. 100 m N",
+      "03. Võrkpall",
+    ]);
     expect(
-      numberedColumns([
-        { id: "a", name: "100 m", displayOrder: 1, sexMode: "separate" },
-        { id: "b", name: "Võrkpall", displayOrder: 2, sexMode: "mixed" },
-      ]).map((column) => column.label),
-    ).toEqual(["01. 100 m M", "02. 100 m N", "03. Võrkpall"]);
+      columns.map(({ number, sportName, category }) => ({
+        number,
+        sportName,
+        category,
+      })),
+    ).toEqual([
+      { number: 1, sportName: "100 m", category: "M" },
+      { number: 2, sportName: "100 m", category: "N" },
+      { number: 3, sportName: "Võrkpall", category: "mixed" },
+    ]);
   });
 });
 

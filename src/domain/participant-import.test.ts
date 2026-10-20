@@ -29,9 +29,29 @@ describe("osalejate Exceli import", () => {
       externalId: "001",
       fullName: "Mari Maasik",
       sex: "N",
-      institutionName: "Tartu Ülikool",
+      institutionName: "TARTU ÜLIKOOL",
       comment: "Kapten",
       errors: [],
+    });
+  });
+
+  it("korrastab nimed, ID, kooli ja kommentaari tühikud", async () => {
+    const result = await parseParticipantWorkbook(
+      await workbookBuffer([
+        [
+          " 00 1 ",
+          "  mARI   maASIK-JÜRI ",
+          "n",
+          " tartu   ülikool ",
+          "  peamine   kapten ",
+        ],
+      ]),
+    );
+    expect(result.rows[0]).toMatchObject({
+      externalId: "001",
+      fullName: "Mari Maasik-Jüri",
+      institutionName: "TARTU ÜLIKOOL",
+      comment: "peamine kapten",
     });
   });
 

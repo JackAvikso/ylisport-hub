@@ -9,6 +9,7 @@ import {
   events,
   institutions,
   participants,
+  registrationLimits,
   representativeAssignments,
   results,
   sportLocks,
@@ -17,10 +18,11 @@ import {
 } from "@/db/schema";
 import { registrationDeadline } from "@/domain/sport";
 import {
-  closeRegistrationEditorAction,
-  deleteRegistrationAction,
   forceReleaseSportLockAction,
+  openRegistrationEditorAction,
 } from "../actions";
+import { CloseRegistrationEditorForm } from "./close-registration-editor-form";
+import { DeleteRegistrationForm } from "./delete-registration-form";
 import { LockHeartbeat } from "./lock-heartbeat";
 import { RegistrationForm } from "./registration-form";
 
@@ -55,12 +57,7 @@ export default async function RegistrationSportPage({
       .where(eq(institutions.eventId, eventId))
       .orderBy(asc(institutions.name)),
   ]);
-  if (
-    !sport ||
-    !event ||
-    (access.role === "representative" && !sport.openToRepresentatives)
-  )
-    notFound();
+  if (!sport || !event || !sport.openToRepresentatives) notFound();
   const [assignment] =
     access.role === "representative"
       ? await db
@@ -75,6 +72,29 @@ export default async function RegistrationSportPage({
           .limit(1)
       : [undefined];
   if (access.role === "representative" && !assignment) notFound();
+  const representativeSportTabs =
+    access.role === "representative"
+      ? await db
+          .select({ id: sports.id, name: sports.name })
+          .from(sports)
+          .innerJoin(
+            registrationLimits,
+            eq(registrationLimits.sportId, sports.id),
+          )
+          .where(
+            and(
+              eq(sports.eventId, eventId),
+              eq(sports.openToRepresentatives, true),
+              eq(sports.form, "team"),
+              eq(registrationLimits.institutionId, assignment!.institutionId),
+              gt(registrationLimits.maximumEntries, 0),
+            ),
+          )
+          .orderBy(asc(sports.displayOrder))
+      : [];
+  const sportTabs = [
+    ...new Map(representativeSportTabs.map((row) => [row.id, row])).values(),
+  ];
 
   const [lock] = await db
     .select({
@@ -178,9 +198,42 @@ export default async function RegistrationSportPage({
           institutionName: member.institutionName!,
         }))
     : [];
+  const representativeTeamView =
+    access.role === "representative" && sport.form === "team";
+  const registrationForm = editing ? (
+    <RegistrationForm
+      key={editingEntry?.entry.id ?? "new"}
+      eventId={eventId}
+      sportId={sportId}
+      form={sport.form}
+      teamMaxSize={sport.teamMaxSize}
+      teamMinSize={sport.teamMinSize}
+      role={access.role}
+      ownInstitutionId={assignment?.institutionId ?? null}
+      institutions={institutionRows}
+      deadlineIso={deadline.toISOString()}
+      initialEntry={
+        editingEntry
+          ? {
+              id: editingEntry.entry.id,
+              teamName: editingEntry.entry.teamName,
+              representedInstitutionId:
+                editingEntry.entry.representedInstitutionId,
+              members: editingMembers,
+            }
+          : undefined
+      }
+    />
+  ) : null;
 
   return (
-    <>
+    <div
+      className={
+        access.role === "representative"
+          ? undefined
+          : "staff-workflow-page staff-registration-page"
+      }
+    >
       <header className="page-header">
         <div>
           <span className="eyebrow">REGISTREERIMINE</span>
@@ -200,13 +253,64 @@ export default async function RegistrationSportPage({
             }).format(deadline)}
           </p>
         </div>
-        <Link
-          className="secondary-button"
-          href={`/haldus/uritused/${eventId}/registreerimine`}
-        >
-          Tagasi ülevaatesse
-        </Link>
+        <div className="header-actions">
+          {sport.form === "team" ? (
+            <a
+              className="secondary-button"
+              href={`/api/events/${eventId}/sports/${sportId}/teams/xlsx`}
+            >
+              Expordi võistkonnad Excelisse
+            </a>
+          ) : null}
+          {access.role === "representative" &&
+          representativeCanEdit &&
+          !lock ? (
+            <form action={openRegistrationEditorAction}>
+              <input name="eventId" type="hidden" value={eventId} />
+              <input name="sportId" type="hidden" value={sportId} />
+              <button className="primary-button" type="submit">
+                Ava muutmiseks
+              </button>
+            </form>
+          ) : null}
+          {ownLock ? (
+            <CloseRegistrationEditorForm eventId={eventId} sportId={sportId} />
+          ) : (
+            <Link
+              className="secondary-button"
+              href={`/haldus/uritused/${eventId}/registreerimine`}
+            >
+              Tagasi ülevaatesse
+            </Link>
+          )}
+        </div>
       </header>
+      {representativeTeamView && sportTabs.length > 0 ? (
+        <nav
+          aria-label="Vali spordiala"
+          className="lodging-unit-tabs registration-sport-tabs"
+        >
+          {sportTabs.map((item) =>
+            ownLock && item.id !== sportId ? (
+              <span
+                aria-disabled="true"
+                key={item.id}
+                title="Sulge muutmine enne ala vahetamist"
+              >
+                {item.name}
+              </span>
+            ) : (
+              <Link
+                aria-current={item.id === sportId ? "page" : undefined}
+                href={`/haldus/uritused/${eventId}/registreerimine/${item.id}`}
+                key={item.id}
+              >
+                {item.name}
+              </Link>
+            ),
+          )}
+        </nav>
+      ) : null}
       {edit === "1" && !editing ? (
         <p className="form-error">
           Muutmisrežiim ei ole saadaval.{" "}
@@ -218,8 +322,26 @@ export default async function RegistrationSportPage({
         </p>
       ) : null}
       {editing ? <LockHeartbeat eventId={eventId} sportId={sportId} /> : null}
-      {editing ? (
-        <section>
+      {editing && representativeTeamView && !editingEntry ? (
+        <details className="registration-add-accordion" open>
+          <summary className="registration-team-summary">
+            <span className="registration-team-icon" aria-hidden="true">
+              +
+            </span>
+            <span className="registration-team-summary-main">
+              <strong>Lisa võistkond</strong>
+              <small>Vali osalejad nime või ID järgi</small>
+            </span>
+            <span className="registration-team-chevron" aria-hidden="true">
+              ⌄
+            </span>
+          </summary>
+          <div className="registration-team-accordion-body">
+            {registrationForm}
+          </div>
+        </details>
+      ) : editing && !representativeTeamView ? (
+        <section className="registration-editor-section">
           <div className="section-heading">
             <div>
               <h2>
@@ -228,8 +350,9 @@ export default async function RegistrationSportPage({
                   : `Lisa ${sport.form === "team" ? "võistkond" : "individuaalosaleja"}`}
               </h2>
               <p>
-                Sugu, nimi, ID ja tegelik kõrgkool tulevad alati osalejate
-                alusandmetest.
+                {editingEntry && sport.form === "team"
+                  ? "Muuda võistkonna nime ja liikmeid: eemalda seniseid või otsi uusi nime või ID järgi."
+                  : "Sugu, nimi, ID ja tegelik kõrgkool tulevad alati osalejate alusandmetest."}
               </p>
             </div>
             {editingEntry ? (
@@ -238,27 +361,7 @@ export default async function RegistrationSportPage({
               </Link>
             ) : null}
           </div>
-          <RegistrationForm
-            eventId={eventId}
-            sportId={sportId}
-            form={sport.form}
-            teamMaxSize={sport.teamMaxSize}
-            role={access.role}
-            ownInstitutionId={assignment?.institutionId ?? null}
-            institutions={institutionRows}
-            deadlineIso={deadline.toISOString()}
-            initialEntry={
-              editingEntry
-                ? {
-                    id: editingEntry.entry.id,
-                    teamName: editingEntry.entry.teamName,
-                    representedInstitutionId:
-                      editingEntry.entry.representedInstitutionId,
-                    members: editingMembers,
-                  }
-                : undefined
-            }
-          />
+          {registrationForm}
         </section>
       ) : null}
       <section className="data-panel">
@@ -266,53 +369,160 @@ export default async function RegistrationSportPage({
           <div>
             <h2>Registreeringud</h2>
             <p>
-              {entryRows.length} kirjet · tulemuse loob süsteem kohe olekuga
-              „Tulemus puudub“.
+              {entryRows.length}{" "}
+              {entryRows.length === 1 ? "registreering" : "registreeringut"}
             </p>
           </div>
-          {editing ? (
-            <form action={closeRegistrationEditorAction}>
-              <input name="eventId" type="hidden" value={eventId} />
-              <input name="sportId" type="hidden" value={sportId} />
-              <button className="primary-button" type="submit">
-                Salvesta ja sule
-              </button>
-            </form>
-          ) : null}
         </div>
         <div className="registration-list">
           {entryRows.length === 0 ? (
             <p className="empty-state">Registreeringuid ei ole.</p>
           ) : (
-            entryRows.map(({ entry, institutionName, resultStatus }) => {
+            entryRows.map(({ entry, institutionName, resultStatus }, index) => {
               const entryMembersList = members.filter(
                 (member) => member.entryId === entry.id,
               );
+              const teamName =
+                entry.teamName ??
+                entryMembersList[0]?.fullName ??
+                "Nimetu kirje";
               const canChange =
                 editing &&
                 (access.role !== "representative" ||
                   resultStatus === "missing");
+              if (representativeTeamView) {
+                return (
+                  <details
+                    className="registration-team-accordion"
+                    key={entry.id}
+                    open={
+                      editingEntry?.entry.id === entry.id ||
+                      (!editingEntry && index === 0)
+                    }
+                  >
+                    <summary className="registration-team-summary">
+                      <span
+                        className="registration-team-icon"
+                        aria-hidden="true"
+                      >
+                        {index + 1}
+                      </span>
+                      <span className="registration-team-summary-main">
+                        <strong>{teamName}</strong>
+                        <small>
+                          {institutionName ?? "Kõrgkool määramata"} ·{" "}
+                          {entryMembersList.length} liiget
+                        </small>
+                      </span>
+                      {entry.registrationWarningCodes.length > 0 ? (
+                        <span className="registration-team-warning">
+                          {entry.registrationWarningCodes.length} hoiatust
+                        </span>
+                      ) : null}
+                      <span
+                        className="registration-team-chevron"
+                        aria-hidden="true"
+                      >
+                        ⌄
+                      </span>
+                    </summary>
+                    <div className="registration-team-accordion-body">
+                      <div className="registration-team-members">
+                        <span>Võistkonna liikmed</span>
+                        <ol>
+                          {entryMembersList.map((member) => (
+                            <li key={member.participantId}>
+                              <span className="registration-member-order">
+                                {member.memberOrder}.
+                              </span>
+                              <strong>{member.fullName}</strong>
+                              <small>
+                                ID {member.externalId} · {member.sex} ·{" "}
+                                {member.institutionName}
+                              </small>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                      {entry.registrationWarningCodes.map((warning) => (
+                        <em className="warning-text" key={warning}>
+                          {warningLabels[warning] ?? warning}
+                        </em>
+                      ))}
+                      {canChange ? (
+                        <div className="registration-actions">
+                          {editingEntry?.entry.id === entry.id ? (
+                            <Link className="secondary-button" href="?edit=1">
+                              Tühista muutmine
+                            </Link>
+                          ) : (
+                            <Link
+                              className="secondary-button"
+                              href={`?edit=1&entryId=${entry.id}`}
+                            >
+                              Muuda
+                            </Link>
+                          )}
+                          <DeleteRegistrationForm
+                            eventId={eventId}
+                            sportId={sportId}
+                            entryId={entry.id}
+                            label={teamName}
+                          />
+                        </div>
+                      ) : null}
+                      {editingEntry?.entry.id === entry.id ? (
+                        <section className="registration-team-edit">
+                          <h3>Muuda võistkonda</h3>
+                          <p>Muuda võistkonna nime ja liikmeid.</p>
+                          {registrationForm}
+                        </section>
+                      ) : null}
+                    </div>
+                  </details>
+                );
+              }
               return (
                 <article className="registration-row" key={entry.id}>
                   <div>
                     <strong>
+                      {sport.form === "team"
+                        ? "Võistkonna nimi: "
+                        : "Osaleja: "}
                       {entry.teamName ??
                         entryMembersList[0]?.fullName ??
                         "Nimetu kirje"}
                     </strong>
-                    <span>
-                      {institutionName} · kategooria {entry.category} ·{" "}
-                      {resultStatus === "missing"
-                        ? "Tulemus puudub"
-                        : resultStatus?.toUpperCase()}
-                    </span>
-                    {entryMembersList.map((member) => (
-                      <small key={member.participantId}>
-                        {member.memberOrder}. {member.fullName},{" "}
-                        {member.externalId}, {member.sex},{" "}
-                        {member.institutionName}
-                      </small>
-                    ))}
+                    {institutionName ? (
+                      <span>Kõrgkool: {institutionName}</span>
+                    ) : null}
+                    {sport.form === "team" ? (
+                      <div className="registration-team-members">
+                        <span>Võistkonna liikmed</span>
+                        <ol>
+                          {entryMembersList.map((member) => (
+                            <li key={member.participantId}>
+                              <span className="registration-member-order">
+                                {member.memberOrder}.
+                              </span>
+                              <strong>{member.fullName}</strong>
+                              <small>
+                                ID {member.externalId} · {member.sex} ·{" "}
+                                {member.institutionName}
+                              </small>
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    ) : (
+                      entryMembersList.map((member) => (
+                        <small key={member.participantId}>
+                          {member.memberOrder}. {member.fullName},{" "}
+                          {member.externalId}, {member.sex},{" "}
+                          {member.institutionName}
+                        </small>
+                      ))
+                    )}
                     {entry.registrationWarningCodes.map((warning) => (
                       <em className="warning-text" key={warning}>
                         {warningLabels[warning] ?? warning}
@@ -327,26 +537,16 @@ export default async function RegistrationSportPage({
                       >
                         Muuda
                       </Link>
-                      <form action={deleteRegistrationAction}>
-                        <input name="eventId" type="hidden" value={eventId} />
-                        <input name="sportId" type="hidden" value={sportId} />
-                        <input name="entryId" type="hidden" value={entry.id} />
-                        {resultStatus !== "missing" ? (
-                          <label className="toggle-row">
-                            <input
-                              name="confirmResultDeletion"
-                              type="checkbox"
-                            />
-                            Kustuta ka tulemus
-                          </label>
-                        ) : null}
-                        <button
-                          className="link-button danger-link"
-                          type="submit"
-                        >
-                          Kustuta
-                        </button>
-                      </form>
+                      <DeleteRegistrationForm
+                        eventId={eventId}
+                        sportId={sportId}
+                        entryId={entry.id}
+                        label={
+                          entry.teamName ??
+                          entryMembersList[0]?.fullName ??
+                          "Nimetu kirje"
+                        }
+                      />
                     </div>
                   ) : null}
                 </article>
@@ -371,6 +571,6 @@ export default async function RegistrationSportPage({
           </form>
         </section>
       ) : null}
-    </>
+    </div>
   );
 }

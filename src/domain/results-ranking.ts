@@ -5,7 +5,8 @@ import {
 } from "./scoring";
 
 export type ResultRankingConfig = {
-  resultType: "points" | "manual_place" | "time" | "points_and_time";
+  resultType:
+    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
   pointsDirection: "ascending" | "descending" | null;
   combinedPrimary: "points" | "time" | null;
 };
@@ -30,7 +31,8 @@ export function hasCompleteResult(
   config: ResultRankingConfig,
 ): boolean {
   if (result.status !== "valid") return false;
-  if (config.resultType === "points") return result.points != null;
+  if (config.resultType === "points" || config.resultType === "non_stop")
+    return result.points != null;
   if (config.resultType === "manual_place") return result.manualPlace != null;
   if (config.resultType === "time") return result.elapsedCentiseconds != null;
   return result.points != null && result.elapsedCentiseconds != null;
@@ -51,7 +53,7 @@ function compare(
 ): number {
   if (config.resultType === "manual_place")
     return left.manualPlace! - right.manualPlace!;
-  if (config.resultType === "points")
+  if (config.resultType === "points" || config.resultType === "non_stop")
     return numericCompare(
       left.points!,
       right.points!,
@@ -85,7 +87,8 @@ function tied(
 ): boolean {
   if (config.resultType === "manual_place")
     return left.manualPlace === right.manualPlace;
-  if (config.resultType === "points") return left.points === right.points;
+  if (config.resultType === "points" || config.resultType === "non_stop")
+    return left.points === right.points;
   if (config.resultType === "time")
     return left.elapsedCentiseconds === right.elapsedCentiseconds;
   return (

@@ -62,6 +62,35 @@ describe("result workbook parser", () => {
     ).toBe(true);
   });
 
+  it("sums all imported interim scores and keeps incomplete rows unfinished", async () => {
+    const parsed = await parseResultWorkbook(
+      await workbook(
+        ["ID", "Vahetulemus 1", "Vahetulemus 2", "Vahetulemus 3"],
+        [
+          ["1", 1.25, 2.5, 3],
+          ["2", 1, "", 2],
+        ],
+      ),
+      {
+        form: "individual",
+        teamMaxSize: null,
+        resultType: "points",
+        pointsSegmentsCount: 3,
+        timeHasSeparateStart: false,
+      },
+    );
+    expect(parsed.rows[0]).toMatchObject({
+      points: 6.75,
+      status: "valid",
+      pointSegments: ["1.25", "2.5", "3"],
+    });
+    expect(parsed.rows[1]).toMatchObject({
+      points: 3,
+      status: "missing",
+      pointSegments: ["1", null, "2"],
+    });
+  });
+
   it("rejects a team with too few members", async () => {
     const parsed = await parseResultWorkbook(
       await workbook(
@@ -71,6 +100,7 @@ describe("result workbook parser", () => {
       {
         form: "team",
         teamMaxSize: 2,
+        teamMinSize: 2,
         resultType: "manual_place",
         timeHasSeparateStart: false,
       },
@@ -78,5 +108,68 @@ describe("result workbook parser", () => {
     expect(parsed.rows[0].errors).toContain(
       "Võistkonnas peab olema vähemalt 2 liiget.",
     );
+  });
+
+  it("reads seconds and hundredths as separate time columns", async () => {
+    const parsed = await parseResultWorkbook(
+      await workbook(
+        ["ID", "Tund", "Minut", "Sekund", "Sajandik"],
+        [["1", 1, 2, 3, 45]],
+      ),
+      {
+        form: "individual",
+        teamMaxSize: null,
+        resultType: "time",
+        timeHasSeparateStart: false,
+      },
+    );
+    expect(parsed.rows[0]).toMatchObject({
+      finishCentiseconds: 372345,
+      status: "valid",
+      errors: [],
+    });
+  });
+
+  it("keeps old templates with decimal seconds in the sajandik column readable", async () => {
+    const parsed = await parseResultWorkbook(
+      await workbook(["ID", "Tund", "Minut", "Sajandik"], [["1", 1, 2, 3.45]]),
+      {
+        form: "individual",
+        teamMaxSize: null,
+        resultType: "time",
+        timeHasSeparateStart: false,
+      },
+    );
+    expect(parsed.rows[0].finishCentiseconds).toBe(372345);
+  });
+
+  it("reads separate start and finish time components", async () => {
+    const parsed = await parseResultWorkbook(
+      await workbook(
+        [
+          "ID",
+          "Stardi tund",
+          "Stardi minut",
+          "Stardi sekund",
+          "Stardi sajandik",
+          "Lõpu tund",
+          "Lõpu minut",
+          "Lõpu sekund",
+          "Lõpu sajandik",
+        ],
+        [["1", 0, 1, 2, 3, 0, 2, 4, 5]],
+      ),
+      {
+        form: "individual",
+        teamMaxSize: null,
+        resultType: "time",
+        timeHasSeparateStart: true,
+      },
+    );
+    expect(parsed.rows[0]).toMatchObject({
+      startCentiseconds: 6203,
+      finishCentiseconds: 12405,
+      errors: [],
+    });
   });
 });

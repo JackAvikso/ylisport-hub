@@ -79,7 +79,7 @@ Administraator määrab menüüs **Registreerimislimiidid** igale kõrgkoolile j
 - Tühi limiidiväli tähendab 0.
 - Võistkonnaalal tähendab limiit võistkondade arvu.
 - Individuaalalal tähendab limiit individuaalosalejate arvu.
-- Ühisarvestusega alal on üks ühine limiit.
+- Segaarvestusega alal on üks ühine limiit.
 - Meeste ja naiste eraldi arvestusega alal on eraldi meeste ja naiste limiit.
 - Individuaalosaleja või võistkonna kategooria määratakse osalejate soo põhjal automaatselt.
 
@@ -109,7 +109,7 @@ Esindaja näeb ainult neid spordialasid, mis on esindajatele registreerimiseks l
 
 Näited:
 
-- ühisarvestus: `Võrkpall 5/6`;
+- segaarvestus: `Võrkpall 5/6`;
 - eraldi arvestus: `Mehed 2/3 · Naised 3/3`.
 
 Võimalikud olekud:
@@ -136,14 +136,14 @@ Esindaja valib spordiala, lisab võistkonna nime ning otsib ja lisab liikmed nim
 - Seadistatud liikmete arv on maksimum, mitte kohustuslik täpne suurus.
 - Sama võistkonna juba lisatud inimesi otsingutulemustes uuesti ei näidata.
 - Võistkonna nimi peab olema sama spordiala piires unikaalne, suur- ja väiketähti eirates.
-- Võistkond ja selle paremuspunktid kuuluvad registreeringu loonud ehk esindatavale kõrgkoolile.
+- Võistkond ja selle tulemuspunktid kuuluvad registreeringu loonud ehk esindatavale kõrgkoolile.
 - Liikme aktiivsuskord kuulub liikme tegelikule kõrgkoolile.
 
 Teise kõrgkooli liige on võistkonnas lubatud. Sellisel juhul kuvatakse kollane hoiatus, kuid salvestamist ei blokeerita. Võistkonna tasemel kuvatakse esindatav kõrgkool ja liikmete juures nende tegelikud kõrgkoolid.
 
 ### 8.1. Sooline kontroll
 
-- Ühisarvestusega alal võivad võistkonnas olla M-, N- või segakoosseis.
+- Segaarvestusega alal võivad võistkonnas olla M-, N- või segakoosseis.
 - Meeste ja naiste eraldi arvestusega alal peab võistkond koosnema ainult meestest või ainult naistest.
 - M/N eraldi alale ei saa segasoolist võistkonda registreerida administraator, sisestaja ega kõrgkooli esindaja.
 - Kategooriat ei saa käsitsi valida; see tuletatakse liikmete soo põhjal.
@@ -156,7 +156,7 @@ See otsus asendab varasema kavatsuse luua M/N eraldi arvestusega alal segasoolis
 - Esindaja saab individuaalalale registreerida ainult oma kõrgkooli osalejaid.
 - Teise kõrgkooli individuaalosaleja valimine on blokeeritud.
 - Meeste ja naiste eraldi arvestuses kasutatakse automaatselt osaleja soole vastavat limiiti.
-- Ühisarvestuses kasutatakse ühist limiiti.
+- Segaarvestuses kasutatakse ühist limiiti.
 - Individuaalregistreeringul ei ole võistkonna nime ega liikmete arvu välja.
 
 ## 10. Duplikaadid
@@ -191,24 +191,24 @@ Duplikaadihoiatus ei blokeeri registreerimist ega tulemuste sisestamist. Aktiivs
 - Tulemusega registreeringut ei saa kõrgkooli esindaja muuta ega kustutada.
 - Tulemusega registreeringut saavad muuta või kustutada administraator ja sisestaja.
 
-Tulemusega registreeringu kustutamisel kuvatakse kinnitus, et kustutatakse ka tulemus ning paremus- ja aktiivsusarvestus arvutatakse uuesti.
+Tulemusega registreeringu kustutamisel kuvatakse kinnitus, et kustutatakse ka tulemus ning tulemus- ja aktiivsusarvestus arvutatakse uuesti.
 
 ## 13. Esindatav ja tegelik kõrgkool
 
 Võistkonnal on kaks erinevat tähendust kandvat kõrgkooliandmestikku:
 
-- **Esindatav kõrgkool** – kõrgkool, mille nimel registreering loodi; selle limiiti registreering kasutab ja sellele lähevad võistkonna paremuspunktid.
+- **Esindatav kõrgkool** – kõrgkool, mille nimel registreering loodi; selle limiiti registreering kasutab ja sellele lähevad võistkonna tulemuspunktid.
 - **Liikme tegelik kõrgkool** – osalejate failis olev kõrgkool; sellele läheb liikme aktiivsuskord.
 
 Kui väärtused erinevad, kuvatakse kollane hoiatus. Tulemuste vaates kuvatakse võistkonna tasemel esindatav kõrgkool ja liikmete juures tegelikud kõrgkoolid. Exceli ja täieliku PDF-i väljundid sisaldavad vajaduse korral mõlemat välja.
 
-See otsus asendab varasema reegli, mille järgi eri kõrgkoolide liikmetega võistkonna paremuspunktid läksid esimese sisestatud liikme kõrgkoolile.
+See otsus asendab varasema reegli, mille järgi eri kõrgkoolide liikmetega võistkonna tulemuspunktid läksid esimese sisestatud liikme kõrgkoolile.
 
 ## 14. Osalejate põhiandmete muutmise mõju
 
 - Osaleja nime või ID muutus kandub automaatselt registreeringutesse ja tulemustesse.
 - Kui sugu ei muutu, jääb registreering kehtima.
-- Ühisarvestusega alal ei tekita soo muutmine soolist kategooriaviga.
+- Segaarvestusega alal ei tekita soo muutmine soolist kategooriaviga.
 - M/N eraldi arvestusega alal kontrollitakse registreering ja limiit pärast soo muutmist uuesti.
 - Kui soo muutus teeb võistkonna segasooliseks või tekitab muu kategooriakonflikti, märgitakse registreering punase veaga.
 - Veaga ala lõplikke tulemusi ei saa enne parandamist kinnitada.
@@ -292,7 +292,7 @@ Iga kirje sisaldab kasutajat, aega, tegevust ning võimaluse korral vana ja uut 
 17. Võistkonnas on 1 liige → salvestamine blokeeritakse.
 18. Liikmeid on rohkem kui maksimum → salvestamine blokeeritakse.
 19. M/N eraldi alal muutub koosseis segasooliseks → salvestamine blokeeritakse kõigil rollidel.
-20. Ühisarvestusega alal on segasooline koosseis → salvestamine on lubatud.
+20. Segaarvestusega alal on segasooline koosseis → salvestamine on lubatud.
 21. Võistkonnas on teise kooli liige → kuvatakse kollane hoiatus, kuid salvestamine õnnestub.
 22. Sama võistkonnanimi erinevas tõstus → nimi loetakse duplikaadiks ja salvestamine blokeeritakse.
 
@@ -310,7 +310,7 @@ Iga kirje sisaldab kasutajat, aega, tegevust ning võimaluse korral vana ja uut 
 29. Administraator kustutab tulemusega registreeringu ja kinnitab hoiatuse → registreering, tulemus ja sellest sõltuvad arvestused uuendatakse.
 30. Administraator muudab osaleja ID-d → uus ID kajastub registreeringus ja tulemuses.
 31. Soo muutmine tekitab M/N eraldi alal segakoosseisu → registreering märgitakse veaga ja lõplike tulemuste kinnitamine blokeeritakse.
-32. Teise kooli liige saab võistkonnaga koha → paremuspunkt läheb esindatavale koolile, aktiivsuskord liikme tegelikule koolile.
+32. Teise kooli liige saab võistkonnaga koha → tulemuspunkt läheb esindatavale koolile, aktiivsuskord liikme tegelikule koolile.
 
 ### 17.7. Samaaegne töö
 
@@ -330,7 +330,7 @@ Mooduli ühendamisel tuleb muuta või täiendada:
 - registreerimislimiitide andmemudelit;
 - võistkonna andmeid esindatava kõrgkooliga;
 - tulemuste sisestamise eeltäitmist registreeringutest;
-- paremusarvestust, et võistkonna punkt läheks esindatavale kõrgkoolile;
+- tulemusarvestust, et võistkonna punkt läheks esindatavale kõrgkoolile;
 - aktiivsusarvestust, et liikme osaluskord jääks tema tegelikule kõrgkoolile;
 - osalejate muutmise ja kustutamise mõjuahelat;
 - spordiala taseme lukustamist;
@@ -344,7 +344,7 @@ Avalik vaade registreeringuid ei kuva. Registreeritud osaleja või võistkond j�
 Moodul tuleb põhinõuetega ühendada alles pärast selle kavandi kinnitamist. Ühendamisel tuleb teadlikult asendada kaks varasemat reeglit:
 
 1. M/N eraldi arvestuses ei teki enam segasoolistele võistkondadele kolmandat arvestuskategooriat; segasooline koosseis on blokeeritud kõigile rollidele.
-2. Eri kõrgkoolide liikmetega võistkonna paremuspunkt ei lähe enam esimese liikme koolile, vaid registreeringu esindatavale kõrgkoolile.
+2. Eri kõrgkoolide liikmetega võistkonna tulemuspunkt ei lähe enam esimese liikme koolile, vaid registreeringu esindatavale kõrgkoolile.
 
 ### 19.1. Põhitööfaili vastuolude ja täienduste kontrollnimekiri
 
@@ -357,8 +357,8 @@ Moodul tuleb põhinõuetega ühendada alles pärast selle kavandi kinnitamist. �
 - täiendada senist sooreeglit: M/N eraldi võistkonnaalal kasutatakse sugu ka osalemisõiguse kontrollimiseks ning segasooline võistkond blokeeritakse;
 - eemaldada kolmanda „Segavõistkonnad“ arvestuse loomise reegel M/N eraldi alalt;
 - muuta eri kõrgkoolide liikmetega võistkonna hoiatus punasest blokeeriva vea värvist kollaseks mitteblokeerivaks hoiatuseks;
-- asendada esimese liikme kõrgkooli põhine paremuspunkt registreeringu esindatava kõrgkooliga;
-- eemaldada osaleja kustutamise mõjuahelast eeldus, et esimese liikme kustutamine muudab automaatselt paremuspunktide kõrgkooli;
+- asendada esimese liikme kõrgkooli põhine tulemuspunkt registreeringu esindatava kõrgkooliga;
+- eemaldada osaleja kustutamise mõjuahelast eeldus, et esimese liikme kustutamine muudab automaatselt tulemuspunktide kõrgkooli;
 - lisada osaleja kustutamise kinnitusse seotud registreeringud ja limiidikohtade vabastamine;
 - lisada tulemuste tabelisse ja täielikku eksporti vajaduse korral eraldi „Esindatav kõrgkool“ ning liikmete tegelikud kõrgkoolid;
 - täiendada tulemuste sisestamist registreeringutest automaatselt tekkivate „Tulemus puudub“ ridadega;
@@ -377,6 +377,8 @@ Olemasolevate ürituste turvalised vaikeväärtused:
 - olemasolevaid tulemusi registreeringuteks automaatselt tagasi ei teisendata.
 
 ## 20. Kinnitatud mock-up'id
+
+See fail on varasem nõuete ja mock-up'ide hetkeseis. Esindaja vaate kehtiv visuaalne lahendus on kirjeldatud failis [`docs/ESINDAJA-VAATE-DISAIN.md`](../docs/ESINDAJA-VAATE-DISAIN.md); vastuolu korral lähtub uus kujundustöö sellest juhisest.
 
 Mock-up'id kinnitavad peamised kasutajateekonnad ja olekud. Pildiloome käigus tekkida võivad juhuslikud teksti- või arvumoonutused ei asenda käesoleva dokumendi kirjalikke reegleid.
 

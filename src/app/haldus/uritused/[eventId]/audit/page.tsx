@@ -1,16 +1,33 @@
-import { desc, eq } from "drizzle-orm";
-import { requireEventAdmin } from "@/auth/session";
+import Link from "next/link";
+import { count, desc, eq } from "drizzle-orm";
+import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { auditLogs, users } from "@/db/schema";
+import { auditActionLabel, auditEntityLabel } from "./labels";
+
+const PAGE_SIZE = 50;
 
 export default async function EventAuditPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { eventId } = await params;
-  await requireEventAdmin(eventId);
-  const rows = await getDatabase()
+  const query = await searchParams;
+  await requireEventStaffAccess(eventId);
+  const db = getDatabase();
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(auditLogs)
+    .where(eq(auditLogs.eventId, eventId));
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const requestedPage = Number(query.page ?? 1);
+  const page = Number.isSafeInteger(requestedPage)
+    ? Math.min(Math.max(1, requestedPage), pages)
+    : 1;
+  const rows = await db
     .select({
       id: auditLogs.id,
       createdAt: auditLogs.createdAt,
@@ -22,8 +39,9 @@ export default async function EventAuditPage({
     .from(auditLogs)
     .leftJoin(users, eq(users.id, auditLogs.actorUserId))
     .where(eq(auditLogs.eventId, eventId))
-    .orderBy(desc(auditLogs.createdAt))
-    .limit(200);
+    .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
 
   return (
     <>
@@ -31,7 +49,7 @@ export default async function EventAuditPage({
         <div>
           <span className="eyebrow">ÜRITUS</span>
           <h1>Auditilogi</h1>
-          <p>Viimased 200 üritusega seotud kriitilist muudatust.</p>
+          <p>Üritusega seotud muudatused, uuemad kirjed eespool.</p>
         </div>
       </header>
       <section className="data-panel">
@@ -55,15 +73,39 @@ export default async function EventAuditPage({
                   }).format(row.createdAt)}
                 </time>
                 <span>{row.username ?? "Süsteem"}</span>
-                <strong>{row.action}</strong>
+                <strong>{auditActionLabel(row.action)}</strong>
                 <span>
-                  {row.entityType}
+                  {auditEntityLabel(row.entityType)}
                   {row.entityId ? ` · ${row.entityId}` : ""}
                 </span>
               </div>
             ))
           )}
         </div>
+        {total > 0 ? (
+          <nav
+            className="pagination audit-pagination"
+            aria-label="Auditilogi lehed"
+          >
+            <span>
+              Kirjed {(page - 1) * PAGE_SIZE + 1}–
+              {Math.min(page * PAGE_SIZE, total)} / {total} · leht {page}/
+              {pages}
+            </span>
+            <div>
+              {page > 1 ? (
+                <Link className="secondary-button" href={`?page=${page - 1}`}>
+                  Uuemad
+                </Link>
+              ) : null}
+              {page < pages ? (
+                <Link className="secondary-button" href={`?page=${page + 1}`}>
+                  Vanemad
+                </Link>
+              ) : null}
+            </div>
+          </nav>
+        ) : null}
       </section>
     </>
   );

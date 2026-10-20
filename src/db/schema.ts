@@ -35,6 +35,7 @@ export const resultType = pgEnum("result_type", [
   "manual_place",
   "time",
   "points_and_time",
+  "non_stop",
 ]);
 export const sortDirection = pgEnum("sort_direction", [
   "ascending",
@@ -77,6 +78,25 @@ export const exportState = pgEnum("export_state", [
   "failed",
 ]);
 export const exportFormat = pgEnum("export_format", ["xlsx", "pdf", "zip"]);
+export const lodgingUnitKind = pgEnum("lodging_unit_kind", [
+  "hotel",
+  "hostel",
+  "house",
+]);
+export const lodgingBookingState = pgEnum("lodging_booking_state", [
+  "available",
+  "reserved",
+]);
+export const lodgingPriceGroup = pgEnum("lodging_price_group", [
+  "hotel_single",
+  "hotel_double",
+  "hotel_quad",
+  "hotel_suite",
+  "hostel_double",
+  "hostel_quad",
+  "hostel_six",
+  "house",
+]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -153,6 +173,12 @@ export const events = pgTable(
     description: text("description"),
     location: varchar("location", { length: 240 }),
     logoPath: text("logo_path"),
+    themeColor: varchar("theme_color", { length: 7 })
+      .notNull()
+      .default("#29B473"),
+    activityMinimumParticipants: integer("activity_minimum_participants")
+      .notNull()
+      .default(0),
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     status: eventStatus("status").notNull().default("draft"),
@@ -255,6 +281,8 @@ export const sports = pgTable(
     form: sportForm("form").notNull(),
     sexMode: sexMode("sex_mode").notNull(),
     teamMaxSize: integer("team_max_size"),
+    teamMinSize: integer("team_min_size"),
+    pointsSegmentsCount: integer("points_segments_count"),
     resultType: resultType("result_type").notNull(),
     pointsDirection: sortDirection("points_direction"),
     combinedPrimary: combinedPrimary("combined_primary"),
@@ -315,6 +343,200 @@ export const representativeAssignments = pgTable(
   ],
 );
 
+export const lodgingUnits = pgTable(
+  "lodging_units",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: varchar("name", { length: 160 }).notNull(),
+    kind: lodgingUnitKind("kind").notNull(),
+    displayOrder: integer("display_order").notNull(),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("lodging_units_name_unique").on(table.name),
+    uniqueIndex("lodging_units_order_unique").on(table.displayOrder),
+  ],
+);
+
+export const lodgingRooms = pgTable(
+  "lodging_rooms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    unitId: uuid("unit_id")
+      .notNull()
+      .references(() => lodgingUnits.id, { onDelete: "cascade" }),
+    roomNumber: varchar("room_number", { length: 40 }).notNull(),
+    floor: varchar("floor", { length: 80 }),
+    roomType: varchar("room_type", { length: 160 }).notNull(),
+    capacity: integer("capacity").notNull(),
+    priceGroup: lodgingPriceGroup("price_group").notNull(),
+    largeRoomNote: boolean("large_room_note").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("lodging_rooms_unit_number_unique").on(
+      table.unitId,
+      table.roomNumber,
+    ),
+    index("lodging_rooms_unit_idx").on(table.unitId, table.active),
+  ],
+);
+
+export const lodgingSchools = pgTable(
+  "lodging_schools",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 240 }).notNull(),
+    normalizedName: varchar("normalized_name", { length: 240 }).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("lodging_schools_event_name_unique").on(
+      table.eventId,
+      table.normalizedName,
+    ),
+  ],
+);
+
+export const lodgingRepresentativeAssignments = pgTable(
+  "lodging_representative_assignments",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lodgingSchoolId: uuid("lodging_school_id")
+      .notNull()
+      .references(() => lodgingSchools.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.userId] }),
+    index("lodging_representative_school_idx").on(
+      table.eventId,
+      table.lodgingSchoolId,
+    ),
+  ],
+);
+
+export const lodgingSettings = pgTable(
+  "lodging_settings",
+  {
+    eventId: uuid("event_id")
+      .primaryKey()
+      .references(() => events.id, { onDelete: "cascade" }),
+    representativeOpen: boolean("representative_open").notNull().default(false),
+    shareToken: varchar("share_token", { length: 80 }),
+    shareCreatedAt: timestamp("share_created_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("lodging_settings_share_token_unique").on(table.shareToken),
+  ],
+);
+
+export const lodgingEventPrices = pgTable(
+  "lodging_event_prices",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    priceGroup: lodgingPriceGroup("price_group").notNull(),
+    priceCents: integer("price_cents").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.priceGroup] })],
+);
+
+export const lodgingBookings = pgTable(
+  "lodging_bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    unitId: uuid("unit_id")
+      .notNull()
+      .references(() => lodgingUnits.id, { onDelete: "restrict" }),
+    roomId: uuid("room_id").references(() => lodgingRooms.id, {
+      onDelete: "restrict",
+    }),
+    lodgingSchoolId: uuid("lodging_school_id").references(
+      () => lodgingSchools.id,
+      { onDelete: "set null" },
+    ),
+    organizerAssigned: boolean("organizer_assigned").notNull().default(false),
+    sponsorAssigned: boolean("sponsor_assigned").notNull().default(false),
+    state: lodgingBookingState("state").notNull().default("available"),
+    priceOverrideCents: integer("price_override_cents"),
+    wantsThursday: boolean("wants_thursday").notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("lodging_bookings_event_room_unique")
+      .on(table.eventId, table.roomId)
+      .where(sql`${table.roomId} is not null`),
+    uniqueIndex("lodging_bookings_event_house_unique")
+      .on(table.eventId, table.unitId)
+      .where(sql`${table.roomId} is null`),
+    index("lodging_bookings_school_idx").on(
+      table.eventId,
+      table.lodgingSchoolId,
+    ),
+  ],
+);
+
+export const lodgingRoomDetails = pgTable(
+  "lodging_room_details",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => lodgingRooms.id, { onDelete: "restrict" }),
+    info: text("info"),
+    extraBed: boolean("extra_bed").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.roomId] })],
+);
+
+export const lodgingGuests = pgTable(
+  "lodging_guests",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => lodgingRooms.id, { onDelete: "restrict" }),
+    slotNumber: integer("slot_number").notNull(),
+    fullName: varchar("full_name", { length: 240 }).notNull(),
+    updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.roomId, table.slotNumber] }),
+    index("lodging_guests_event_idx").on(table.eventId),
+  ],
+);
+
 export const institutionMvpSelections = pgTable(
   "institution_mvp_selections",
   {
@@ -361,6 +583,20 @@ export const registrationLimits = pgTable(
       table.institutionId,
       table.category,
     ),
+  ],
+);
+
+export const sportOrganizerLinks = pgTable(
+  "sport_organizer_links",
+  {
+    sportId: uuid("sport_id")
+      .primaryKey()
+      .references(() => sports.id, { onDelete: "cascade" }),
+    token: varchar("token", { length: 80 }),
+    createdAt: timestamp("created_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("sport_organizer_links_token_unique").on(table.token),
   ],
 );
 
@@ -435,11 +671,14 @@ export const results = pgTable(
       .notNull()
       .references(() => entries.id, { onDelete: "cascade" }),
     status: resultStatus("status").notNull().default("missing"),
+    pointSegments: jsonb("point_segments").$type<Array<string | null>>(),
     points: numeric("points", { precision: 18, scale: 4 }),
     manualPlace: integer("manual_place"),
     startCentiseconds: integer("start_centiseconds"),
     finishCentiseconds: integer("finish_centiseconds"),
     elapsedCentiseconds: integer("elapsed_centiseconds"),
+    shotPutCentimeters: integer("shot_put_centimeters"),
+    longJumpCentimeters: integer("long_jump_centimeters"),
     rankFrom: integer("rank_from"),
     rankTo: integer("rank_to"),
     performancePoints: numeric("performance_points", {
@@ -533,12 +772,66 @@ export const publications = pgTable(
   ],
 );
 
+export const resultErrorReports = pgTable(
+  "result_error_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    sportId: uuid("sport_id").references(() => sports.id, {
+      onDelete: "cascade",
+    }),
+    participantExternalId: varchar("participant_external_id", {
+      length: 80,
+    }).notNull(),
+    problem: text("problem").notNull(),
+    internalNote: text("internal_note").notNull().default(""),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedByUserId: uuid("resolved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (table) => [
+    index("result_error_reports_event_open_idx").on(
+      table.eventId,
+      table.resolvedAt,
+      table.createdAt,
+    ),
+  ],
+);
+
+export const systemIssueArchives = pgTable(
+  "system_issue_archives",
+  {
+    issueKey: varchar("issue_key", { length: 240 }).primaryKey(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    sportId: uuid("sport_id").references(() => sports.id, {
+      onDelete: "set null",
+    }),
+    source: varchar("source", { length: 80 }).notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    href: text("href").notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    resolvedByUserId: uuid("resolved_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+  },
+  (table) => [index("system_issue_archives_event_idx").on(table.eventId)],
+);
+
 export const auditLogs = pgTable(
   "audit_logs",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
     eventId: uuid("event_id").references(() => events.id, {
-      onDelete: "set null",
+      onDelete: "cascade",
     }),
     actorUserId: uuid("actor_user_id").references(() => users.id, {
       onDelete: "set null",
@@ -556,6 +849,26 @@ export const auditLogs = pgTable(
   (table) => [
     index("audit_logs_event_created_idx").on(table.eventId, table.createdAt),
   ],
+);
+
+export const awardReviewChecks = pgTable(
+  "award_review_checks",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    itemKey: varchar("item_key", { length: 80 }).notNull(),
+    sportId: uuid("sport_id").references(() => sports.id, {
+      onDelete: "cascade",
+    }),
+    checkedByUserId: uuid("checked_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    checkedAt: timestamp("checked_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.eventId, table.itemKey] })],
 );
 
 export const exportJobs = pgTable(

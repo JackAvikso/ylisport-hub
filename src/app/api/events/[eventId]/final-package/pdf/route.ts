@@ -40,7 +40,7 @@ export async function GET(
   const performance = await getPerformanceReport(eventId);
   const performancePdf = await PDFDocument.load(
     await createReportPdf({
-      title: "Kõrgkoolide paremusarvestus",
+      title: "Kõrgkoolide tulemusarvestus",
       columns: performance.columns,
       schoolRows: performance.rows,
     }),

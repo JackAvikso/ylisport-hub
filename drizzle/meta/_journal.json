@@ -71,6 +71,97 @@
       "when": 1790036764284,
       "tag": "0009_windy_celestials",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1790094110026,
+      "tag": "0010_deep_killmonger",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792450000000,
+      "tag": "0011_team_limits_and_point_segments",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792450000001,
+      "tag": "0012_odd_masked_marvel",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792450000002,
+      "tag": "0013_worried_energizer",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792450000003,
+      "tag": "0014_non_stop",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792450000004,
+      "tag": "0015_sport_organizer_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792450000005,
+      "tag": "0016_system_issue_archives",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792450000006,
+      "tag": "0017_event_theme_color",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792517644612,
+      "tag": "0018_condemned_maelstrom",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792520000000,
+      "tag": "0019_general_result_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1792523166455,
+      "tag": "0020_activity_minimum_participants",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792524317684,
+      "tag": "0021_sponsor_lodging",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1792530000000,
+      "tag": "0022_award_review_checks",
+      "breakpoints": true
     }
   ]
 }

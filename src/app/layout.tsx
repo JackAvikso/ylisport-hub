@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Spordiarvestus",
+  title: "Ylisport Hub",
   description: "Spordivõistluste tulemuste keskne haldus ja avaldamine",
 };
 

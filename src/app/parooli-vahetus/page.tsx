@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireCurrentUser } from "@/auth/session";
+import { logoutAction } from "@/app/login/actions";
 import { PasswordForm } from "./password-form";
 
 export default async function PasswordChangePage() {
@@ -12,6 +13,11 @@ export default async function PasswordChangePage() {
         <h1>Vali uus parool</h1>
         <p>Ajutine parool tuleb enne töölaua kasutamist välja vahetada.</p>
         <PasswordForm />
+        <form action={logoutAction} style={{ marginTop: 16 }}>
+          <button className="secondary-button" type="submit">
+            Logi välja
+          </button>
+        </form>
       </section>
     </main>
   );

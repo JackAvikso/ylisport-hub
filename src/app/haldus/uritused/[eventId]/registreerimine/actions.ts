@@ -91,6 +91,8 @@ export async function openRegistrationEditorAction(
     redirect(
       `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Spordiala ei leitud.")}`,
     );
+  if (!sport.openToRepresentatives)
+    redirect(`/haldus/uritused/${eventId}/registreerimine`);
   if (event.status === "finished")
     redirect(
       `/haldus/uritused/${eventId}/registreerimine?error=${encodeURIComponent("Lõpetatud üritust ei saa muuta.")}`,
@@ -322,7 +324,8 @@ export async function createRegistrationAction(
       .limit(1),
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
   ]);
-  if (!sport || !event) return { error: "Spordiala ei leitud." };
+  if (!sport || !event || !sport.openToRepresentatives)
+    return { error: "Selle ala eelregistreerimine ei ole avatud." };
   if (event.status === "finished")
     return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
 
@@ -366,9 +369,12 @@ export async function createRegistrationAction(
     return { error: "Individuaalalal vali täpselt üks osaleja." };
   if (
     sport.form === "team" &&
-    (uniqueIds.length < 2 || uniqueIds.length > (sport.teamMaxSize ?? 10))
+    (uniqueIds.length < (sport.teamMinSize ?? 2) ||
+      uniqueIds.length > (sport.teamMaxSize ?? 50))
   )
-    return { error: `Võistkonnas peab olema 2–${sport.teamMaxSize} liiget.` };
+    return {
+      error: `Võistkonnas peab olema ${sport.teamMinSize ?? 2}–${sport.teamMaxSize} liiget.`,
+    };
   const memberRows = uniqueIds.length
     ? await db
         .select()
@@ -513,10 +519,29 @@ export async function createRegistrationAction(
   });
 
   let capacityConflict = false;
+  let teamSizeConflict = false;
   await db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`,
     );
+    if (sport.form === "team") {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`team-size:${sportId}`}, 0))`,
+      );
+      const [liveSport] = await tx
+        .select({ minimum: sports.teamMinSize, maximum: sports.teamMaxSize })
+        .from(sports)
+        .where(eq(sports.id, sportId))
+        .limit(1);
+      if (
+        !liveSport ||
+        orderedMembers.length < (liveSport.minimum ?? 2) ||
+        orderedMembers.length > (liveSport.maximum ?? 50)
+      ) {
+        teamSizeConflict = true;
+        return;
+      }
+    }
     const [[liveLimit], [{ liveUsed }]] = await Promise.all([
       tx
         .select({ maximum: registrationLimits.maximumEntries })
@@ -623,6 +648,11 @@ export async function createRegistrationAction(
       error:
         "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet.",
     };
+  if (teamSizeConflict)
+    return {
+      error:
+        "Võistkonna liikmete piir muutus. Värskenda vaadet ja proovi uuesti.",
+    };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
   return { success: "Salvestatud." };
@@ -662,7 +692,7 @@ export async function updateRegistrationAction(
       .where(and(eq(entries.id, entryId), eq(entries.sportId, sportId)))
       .limit(1),
   ]);
-  if (!sport || !event || !existing)
+  if (!sport || !event || !existing || !sport.openToRepresentatives)
     return { error: "Registreeringut ei leitud." };
   if (event.status === "finished")
     return { error: "Lõpetatud ürituse registreeringuid ei saa muuta." };
@@ -716,9 +746,12 @@ export async function updateRegistrationAction(
     return { error: "Individuaalalal vali täpselt üks osaleja." };
   if (
     sport.form === "team" &&
-    (uniqueIds.length < 2 || uniqueIds.length > (sport.teamMaxSize ?? 10))
+    (uniqueIds.length < (sport.teamMinSize ?? 2) ||
+      uniqueIds.length > (sport.teamMaxSize ?? 50))
   )
-    return { error: `Võistkonnas peab olema 2–${sport.teamMaxSize} liiget.` };
+    return {
+      error: `Võistkonnas peab olema ${sport.teamMinSize ?? 2}–${sport.teamMaxSize} liiget.`,
+    };
   const memberRows = uniqueIds.length
     ? await db
         .select()
@@ -865,10 +898,29 @@ export async function updateRegistrationAction(
   });
 
   let capacityConflict = false;
+  let teamSizeConflict = false;
   await db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`${sportId}:${representedInstitutionId}:${category}`}, 0))`,
     );
+    if (sport.form === "team") {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`team-size:${sportId}`}, 0))`,
+      );
+      const [liveSport] = await tx
+        .select({ minimum: sports.teamMinSize, maximum: sports.teamMaxSize })
+        .from(sports)
+        .where(eq(sports.id, sportId))
+        .limit(1);
+      if (
+        !liveSport ||
+        orderedMembers.length < (liveSport.minimum ?? 2) ||
+        orderedMembers.length > (liveSport.maximum ?? 50)
+      ) {
+        teamSizeConflict = true;
+        return;
+      }
+    }
     const [[liveLimit], [{ liveUsed }]] = await Promise.all([
       tx
         .select({ maximum: registrationLimits.maximumEntries })
@@ -970,6 +1022,11 @@ export async function updateRegistrationAction(
       error:
         "Registreerimislimiidi viimane koht täitus teise kasutaja salvestusega. Värskenda vaadet.",
     };
+  if (teamSizeConflict)
+    return {
+      error:
+        "Võistkonna liikmete piir muutus. Värskenda vaadet ja proovi uuesti.",
+    };
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
   return { success: "Salvestatud." };
@@ -1010,7 +1067,12 @@ export async function deleteRegistrationAction(
       .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
       .limit(1),
   ]);
-  if (!row || !sport) return;
+  if (
+    !row ||
+    !sport ||
+    (access.role === "representative" && !sport.openToRepresentatives)
+  )
+    return;
   if (access.role === "representative") {
     const [assignment] = await db
       .select({ institutionId: representativeAssignments.institutionId })
@@ -1029,11 +1091,6 @@ export async function deleteRegistrationAction(
     )
       return;
   }
-  if (
-    row.resultStatus !== "missing" &&
-    formData.get("confirmResultDeletion") !== "on"
-  )
-    return;
   await db.transaction(async (tx) => {
     await tx.delete(entries).where(eq(entries.id, entryId));
     await recalculateSportRankings(tx, sport);

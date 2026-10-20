@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Projekti töökorraldus
+
+Enne iga järgmist arendusmuudatust küsi kasutajalt eraldi, kas töö jääb lokaalseks või tuleb muudatus avaldada. Ära juuruta muudatusi vaikimisi. Praegu on avalikult ligipääsetav Railway `test` keskkond aadressil `https://ylisport-hub-test.up.railway.app/`; eraldi tootmiskeskkonda pole dokumenteeritud. Kui kasutaja ütleb „live“, täpsusta sihtkeskkond enne juurutamist. See reegel kehtib ka siis, kui mõnes varasemas töövoorus avaldamine oli lubatud.

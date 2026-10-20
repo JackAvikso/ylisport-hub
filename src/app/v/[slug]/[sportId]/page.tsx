@@ -3,16 +3,24 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicResultTable } from "@/components/public-result-table";
 import { PublicResultSearch } from "@/components/public-result-search";
+import { PublicResultHeader } from "@/components/public-result-header";
+import { FestivalPublicLayout } from "@/components/festival-public-layout";
 import { getDatabase } from "@/db/client";
 import { events, publications } from "@/db/schema";
 import { getSportResultData } from "@/results/service";
+import { matchesParticipantSearch } from "@/participants/search";
+import { ReportErrorForm } from "../report-error-form";
 
 export default async function PublicSportPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; sportId: string }>;
+  searchParams: Promise<{ q?: string; person?: string }>;
 }) {
   const { slug, sportId } = await params;
+  const search = await searchParams;
+  const query = (search.q ?? "").trim().slice(0, 100);
   const db = getDatabase();
   const [event] = await db
     .select()
@@ -39,49 +47,89 @@ export default async function PublicSportPage({
       .filter((member) => member.entryId === row.entry.id)
       .map((member) => ({
         rowId: `participant-${member.participantId}-${row.entry.id}`,
-        label: `${member.fullName}, ${member.externalId}`,
-        search: `${member.externalId} ${member.fullName}`,
+        participantId: member.participantId,
+        externalId: member.externalId,
+        fullName: member.fullName,
+        institutionName: member.institutionName,
       })),
   );
+  const matchedRowIds = query
+    ? searchTargets
+        .filter((target) =>
+          search.person
+            ? target.participantId === search.person
+            : matchesParticipantSearch(
+                query,
+                target.externalId,
+                target.fullName,
+              ),
+        )
+        .map((target) => target.rowId)
+    : [];
   return (
-    <main className="public-shell">
-      <header className="public-result-header">
-        <div>
-          <Link href={`/v/${slug}`}>← Kõik spordialad</Link>
+    <FestivalPublicLayout eventName={event.name} logoPath={event.logoPath}>
+      <PublicResultHeader
+        actions={
+          <div className="public-export-actions">
+            <ReportErrorForm
+              selectedSportId={sportId}
+              slug={slug}
+              sports={[{ id: sportId, name: data.sport.name }]}
+            />
+            {publication.state === "final" ? (
+              <Link
+                className="primary-button"
+                href={`/api/public/${slug}/sports/${sportId}/pdf`}
+              >
+                PDF
+              </Link>
+            ) : null}
+          </div>
+        }
+        backHref={`/v/${slug}`}
+        backLabel="Kõik spordialad"
+        note={
+          publication.state === "preliminary" ? (
+            <p className="preliminary-note">
+              Esialgsed tulemused võivad veel muutuda.
+            </p>
+          ) : null
+        }
+        title={data.sport.name}
+      />
+      <PublicResultSearch
+        action={`/v/${encodeURIComponent(slug)}/${encodeURIComponent(sportId)}`}
+        initialQuery={query}
+        matchCount={matchedRowIds.length}
+        targets={searchTargets}
+      />
+      {query ? (
+        <section
+          className="data-panel public-report-panel public-search-results"
+          id="otsingu-tulemused"
+        >
+          <h2>Sinu tulemused</h2>
+          {matchedRowIds.length ? (
+            <PublicResultTable
+              data={data}
+              rowIdPrefix="search-result"
+              rowIds={matchedRowIds}
+            />
+          ) : (
+            <p>Tulemusi ei leitud.</p>
+          )}
+        </section>
+      ) : null}
+      <section className="data-panel public-report-panel">
+        <div className="public-result-state-row">
           <span className={`public-status ${publication.state}`}>
             {publication.state === "final"
               ? "Lõplikud tulemused"
               : "Esialgsed tulemused"}
           </span>
-          <h1>{data.sport.name}</h1>
-          <p>
-            {event.name} · {event.location}
-          </p>
-          {publication.state === "preliminary" ? (
-            <p className="preliminary-note">
-              Esialgsed tulemused võivad veel muutuda.
-            </p>
-          ) : null}
         </div>
-        <div className="public-export-actions">
-          <Link
-            className="secondary-button"
-            href={`/api/public/${slug}/sports/${sportId}/xlsx`}
-          >
-            Excel
-          </Link>
-          {publication.state === "final" ? (
-            <Link
-              className="primary-button"
-              href={`/api/public/${slug}/sports/${sportId}/pdf`}
-            >
-              PDF
-            </Link>
-          ) : null}
-        </div>
-      </header>
-      <PublicResultSearch targets={searchTargets} />
-      <PublicResultTable data={data} />
-    </main>
+        <PublicResultTable data={data} />
+      </section>
+    </FestivalPublicLayout>
   );
 }

@@ -48,6 +48,18 @@ describe("autasustamise aktiivsusjärjestus", () => {
   it("ei lisa nullaktiivsusega osalejaid", () => {
     expect(rankActivityWinners([row("1", "N", 0)], "N")).toEqual([]);
   });
+
+  it("kuvab kümme kohta ja kaasab jagatud kümnenda koha", () => {
+    const rows = Array.from({ length: 11 }, (_, index) =>
+      row(String(index + 1), "M", index < 9 ? 20 - index : 10),
+    );
+    const winners = rankActivityWinners(rows, "M", 10);
+    expect(winners).toHaveLength(11);
+    expect(winners.slice(-2).map((winner) => winner.place)).toEqual([
+      "10.–11.",
+      "10.–11.",
+    ]);
+  });
 });
 
 describe("väärtuslikema osaleja täituvus", () => {

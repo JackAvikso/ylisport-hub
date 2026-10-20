@@ -15,7 +15,7 @@ function categoryLabel(category: "M" | "N" | "mixed") {
     ? "Mehed"
     : category === "N"
       ? "Naised"
-      : "Ühisarvestus";
+      : "Segaarvestus";
 }
 
 function publicationTime(value: Date | null) {
@@ -38,7 +38,7 @@ function styleHeader(row: ExcelJS.Row) {
 
 export async function createAwardsXlsx(data: AwardsData): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "Spordiarvestus";
+  workbook.creator = "Ylisport Hub";
   const sportsSheet = workbook.addWorksheet("Spordialad", {
     views: [{ state: "frozen", ySplit: 2 }],
   });

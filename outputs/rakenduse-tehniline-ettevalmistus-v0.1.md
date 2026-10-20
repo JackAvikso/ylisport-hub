@@ -1,8 +1,10 @@
-# Spordiarvestuse rakenduse tehniline ettevalmistus v0.1
+# Ylisport Hubi rakenduse tehniline ettevalmistus v0.1
 
 Kuupäev: 21.09.2026  
 Staatus: arenduseelne tehniline lähteplaan  
 Funktsionaalsete nõuete alus: `nouete-vahekokkuvote-v0.2.md`
+
+Esindaja vaate kehtiv kujundus ja selle CSS-i lähtekohad on failis [`docs/ESINDAJA-VAATE-DISAIN.md`](../docs/ESINDAJA-VAATE-DISAIN.md); see arenduseelne lähteplaan ei määra hilisemaid visuaalseid detaile.
 
 ## 1. Kinnitatud tehnilised lähtekohad
 
@@ -46,7 +48,7 @@ Esimese versiooni jaoks on sobiv modulaarne monoliit: üks TypeScripti veebirake
 ### 2.2. Miks üks rakendus, mitte mikroteenused
 
 - Nõuete maht on suur, kuid kasutajate arv mõõdukas.
-- Ühe rakenduse sees on lihtsam hoida tulemuse, paremuspunktide, aktiivsuse ja avaldamise muudatused ühes transaktsioonis.
+- Ühe rakenduse sees on lihtsam hoida tulemuse, tulemuspunktide, aktiivsuse ja avaldamise muudatused ühes transaktsioonis.
 - Paigaldamine, varundamine ja veaotsing on lihtsamad.
 - Kood jagatakse siiski mooduliteks, et mõne osa hilisem eraldamine oleks võimalik.
 
@@ -67,7 +69,7 @@ Esimese versiooni jaoks on sobiv modulaarne monoliit: üks TypeScripti veebirake
 6. Kõrgkooli esindajate registreerimine ja koolipõhised limiidid.
 7. Individuaal- ja võistkonnatulemuste sisestamine.
 8. Kohtade, jagamiste, DSQ/DNS-i ja kombineeritud tulemuse arvutus.
-9. Paremus- ja aktiivsusarvestus.
+9. Tulemus- ja aktiivsusarvestus.
 10. Lukustamine, samaaegne töö ning muudatuste kooskõla.
 11. Avaldamine, kinnitamine ja taasavamine.
 12. Avalik tulemuste vaade ja isiklik otsing.
@@ -86,13 +88,13 @@ Kõigil kirjetel on tehniline sisemine UUID. Kasutajale nähtav osaleja ID jää
 - `user` – kasutajanimi, parooliräsi, konto olek ja parooli vahetamise nõue.
 - `event_user_role` – kasutaja roll konkreetsel üritusel.
 - `representative_assignment` – kõrgkooli esindaja seos ühe ürituse ja ühe kõrgkooliga.
-- `sport` – spordiala nimi, järjekorranumber, algusaeg, vorm, sooarvestus, tulemuse tüüp, paremusarvestuse lüliti, esindajale avamise lüliti ja olekud.
+- `sport` – spordiala nimi, järjekorranumber, algusaeg, vorm, sooarvestus, tulemuse tüüp, tulemusarvestuse lüliti, esindajale avamise lüliti ja olekud.
 - `registration_limit` – kõrgkooli ja ala limiit; eraldi M/N limiidid ainult eraldi arvestuse korral.
 - `entry` – individuaalne osalus või võistkond, võistkonna nimi, esindatav kõrgkool, kategooria ja olek.
 - `entry_member` – võistkonna liikme seos osalejaga ning liikmete järjekord.
 - `result` – sisestatud punktid, koht, stardi-/lõpuaeg, arvutatud aeg, DSQ/DNS või puuduv tulemus.
 - `sport_lock` – aktiivne sisestuslukk, omanik, sessioon, südamelöögi aeg ja aegumine.
-- `publication` – ala, paremusarvestuse või aktiivsusarvestuse avaldamisolek, versioon ja avaldamise aeg.
+- `publication` – ala, tulemusarvestuse või aktiivsusarvestuse avaldamisolek, versioon ja avaldamise aeg.
 - `audit_log` – kes, millal, mida ja millelt milleks muutis.
 - `export_job` – ekspordi liik, hetkeseis, sisendversioon ja valmis faili asukoht.
 
@@ -100,7 +102,7 @@ Kõigil kirjetel on tehniline sisemine UUID. Kasutajale nähtav osaleja ID jää
 
 - `participant.institution_id` on osaleja tegelik kõrgkool.
 - Võistkonna `entry.represented_institution_id` on kõrgkool, kelle alla võistkond registreeriti.
-- Võistkonna paremuspunktid lähevad esindatavale kõrgkoolile.
+- Võistkonna tulemuspunktid lähevad esindatavale kõrgkoolile.
 - Iga liikme aktiivsus läheb tema tegelikule kõrgkoolile.
 - Võistkonna liikmete sugu ja kõrgkool on alati osaleja alusandmetest; neid ei sisestata tulemuste või registreerimise vaates käsitsi.
 - Sooarvestuse valik on ainult `Sega` või `Mehed ja naised eraldi`.
@@ -131,7 +133,7 @@ Järgmised tegevused tehakse ühe andmebaasitransaktsioonina:
 - ala avaldamine või lõplik kinnitamine koos blokeerivate kontrollidega;
 - võistkonna koosseisu muutmine ja sellest tulenevad hoiatused.
 
-Arvutatud kohti, paremus- ja aktiivsuspunkte ei käsitleta ainsa tõeallikana. Algandmed on tulemused ja reeglid; koondid arvutatakse neist uuesti. Kiiruse jaoks võib koondeid vahemällu või arvutustabelisse salvestada, kuid neid peab saama deterministlikult taastada.
+Arvutatud kohti, tulemus- ja aktiivsuspunkte ei käsitleta ainsa tõeallikana. Algandmed on tulemused ja reeglid; koondid arvutatakse neist uuesti. Kiiruse jaoks võib koondeid vahemällu või arvutustabelisse salvestada, kuid neid peab saama deterministlikult taastada.
 
 ## 6. Lukustamine ja reaalajas uuendused
 
@@ -187,7 +189,7 @@ Arvutatud kohti, paremus- ja aktiivsuspunkte ei käsitleta ainsa tõeallikana. A
 
 - PDF luuakse eraldi printimiseks kujundatud HTML-vaatest Playwrighti/Chromiumi abil.
 - Tulemuste PDF on A4 püst- või rõhtpaigutuses vastavalt veergude arvule.
-- Väga lai paremus- või aktiivsuskoond jagatakse loetavateks leheplokkideks, korrates igal lehel isikut/kooli tuvastavaid veerge ja päiseid.
+- Väga lai tulemus- või aktiivsuskoond jagatakse loetavateks leheplokkideks, korrates igal lehel isikut/kooli tuvastavaid veerge ja päiseid.
 - Eksport kasutab konkreetset andmeversiooni, et faili sisu ei muutuks genereerimise ajal.
 
 ## 10. Jõudlus ja mahud
@@ -286,7 +288,7 @@ Varukoopia on kasulik ainult siis, kui taastamisprotseduur on päriselt läbi pr
 
 - alade loomine ning muutumatud põhiseaded pärast kasutuse algust;
 - sooarvestus, võistlusvorm, tulemuseliigid, algusaeg ja järjekord;
-- paremusarvestuse ja esindajale avamise lülitid.
+- tulemusarvestuse ja esindajale avamise lülitid.
 
 **Valmis, kui:** kõik kinnitatud alakonfiguratsioonid valideeritakse ja näidisfailid tekivad.
 
@@ -310,7 +312,7 @@ Varukoopia on kasulik ainult siis, kui taastamisprotseduur on päriselt läbi pr
 ### Etapp 6 – arvestused
 
 - kohad, jagamised, DSQ/DNS ja puuduvad tulemused;
-- paremuspunktid ning koolide koond;
+- tulemuspunktid ning koolide koond;
 - individuaalne ja koolide aktiivsus;
 - suured keritavad/virtualiseeritud koondtabelid.
 
@@ -321,7 +323,7 @@ Varukoopia on kasulik ainult siis, kui taastamisprotseduur on päriselt läbi pr
 - esialgne avaldamine, mahavõtmine, kinnitamine ja taasavamine;
 - avalik mobiilivaade, otsing ja QR-kood;
 - Exceli ning PDF-i eksport;
-- paremus- ja aktiivsuskoondite eraldi avaldamine.
+- tulemus- ja aktiivsuskoondite eraldi avaldamine.
 
 **Valmis, kui:** avalik vaade näitab ainult avaldatud versiooni ja ekspordid vastavad samale andmeseisule.
 
@@ -352,7 +354,7 @@ Esimene täielik vertikaalne rada annab varakult kontrollitava töötava tulemus
 
 | Risk | Mõju | Maandamine |
 |---|---|---|
-| Arvestusreegli vale tõlgendus | Vale paremusjärjestus | Reeglimootori sõltumatud automaattestid ja kinnitatud näidisandmestik |
+| Arvestusreegli vale tõlgendus | Vale tulemusjärjestus | Reeglimootori sõltumatud automaattestid ja kinnitatud näidisandmestik |
 | Samaaegsed muudatused | Andmete ülekirjutamine | DB-põhine lukk, versioonikontroll ja transaktsioonid |
 | Osaleja alusandmete muutmise ahelmõju | Kinnitatud/avaldatud tulemused vananevad | Mõjutatud alade automaatne tuvastus, taasavamine ja audit |
 | Väga lai koondtabel | Aeglane või loetamatu vaade/eksport | Virtualiseerimine, külmutatud veerud, osadeks jaotatud PDF |

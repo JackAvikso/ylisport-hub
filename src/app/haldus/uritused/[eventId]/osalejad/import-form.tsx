@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { importParticipantsAction } from "./actions";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import { FilePicker } from "@/components/file-picker";
 
 export function ParticipantImportForm({ eventId }: { eventId: string }) {
   const [state, action, pending] = useActionState(importParticipantsAction, {});
@@ -10,15 +11,15 @@ export function ParticipantImportForm({ eventId }: { eventId: string }) {
   return (
     <form action={action} onSubmit={onSubmit} className="upload-form">
       <input name="eventId" type="hidden" value={eventId} />
-      <label>
-        Osalejate Excel (.xlsx)
-        <input
+      <div className="app-file-field">
+        <span className="app-file-field-label">Osalejate Excel (.xlsx)</span>
+        <FilePicker
           name="file"
-          type="file"
           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           required
+          ariaLabel="Osalejate Exceli fail"
         />
-      </label>
+      </div>
       <button className="primary-button" disabled={pending} type="submit">
         {pending ? "Impordin…" : "Impordi osalejad"}
       </button>

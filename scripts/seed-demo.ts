@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { hashPassword } from "../src/auth/password";
 import { closeDatabase, getDatabase } from "../src/db/client";
 import {
@@ -29,7 +29,28 @@ if (existing && process.env.ALLOW_DEMO_RESET !== "yes")
   throw new Error(
     "Demoüritus on juba olemas. Uuesti loomiseks määra ALLOW_DEMO_RESET=yes.",
   );
-if (existing) await db.delete(events).where(eq(events.id, existing.id));
+if (existing) {
+  await db.transaction(async (tx) => {
+    const eventSports = await tx
+      .select({ id: sports.id })
+      .from(sports)
+      .where(eq(sports.eventId, existing.id));
+
+    if (eventSports.length) {
+      await tx.delete(entries).where(
+        inArray(
+          entries.sportId,
+          eventSports.map((sport) => sport.id),
+        ),
+      );
+    }
+
+    // Both participants and institutions cascade from the event, but the
+    // participant -> institution restriction requires participants to go first.
+    await tx.delete(participants).where(eq(participants.eventId, existing.id));
+    await tx.delete(events).where(eq(events.id, existing.id));
+  });
+}
 
 const passwordHash = await hashPassword(demoPassword);
 const accountSpecs = [
@@ -64,7 +85,7 @@ await db.transaction(async (tx) => {
   const [event] = await tx
     .insert(events)
     .values({
-      name: "Spordiarvestuse demo",
+      name: "Ylisport Hubi demo",
       publicSlug: "demo-voistlus",
       description:
         "Anonüümne proovivõistlus rakenduse funktsioonide kontrollimiseks.",

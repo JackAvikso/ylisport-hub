@@ -9,6 +9,8 @@ function columns(count: number): ReportColumn[] {
     key: `sport-${index}_mixed`,
     sportId: `sport-${index}`,
     category: "mixed" as const,
+    number: index + 1,
+    sportName: `Ala ${index + 1}`,
     label: `${String(index + 1).padStart(2, "0")}. Ala ${index + 1}`,
     order: index + 1,
   }));

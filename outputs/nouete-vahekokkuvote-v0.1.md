@@ -1,4 +1,4 @@
-# Spordiarvestuse tarkvara nõuete vahekokkuvõte v0.1
+# Ylisport Hubi tarkvara nõuete vahekokkuvõte v0.1
 
 Kuupäev: 20.09.2026  
 Staatus: tööversioon, kinnitatud senise vestluse põhjal
@@ -8,8 +8,8 @@ Staatus: tööversioon, kinnitatud senise vestluse põhjal
 Tarkvara koondab spordivõistluste tulemused ühte kesksesse süsteemi. Algandmed võivad tulla paberilt, Excelist või käsitsi sisestamisest. Tarkvara peab:
 
 - võimaldama osalejate ja tulemuste importi ning käsitsi sisestamist;
-- arvutama individuaalsed ja võistkondlikud paremusjärjestused;
-- arvutama kõrgkoolide paremus- ja aktiivsusarvestuse;
+- arvutama individuaalsed ja võistkondlikud tulemusjärjestused;
+- arvutama kõrgkoolide tulemus- ja aktiivsusarvestuse;
 - näitama sisestamise ajal reaalajas esialgseid tulemusi;
 - võimaldama tulemuste avaldamist vaatajatele;
 - eksportima tulemusi Excelisse ja PDF-i ning võimaldama lõplike tulemuste printimist.
@@ -23,7 +23,7 @@ Tarkvara koondab spordivõistluste tulemused ühte kesksesse süsteemi. Algandme
 ├── Osalejad
 ├── Spordialad
 │   └── Tulemused
-├── Paremusarvestus
+├── Tulemusarvestus
 └── Aktiivsusarvestus
 ```
 
@@ -186,10 +186,10 @@ Kustutamisel:
 - eemaldatakse osaleja kõigist võistkondadest;
 - vähemalt kahe liikmega võistkond jääb alles;
 - ühe liikmeni vähenenud võistkond muutub pooleliolevaks ja eemaldatakse arvestustest;
-- esimese liikme kustutamisel saab järgmisest liikmest esimene ning vajaduse korral muutub paremuspunktide kõrgkool;
+- esimese liikme kustutamisel saab järgmisest liikmest esimene ning vajaduse korral muutub tulemuspunktide kõrgkool;
 - mõjutatud lõplikud alad muutuvad automaatselt esialgseks ja võetakse avalikust maha;
 - mõjutatud PDF-id muutuvad kehtetuks;
-- tulemused, paremusarvestus ja aktiivsusarvestus arvutatakse uuesti.
+- tulemused, tulemusarvestus ja aktiivsusarvestus arvutatakse uuesti.
 
 Soo või kõrgkooli muutmisel rakendatakse sama lõplike alade taasavamise, avalikust mahavõtmise ja ümberarvutamise loogikat. Nime, ID või kommentaari parandamine ei muuda järjestust ega ava lõplikku ala; avalikud vaated uuenevad ja PDF genereeritakse uuesti.
 
@@ -198,11 +198,11 @@ Soo või kõrgkooli muutmisel rakendatakse sama lõplike alade taasavamise, aval
 Spordiala loomisel määratakse:
 
 - spordiala nimi;
-- sooline arvestus: „Ühisarvestus – M ja N koos“ või „Mehed ja naised eraldi“;
+- sooline arvestus: „Segaarvestus – M ja N koos“ või „Mehed ja naised eraldi“;
 - kas tegemist on individuaal- või võistkonnaalaga;
 - võistkonnaala puhul maksimaalne liikmete arv vahemikus 2–10;
-- tulemuse ja paremusjärjestuse määramise viis.
-- kas ala arvestatakse kõrgkoolide paremusarvestuses: „Jah“ või „Ei“.
+- tulemuse ja tulemusjärjestuse määramise viis.
+- kas ala arvestatakse kõrgkoolide tulemusarvestuses: „Jah“ või „Ei“.
 
 Võistkonna minimaalne suurus on alati 2. Seadistuses valitud liikmete arv on maksimum, mitte kohustuslik täpne suurus.
 
@@ -218,18 +218,18 @@ Valikuid „Ainult mehed“ ja „Ainult naised“ ei ole. Kui valitud on „Meh
 
 Süsteem ei kasuta soolise arvestuse seadistust osalemisõiguse kontrollimiseks. Osaleja sugu määrab automaatselt selle, millisesse olemasolevasse kategooriasse tulemus paigutatakse.
 
-Paremusjärjestuse määramise viisid:
+Tulemusjärjestuse määramise viisid:
 
 1. punktiarvestus;
 2. kohtade käsitsi määramine;
 3. ajaline arvestus;
 4. tulemus + aeg.
 
-Kui „Kas arvestada paremusarvestuses?“ väärtus on „Ei“:
+Kui „Kas arvestada tulemusarvestuses?“ väärtus on „Ei“:
 
 - ala tulemused ja kohad arvutatakse tavaliselt;
-- kõrgkoolide paremuspunktide veergu ei kuvata;
-- ala ei lisata paremusarvestuse koondtabelisse;
+- kõrgkoolide tulemuspunktide veergu ei kuvata;
+- ala ei lisata tulemusarvestuse koondtabelisse;
 - ala osalemiskorrad lähevad aktiivsusarvestusse tavapäraselt.
 
 ## 6. Tulemuse tüübid
@@ -278,7 +278,7 @@ Reeglid:
 
 ### 6.4. Tulemus + aeg
 
-Tulemusetüüp „Tulemus + aeg“ kasutab paremusjärjestuse määramisel kahte parameetrit: numbrilisi punkte ja aega. Seda saab kasutada nii individuaal- kui võistkonnaalal.
+Tulemusetüüp „Tulemus + aeg“ kasutab tulemusjärjestuse määramisel kahte parameetrit: numbrilisi punkte ja aega. Seda saab kasutada nii individuaal- kui võistkonnaalal.
 
 Ala loomisel määratakse:
 
@@ -299,7 +299,7 @@ Kui primaarne näitaja on „Aeg“:
 
 Kui nii punktid kui aeg on võrdsed, jagatakse kohta tavapärasel viisil.
 
-Osaleja või võistkond peab paremusjärjestusse pääsemiseks omama mõlemat nõutud näitajat. Kui punktid või aeg puudub, märgitakse tulemus pooleliolevaks ja paigutatakse järjestatud tulemuste järele puuduvate tulemuste rühma.
+Osaleja või võistkond peab tulemusjärjestusse pääsemiseks omama mõlemat nõutud näitajat. Kui punktid või aeg puudub, märgitakse tulemus pooleliolevaks ja paigutatakse järjestatud tulemuste järele puuduvate tulemuste rühma.
 
 Sisestuses, avalikus vaates ja ekspordis kuvatakse kaks eraldi veergu „Punktid“ ja „Aeg“.
 
@@ -348,7 +348,7 @@ Ekraan jaguneb kaheks:
 
 Vasakul saab muuta ID-sid, võistkonnaliikmeid, nende sisestusjärjekorda liikme eemaldamise ja asendamise kaudu, tulemusi ning DSQ/DNS olekut.
 
-Parempoolne järjestus uueneb iga muudatuse järel automaatselt. Kui arvestus on sooliselt eraldi, kuvatakse meeste ja naiste tulemused eraldi jaotistes ning tühje jaotisi ei näidata. Ühisarvestuses kuvatakse kõik ühes tabelis ning lisatakse veerg „Sugu“.
+Parempoolne järjestus uueneb iga muudatuse järel automaatselt. Kui arvestus on sooliselt eraldi, kuvatakse meeste ja naiste tulemused eraldi jaotistes ning tühje jaotisi ei näidata. Segaarvestuses kuvatakse kõik ühes tabelis ning lisatakse veerg „Sugu“.
 
 ## 10. Võistkonnad
 
@@ -356,7 +356,7 @@ Parempoolne järjestus uueneb iga muudatuse järel automaatselt. Kui arvestus on
 - Võistkonnal eraldi ID-d ei ole.
 - Liikmed seotakse nende unikaalsete osaleja ID-dega.
 - Võistkonnas võib olla 2 kuni seadistatud maksimumarv liikmeid.
-- Ühe liikmega võistkonda võib ajutiselt poolelioleva reana hoida, kuid see märgitakse punaselt ja jäetakse tulemustest, paremus- ning aktiivsusarvestusest välja.
+- Ühe liikmega võistkonda võib ajutiselt poolelioleva reana hoida, kuid see märgitakse punaselt ja jäetakse tulemustest, tulemus- ning aktiivsusarvestusest välja.
 - Maksimaalset liikmete arvu ei saa ületada.
 - Võistkonna esimene liige on esimesele liikmekohale sisestatud isik.
 - Eraldi liikmete järjestamise funktsiooni ei ole vaja; järjekorda muudetakse liikme eemaldamise ja asendamisega.
@@ -365,13 +365,13 @@ Parempoolne järjestus uueneb iga muudatuse järel automaatselt. Kui arvestus on
 
 - Ühes võistkonnas tohivad tavaliselt olla ühe kõrgkooli tudengid.
 - Eri kõrgkoolide liikmetega võistkond lubatakse, kuid märgitakse sisestusvaates punaseks.
-- Paremuspunktid lähevad esimese liikme kõrgkoolile.
+- Tulemuspunktid lähevad esimese liikme kõrgkoolile.
 - Aktiivsus läheb iga liikme tegelikule kõrgkoolile.
 - Punast hoiatust ei kuvata ametlikus Excelis ega PDF-is.
 
 ### 10.2. Sooline koosseis
 
-Ühisarvestusega alal lähevad kõik individuaalosalejad ja võistkonnad ühte paremusjärjestusse. Võistkonnas võivad olla ainult mehed, ainult naised või mõlema soo esindajad ning soo tõttu hoiatust ei kuvata.
+Segaarvestusega alal lähevad kõik individuaalosalejad ja võistkonnad ühte tulemusjärjestusse. Võistkonnas võivad olla ainult mehed, ainult naised või mõlema soo esindajad ning soo tõttu hoiatust ei kuvata.
 
 Eraldi meeste ja naiste arvestusega individuaalalal:
 
@@ -396,7 +396,7 @@ Meeste, naiste ja segavõistkondade jaotistest kuvatakse ainult need, milles on 
 - Hoiatus ei blokeeri avaldamist ega lõplikku kinnitamist.
 - Avalikus vaates hoiatust ei kuvata ja mõlema võistkonna tulemus avaldatakse.
 - Aktiivsusarvestuses saab osaleja selle ala eest ainult ühe osalemiskorra.
-- Kõrgkool saab paremuspunktid endiselt ainult oma parima koha eest.
+- Kõrgkool saab tulemuspunktid endiselt ainult oma parima koha eest.
 
 ## 11. Kohtade jagamine
 
@@ -405,7 +405,7 @@ Võrdse tulemuse korral jagatakse kohad. Näiteks kahe parima viigi puhul kuvata
 Sama põhimõtet kasutatakse:
 
 - individuaal- ja võistkondlikes tulemustes;
-- kõrgkoolide paremusarvestuse kogusummas;
+- kõrgkoolide tulemusarvestuse kogusummas;
 - kõrgkoolide aktiivsusarvestuse kogusummas.
 
 ## 12. Tulemuste tabel ja eksport
@@ -417,12 +417,12 @@ Veerud on tingimuslikult:
 1. Koht;
 2. ID;
 3. Nimi;
-4. Sugu – ainult ühisarvestuses;
+4. Sugu – ainult segaarvestuses;
 5. Kõrgkool;
 6. Võistkonna nimi – ainult võistkonnaalal;
 7. Tulemus – puudub käsitsi määratud kohtade puhul;
 8. Punktid ja Aeg – tulemusetüübi „Tulemus + aeg“ puhul kuvatakse ühe tulemuseveeru asemel kaks eraldi veergu;
-9. Paremusarvestus – kuvatakse ainult siis, kui ala seadistus „Kas arvestada paremusarvestuses?“ on „Jah“.
+9. Tulemusarvestus – kuvatakse ainult siis, kui ala seadistus „Kas arvestada tulemusarvestuses?“ on „Jah“.
 
 Võistkonna iga liige kuvatakse eraldi real. Koht, võistkonna nimi ja ühine tulemus korduvad iga liikme real. Võistkonna kõrgkoolipunkt kuvatakse ainult esimese liikme real.
 
@@ -445,9 +445,9 @@ Logo laadib administraator üles ürituse loomisel ja seda kasutatakse ürituse 
 ## 13. DSQ, DNS ja puuduvad tulemused
 
 - DSQ saab määrata individuaalosalejale või tervele võistkonnale.
-- DSQ ei saa kohta ega kõrgkoolide paremuspunkti.
+- DSQ ei saa kohta ega kõrgkoolide tulemuspunkti.
 - DSQ annab aktiivsuses ühe osalemiskorra.
-- DNS ei saa kohta, paremuspunkti ega aktiivsuse osalemiskorda.
+- DNS ei saa kohta, tulemuspunkti ega aktiivsuse osalemiskorda.
 - Mitu DSQ või DNS tulemust omavahel ei järjestata.
 
 Avaldatud tulemuste järjekord on:
@@ -468,11 +468,11 @@ Puuduva tulemuse staatus võib olla näiteks:
 
 Tundmatu ID ja sama ID-ga dubleeritud tulemusrida avalikus vaates ei kuvata. Sama osaleja kuulumine mitmesse võistkonda on eraldi mitteblokeeriv hoiatus ning nende võistkondade tulemused kuvatakse avalikult.
 
-## 14. Kõrgkoolide paremusarvestus
+## 14. Kõrgkoolide tulemusarvestus
 
-Paremusarvestus toimub kõrgkoolide vahel. Iga ala ja arvestuskategooria eest saab kõrgkool punkte.
+Tulemusarvestus toimub kõrgkoolide vahel. Iga ala ja arvestuskategooria eest saab kõrgkool punkte.
 
-Arvestusse lähevad ainult spordialad, mille seadistus „Kas arvestada paremusarvestuses?“ on „Jah“.
+Arvestusse lähevad ainult spordialad, mille seadistus „Kas arvestada tulemusarvestuses?“ on „Jah“.
 
 Punktiskaala:
 
@@ -503,11 +503,11 @@ Reeglid:
 
 Näide: kahe kõrgkooli jagatud 1.–2. koht annab mõlemale `(12 + 10) / 2 = 11` punkti.
 
-### 14.1. Paremusarvestuse koondtabel
+### 14.1. Tulemusarvestuse koondtabel
 
 - Kõrgkoolid on ridadel.
 - Spordialad ja arvestuskategooriad on veergudes.
-- Iga lahter sisaldab vastava ala paremuspunkti.
+- Iga lahter sisaldab vastava ala tulemuspunkti.
 - Punktita ala lahter on tühi, mitte 0.
 - Veerg „Kokku“ summeerib punktid ning paikneb vasakul kõrgkooli järel külmutatud veeruna.
 - Kõrgkoolid järjestatakse kogusumma järgi.
@@ -534,7 +534,7 @@ Aktiivsusarvestus on nii individuaalne kui kõrgkoolidevaheline.
 ### 15.2. Individuaalne aktiivsustabel
 
 - Osalejad kuvatakse ID kasvavas järjekorras.
-- Aktiivsuse järgi osalejatele paremuskohti ei anta.
+- Aktiivsuse järgi osalejatele tulemuskohti ei anta.
 - Vasakul külmutatud veerud on ID, Nimi, Sugu, Kõrgkool ja Kokku; neile järgnevad horisontaalselt keritavad spordialad/arvestuskategooriad.
 - Tavaline osalemine kuvatakse väärtusega 1.
 - DSQ ja DNS kuvatakse tekstina; DSQ arvestub kogusummasse, DNS mitte.
@@ -557,11 +557,11 @@ Aktiivsusarvestus on nii individuaalne kui kõrgkoolidevaheline.
 
 ### 15.4. Suure koondtabeli töövaade
 
-Paremus- ja aktiivsusarvestuse süsteemisiseses koguvaates võib olla ligikaudu 50 spordiala/arvestuskategooriat, aktiivsusarvestuses kuni 2000 osalejat ning kõrgkoolide tabelites ligikaudu 20 kõrgkooli.
+Tulemus- ja aktiivsusarvestuse süsteemisiseses koguvaates võib olla ligikaudu 50 spordiala/arvestuskategooriat, aktiivsusarvestuses kuni 2000 osalejat ning kõrgkoolide tabelites ligikaudu 20 kõrgkooli.
 
 - Tabelit saab kerida vertikaalselt ja horisontaalselt.
 - Tabeli päis ning vasakpoolsed põhiandmete veerud jäävad kerimisel nähtavale.
-- Paremusarvestuses on vasakul külmutatud veerud Koht, Kõrgkool ja Kokku.
+- Tulemusarvestuses on vasakul külmutatud veerud Koht, Kõrgkool ja Kokku.
 - Individuaalses aktiivsusarvestuses on vasakul külmutatud veerud ID, Nimi, Sugu, Kõrgkool ja Kokku.
 - Üldiseid rühmapäiseid, näiteks „Kergejõustik“, „Mängualad“ või „Veesport“, ei kasutata.
 - Iga spordiala/arvestuskategooria veerupäisele lisatakse järjekorranumber, näiteks „01. 100 m M“, „02. 100 m N“ ja „03. Korvpall M“.
@@ -673,9 +673,9 @@ Lõplike tulemuste taasavamisel:
 - PDF-i allalaadimise ja printimise võimalus kaob, kuni tulemused uuesti kinnitatakse;
 - parandatud tulemused tuleb uuesti eraldi avaldada.
 
-### 17.4. Paremus- ja aktiivsusarvestuse avaldamine
+### 17.4. Tulemus- ja aktiivsusarvestuse avaldamine
 
-- Paremusarvestusel ja aktiivsusarvestusel on kummalgi eraldi nupp „Avalda tulemused“.
+- Tulemusarvestusel ja aktiivsusarvestusel on kummalgi eraldi nupp „Avalda tulemused“.
 - Koondarvestused ei muutu automaatselt avalikuks.
 - Mõlemal koondvaatel on nupp „Võta avalikust maha“.
 - Avalik koondvaade kasutab ainult avaldatud spordialasid.
@@ -716,10 +716,10 @@ Avalehel kuvatakse:
 Avalikus vaates on kolm põhiosa:
 
 - „Spordialad“;
-- „Paremusarvestus“;
+- „Tulemusarvestus“;
 - „Aktiivsus“.
 
-Paremus- ja aktiivsusarvestuse koondtabelid on mobiilis kompaktsed ning kõrgkooli nime järgi otsitavad. Aktiivsusvaates saab lisaks otsida osaleja ID või nime järgi.
+Tulemus- ja aktiivsusarvestuse koondtabelid on mobiilis kompaktsed ning kõrgkooli nime järgi otsitavad. Aktiivsusvaates saab lisaks otsida osaleja ID või nime järgi.
 
 Spordiala avalikud olekud on:
 
@@ -736,7 +736,7 @@ Avaliku spordiala tulemused kuvatakse mobiilis kompaktsete kahe-realiste tulemus
 - ID ja sugu;
 - kõrgkool;
 - tulemus;
-- paremusarvestuse punkt, kui see konkreetne rida tõi kõrgkoolile punkte.
+- tulemusarvestuse punkt, kui see konkreetne rida tõi kõrgkoolile punkte.
 
 Pooleliolevad tulemused, DSQ ja DNS kuvatakse eraldi kompaktsetes jaotistes vastavalt kokkulepitud järjestusele.
 
@@ -791,5 +791,5 @@ Vestluses loodud mock-up-pildid kinnitasid peamised vaated ja töövood. Pildilo
 
 Viimati kinnitatud suuremate koondvaadete mock-up'id:
 
-- [Paremusarvestus: 20 kõrgkooli ja 50 arvestuskategooriat](paremusarvestus-20-kooli-50-kategooriat-mockup-v2.png)
+- [Tulemusarvestus: 20 kõrgkooli ja 50 arvestuskategooriat](paremusarvestus-20-kooli-50-kategooriat-mockup-v2.png)
 - [Individuaalne aktiivsusarvestus: kuni 2000 osalejat ja 50 arvestuskategooriat](aktiivsusarvestus-individuaalne-mockup.png)

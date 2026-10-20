@@ -11,32 +11,26 @@ import {
 import { createInstitutionParticipantsXlsx } from "@/exports/participant-export";
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
   const access = await requireEventAccess(eventId);
-  if (access.role === "entrant")
+  if (access.role !== "representative")
     return new Response("Ligipääs keelatud.", { status: 403 });
-  const requestedInstitutionId = new URL(request.url).searchParams.get(
-    "institutionId",
-  );
   const db = getDatabase();
-  const institutionId =
-    access.role === "representative"
-      ? (
-          await db
-            .select({ institutionId: representativeAssignments.institutionId })
-            .from(representativeAssignments)
-            .where(
-              and(
-                eq(representativeAssignments.eventId, eventId),
-                eq(representativeAssignments.userId, access.user.id),
-              ),
-            )
-            .limit(1)
-        )[0]?.institutionId
-      : requestedInstitutionId;
+  const institutionId = (
+    await db
+      .select({ institutionId: representativeAssignments.institutionId })
+      .from(representativeAssignments)
+      .where(
+        and(
+          eq(representativeAssignments.eventId, eventId),
+          eq(representativeAssignments.userId, access.user.id),
+        ),
+      )
+      .limit(1)
+  )[0]?.institutionId;
   if (!institutionId) notFound();
   const [[event], [institution], participantRows] = await Promise.all([
     db

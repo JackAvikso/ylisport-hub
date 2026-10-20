@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+export const eventThemeColors = ["#594388", "#24C9C5", "#29B473"] as const;
+export const defaultEventThemeColor = "#29B473" as const;
+export const eventThemeColorSchema = z.enum(eventThemeColors);
+
 export const eventInputSchema = z
   .object({
     name: z
@@ -18,6 +22,7 @@ export const eventInputSchema = z
       ),
     description: z.string().trim().max(5000).optional(),
     location: z.string().trim().max(240).optional(),
+    themeColor: eventThemeColorSchema.optional(),
     startsAt: z.coerce.date(),
     endsAt: z.coerce.date(),
   })

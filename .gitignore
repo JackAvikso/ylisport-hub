@@ -1,4 +1,5 @@
 node_modules/
+.cache/
 .next/
 coverage/
 playwright-report/
@@ -13,3 +14,4 @@ outputs/*.png
 outputs/*.pptx
 .DS_Store
 outputs/backups/
+backups/

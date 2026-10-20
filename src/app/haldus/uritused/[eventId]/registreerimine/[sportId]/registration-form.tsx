@@ -1,5 +1,6 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
 import { useActionState, useEffect, useState } from "react";
 import { createRegistrationAction, updateRegistrationAction } from "../actions";
 import { ParticipantPicker } from "./participant-picker";
@@ -24,6 +25,7 @@ export function RegistrationForm({
   sportId,
   form,
   teamMaxSize,
+  teamMinSize,
   role,
   ownInstitutionId,
   institutions,
@@ -34,6 +36,7 @@ export function RegistrationForm({
   sportId: string;
   form: "individual" | "team";
   teamMaxSize: number | null;
+  teamMinSize: number | null;
   role: "admin" | "entrant" | "representative";
   ownInstitutionId: string | null;
   institutions: Array<{ id: string; name: string }>;
@@ -74,7 +77,7 @@ export function RegistrationForm({
         ) : (
           <label>
             Esindatav kõrgkool *
-            <select
+            <AppSelect
               name="representedInstitutionId"
               required
               defaultValue={initialEntry?.representedInstitutionId ?? ""}
@@ -87,7 +90,7 @@ export function RegistrationForm({
                   {institution.name}
                 </option>
               ))}
-            </select>
+            </AppSelect>
           </label>
         )}
         {form === "team" ? (
@@ -101,18 +104,34 @@ export function RegistrationForm({
             />
           </label>
         ) : null}
-        <ParticipantPicker
-          eventId={eventId}
-          multiple={form === "team"}
-          maximum={form === "team" ? (teamMaxSize ?? 10) : 1}
-          initial={initialEntry?.members}
-        />
         {state.needsLimitConfirmation ? (
           <label className="toggle-row warning-toggle">
             <input name="confirmOverLimit" type="checkbox" />
             Kinnitan teadliku registreerimislimiidi ületamise
           </label>
         ) : null}
+        <ParticipantPicker
+          eventId={eventId}
+          multiple={form === "team"}
+          maximum={form === "team" ? (teamMaxSize ?? 50) : 1}
+          minimum={teamMinSize ?? 2}
+          initial={initialEntry?.members}
+          footerAction={
+            <button
+              className="primary-button"
+              disabled={pending || deadlinePassed}
+              type="submit"
+            >
+              {pending
+                ? "Salvestan…"
+                : initialEntry
+                  ? "Salvesta muudatused"
+                  : form === "team"
+                    ? "Lisa võistkond"
+                    : "Lisa osaleja"}
+            </button>
+          }
+        />
       </fieldset>
       {role === "representative" &&
       remainingMs > 0 &&
@@ -138,21 +157,6 @@ export function RegistrationForm({
           {state.success}
         </p>
       ) : null}
-      <div className="form-actions">
-        <button
-          className="primary-button"
-          disabled={pending || deadlinePassed}
-          type="submit"
-        >
-          {pending
-            ? "Salvestan…"
-            : initialEntry
-              ? "Salvesta muudatused"
-              : form === "team"
-                ? "Lisa võistkond"
-                : "Lisa osaleja"}
-        </button>
-      </div>
     </form>
   );
 }

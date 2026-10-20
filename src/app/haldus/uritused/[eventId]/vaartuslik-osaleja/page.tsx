@@ -1,0 +1,137 @@
+import { and, eq } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { requireEventAccess } from "@/auth/session";
+import { getDatabase } from "@/db/client";
+import {
+  events,
+  institutions,
+  institutionMvpSelections,
+  participants,
+  representativeAssignments,
+} from "@/db/schema";
+import { MvpSelectionForm } from "./mvp-selection-form";
+
+export default async function RepresentativeMvpPage({
+  params,
+}: {
+  params: Promise<{ eventId: string }>;
+}) {
+  const { eventId } = await params;
+  const access = await requireEventAccess(eventId);
+  if (access.role !== "representative") notFound();
+
+  const db = getDatabase();
+  const [[event], [assignment]] = await Promise.all([
+    db.select().from(events).where(eq(events.id, eventId)).limit(1),
+    db
+      .select({
+        institutionId: representativeAssignments.institutionId,
+        institutionName: institutions.name,
+      })
+      .from(representativeAssignments)
+      .innerJoin(
+        institutions,
+        eq(institutions.id, representativeAssignments.institutionId),
+      )
+      .where(
+        and(
+          eq(representativeAssignments.eventId, eventId),
+          eq(representativeAssignments.userId, access.user.id),
+        ),
+      )
+      .limit(1),
+  ]);
+  if (!event) notFound();
+
+  const [mvpSelection] = assignment
+    ? await db
+        .select({
+          id: participants.id,
+          externalId: participants.externalId,
+          fullName: participants.fullName,
+          sex: participants.sex,
+          institutionId: participants.institutionId,
+          institutionName: institutions.name,
+        })
+        .from(institutionMvpSelections)
+        .innerJoin(
+          participants,
+          eq(participants.id, institutionMvpSelections.participantId),
+        )
+        .innerJoin(
+          institutions,
+          eq(institutions.id, participants.institutionId),
+        )
+        .where(
+          and(
+            eq(institutionMvpSelections.eventId, eventId),
+            eq(
+              institutionMvpSelections.institutionId,
+              assignment.institutionId,
+            ),
+          ),
+        )
+        .limit(1)
+    : [undefined];
+
+  return (
+    <>
+      <header className="page-header">
+        <div>
+          <span className="eyebrow">MINU KÕRGKOOL</span>
+          <h1>Väärtusliku osaleja valimine</h1>
+          <p>Vali üks oma kõrgkooli osaleja kogu ürituse kohta.</p>
+        </div>
+      </header>
+      {assignment ? (
+        <section className="data-panel representative-tools">
+          <div className="awards-section-heading">
+            <div>
+              <span className="eyebrow">{assignment.institutionName}</span>
+              <h2>Väärtuslikem osaleja</h2>
+            </div>
+          </div>
+          {event.representativeAwardsLockedAt || event.status === "finished" ? (
+            mvpSelection ? (
+              <div className="selected-mvp locked">
+                <span className="state state-finished">Lukustatud</span>
+                <strong>{mvpSelection.fullName}</strong>
+                <span>
+                  {mvpSelection.externalId} · {mvpSelection.sex} ·{" "}
+                  {mvpSelection.institutionName}
+                </span>
+              </div>
+            ) : (
+              <p className="empty-state">Väärtuslikem osaleja valimata</p>
+            )
+          ) : (
+            <MvpSelectionForm
+              eventId={eventId}
+              institutionId={assignment.institutionId}
+              initial={
+                mvpSelection?.id &&
+                mvpSelection.externalId &&
+                mvpSelection.fullName &&
+                mvpSelection.sex &&
+                mvpSelection.institutionId
+                  ? {
+                      id: mvpSelection.id,
+                      externalId: mvpSelection.externalId,
+                      fullName: mvpSelection.fullName,
+                      sex: mvpSelection.sex,
+                      institutionId: mvpSelection.institutionId,
+                      institutionName: mvpSelection.institutionName,
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </section>
+      ) : (
+        <p className="data-panel empty-state">
+          Sinu kasutajale ei ole selle ürituse kõrgkooli määratud.
+        </p>
+      )}
+    </>
+  );
+}
