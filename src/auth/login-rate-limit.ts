@@ -5,7 +5,7 @@ import { loginAttempts } from "@/db/schema";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const BLOCK_MS = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = 10;
 
 export function loginAttemptKey(
   username: string,
@@ -23,11 +23,19 @@ export async function isLoginBlocked(
   now = new Date(),
 ): Promise<boolean> {
   const [row] = await getDatabase()
-    .select({ blockedUntil: loginAttempts.blockedUntil })
+    .select({
+      attempts: loginAttempts.attempts,
+      blockedUntil: loginAttempts.blockedUntil,
+    })
     .from(loginAttempts)
     .where(eq(loginAttempts.keyHash, keyHash))
     .limit(1);
-  return Boolean(row?.blockedUntil && row.blockedUntil > now);
+  return Boolean(
+    row &&
+    row.attempts >= MAX_ATTEMPTS &&
+    row.blockedUntil &&
+    row.blockedUntil > now,
+  );
 }
 
 export async function recordFailedLogin(
