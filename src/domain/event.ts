@@ -18,7 +18,7 @@ export const eventInputSchema = z
       .max(160)
       .regex(
         /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-        "Kasuta ainult väiketähti, numbreid ja sidekriipse.",
+        "Avaliku aadressi lõpp: kasuta ainult väiketähti (a–z), numbreid ja sidekriipse, näiteks talimangud-2026.",
       ),
     description: z.string().trim().max(5000).optional(),
     location: z.string().trim().max(240).optional(),

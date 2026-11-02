@@ -1,9 +1,10 @@
 "use client";
 
 import { AppSelect } from "@/components/app-select";
-import { useActionState } from "react";
+import { preventNumberExponent } from "@/components/prevent-number-exponent";
+
 import { saveNonStopResultAction } from "../actions";
-import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import { useResultBlurSave } from "@/components/use-result-blur-save";
 import { nonStopPoints } from "@/domain/non-stop";
 
 type Props = {
@@ -61,6 +62,7 @@ function TimeFields({
             min="0"
             max={index === 0 ? 23 : index === 3 ? 99 : 59}
             step="1"
+            onKeyDown={preventNumberExponent}
             defaultValue={defaults[index]}
           />
         </label>
@@ -78,12 +80,15 @@ export function NonStopRow({
   editable,
   result,
 }: Props) {
-  const [state, action, pending] = useActionState(saveNonStopResultAction, {});
-  const onSubmit = usePersistentFormSubmit(action);
+  const { formProps, error, retry } = useResultBlurSave(
+    saveNonStopResultAction,
+    result.version,
+    editable,
+  );
   const score = nonStopPoints(result);
   return (
     <article className="non-stop-row">
-      <div>
+      <div className="result-entry-identity">
         <strong>{label}</strong>
         <small>{detail}</small>
       </div>
@@ -99,11 +104,24 @@ export function NonStopRow({
           </>
         )}
       </p>
-      <form action={action} onSubmit={onSubmit}>
+      <form {...formProps}>
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="sportId" value={sportId} />
         <input type="hidden" name="entryId" value={entryId} />
         <input type="hidden" name="version" value={result.version} />
+        <label>
+          Olek
+          <AppSelect
+            name="status"
+            defaultValue={result.status === "missing" ? "valid" : result.status}
+            disabled={!editable}
+          >
+            <option value="valid">Tulemus</option>
+            <option value="missing">Tulemus puudub</option>
+            <option value="dsq">DSQ</option>
+            <option value="dns">DNS</option>
+          </AppSelect>
+        </label>
         <TimeFields
           prefix="start"
           value={result.startCentiseconds}
@@ -130,6 +148,7 @@ export function NonStopRow({
             type="number"
             min="0"
             step="0.01"
+            onKeyDown={preventNumberExponent}
             defaultValue={
               result.shotPutCentimeters == null
                 ? ""
@@ -145,6 +164,7 @@ export function NonStopRow({
             type="number"
             min="0"
             step="0.01"
+            onKeyDown={preventNumberExponent}
             defaultValue={
               result.longJumpCentimeters == null
                 ? ""
@@ -153,26 +173,15 @@ export function NonStopRow({
             disabled={!editable}
           />
         </label>
-        <label>
-          Olek
-          <AppSelect
-            name="status"
-            defaultValue={result.status === "missing" ? "valid" : result.status}
-            disabled={!editable}
-          >
-            <option value="valid">Tulemus</option>
-            <option value="missing">Tulemus puudub</option>
-            <option value="dsq">DSQ</option>
-            <option value="dns">DNS</option>
-          </AppSelect>
-        </label>
-        {editable ? (
-          <button className="primary-button" disabled={pending} type="submit">
-            Salvesta
-          </button>
-        ) : null}
-        {state.error ? <p className="form-error">{state.error}</p> : null}
-        {state.success ? <p className="form-success">{state.success}</p> : null}
+
+        {error && (
+          <p className="form-error" role="alert">
+            {error}{" "}
+            <button type="button" className="link-button" onClick={retry}>
+              Proovi uuesti
+            </button>
+          </p>
+        )}
       </form>
     </article>
   );

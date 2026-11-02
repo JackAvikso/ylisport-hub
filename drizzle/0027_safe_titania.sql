@@ -1,0 +1,1 @@
+ALTER TABLE "school_catalog" ADD COLUMN "logo_path" text;

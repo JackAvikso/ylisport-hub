@@ -1,3 +1,4 @@
+import { RegistrationPrintDialog } from "./print-dialog";
 import {
   getIndividualRegistrations,
   getTeamRegistrations,
@@ -35,6 +36,7 @@ export async function SharedRegistrationView({
             {" · Nimekiri uueneb lehe avamisel."}
           </p>
         </div>
+        <RegistrationPrintDialog sportId={sport.sportId} />
       </header>
       <section className="data-panel">
         {teams.length || individuals.length ? (

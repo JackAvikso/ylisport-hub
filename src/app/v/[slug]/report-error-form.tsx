@@ -16,12 +16,14 @@ export function ReportErrorForm({
   selectedSportId,
   eventId,
   triggerClassName = "danger-button",
+  representativeMode = false,
 }: {
   slug: string;
   sports: Array<{ id: string; name: string }>;
   selectedSportId?: string;
   eventId?: string;
   triggerClassName?: string;
+  representativeMode?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const successDialogRef = useRef<HTMLDialogElement>(null);
@@ -175,7 +177,7 @@ export function ReportErrorForm({
             </div>
           </div>
           <label>
-            Mis probleem?
+            {representativeMode ? "Mis nuss on?" : "Mis probleem?"}
             <textarea maxLength={2000} name="problem" required rows={4} />
             <small>
               Kirjelda lühidalt, kas sinu tulemus puudu, aeg vale vms
@@ -193,7 +195,7 @@ export function ReportErrorForm({
             disabled={pending || !sportId}
             type="submit"
           >
-            {pending ? "Saadan…" : "Saada teade"}
+            {pending ? "Saadan…" : representativeMode ? "Kaeba" : "Saada teade"}
           </button>
         </form>
       </dialog>

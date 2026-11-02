@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventRegistrationView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { institutions, participants } from "@/db/schema";
 import { representativeAssignments } from "@/db/schema";
@@ -12,7 +12,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationView(eventId);
   const searchParams = new URL(request.url).searchParams;
   const query = searchParams.get("q")?.trim() ?? "";
   const requestedInstitutionId = searchParams.get("institutionId") ?? "";

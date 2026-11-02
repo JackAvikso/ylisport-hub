@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { publications, sportLocks, sports, users } from "@/db/schema";
+import { sportResultOptionLabel } from "@/domain/sport-result-option";
 import {
   resultStatusLabels,
   visibleResultStatus,
@@ -94,11 +95,26 @@ export default async function ResultsPage({
                       {publicLabel}
                       {lock ? ` · muudab ${lock.username}` : ""}
                     </small>
+                    <small>
+                      {sport.form === "individual"
+                        ? "Individuaal"
+                        : `Võistkond · ${sport.teamMinSize ?? 2}–${sport.teamMaxSize} liiget`}{" "}
+                      ·{" "}
+                      {sport.sexMode === "mixed"
+                        ? "Segaarvestus"
+                        : "M/N eraldi"}{" "}
+                      ·{" "}
+                      {sportResultOptionLabel(
+                        sport.resultType,
+                        sport.timeHasSeparateStart,
+                      )}
+                    </small>
                   </div>
                   <time>
                     {new Intl.DateTimeFormat("et-EE", {
                       dateStyle: "short",
                       timeStyle: "short",
+                      hourCycle: "h23",
                       timeZone: "Europe/Tallinn",
                     }).format(sport.startsAt)}
                   </time>
@@ -108,9 +124,9 @@ export default async function ResultsPage({
                     {resultStatusLabels[status]}
                   </span>
                   <div>
-                    {lock && lock.ownerUserId !== access.user.id ? (
+                    {access.role !== "director" && lock && lock.ownerUserId !== access.user.id ? (
                       <span className="lock-owner">Kasutusel</span>
-                    ) : sport.resultLifecycle === "final" ||
+                    ) : access.role === "director" || sport.resultLifecycle === "final" ||
                       publication?.state === "preliminary" ||
                       publication?.state === "final" ? (
                       <Link

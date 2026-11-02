@@ -1,41 +1,52 @@
 "use client";
-
 import { useActionState } from "react";
 import { createUserAction } from "./actions";
-import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
-
 export function CreateUserForm() {
   const [state, action, pending] = useActionState(createUserAction, {});
-  const onSubmit = usePersistentFormSubmit(action);
   return (
-    <form action={action} onSubmit={onSubmit} className="inline-form">
+    <form action={action} className="inline-form">
       <label>
         Kasutajanimi
-        <input name="username" autoComplete="off" required />
-      </label>
-      <label>
-        Ajutine parool
         <input
-          name="temporaryPassword"
-          type="password"
-          minLength={12}
-          autoComplete="new-password"
+          name="username"
           required
+          minLength={2}
+          maxLength={80}
+          autoComplete="off"
         />
       </label>
-      <button className="primary-button" disabled={pending} type="submit">
+      <label>
+        Nimi
+        <input
+          name="displayName"
+          required
+          maxLength={120}
+          autoComplete="name"
+        />
+      </label>
+      <button className="primary-button" disabled={pending}>
         {pending ? "Loon…" : "Loo kasutaja"}
       </button>
-      {state.error ? (
+      {state.error && (
         <p className="form-error span-all" role="alert">
           {state.error}
         </p>
-      ) : null}
-      {state.success ? (
+      )}
+      {state.success && (
         <p className="form-success span-all" role="status">
           {state.success}
         </p>
-      ) : null}
+      )}
+      {state.initialPassword && (
+        <div className="span-all" role="status">
+          <strong>Ühekordne algparool:</strong>{" "}
+          <code>{state.initialPassword}</code>
+          <p>
+            See parool kuvatakse ainult praegu. Jaga seda kasutajaga
+            turvaliselt.
+          </p>
+        </div>
+      )}
     </form>
   );
 }

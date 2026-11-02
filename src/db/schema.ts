@@ -1,4 +1,5 @@
 import {
+  date,
   bigserial,
   boolean,
   index,
@@ -26,6 +27,8 @@ export const eventRole = pgEnum("event_role", [
   "admin",
   "entrant",
   "representative",
+  "awarder",
+  "director",
 ]);
 export const sex = pgEnum("sex", ["M", "N"]);
 export const sportForm = pgEnum("sport_form", ["individual", "team"]);
@@ -111,15 +114,38 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    username: varchar("username", { length: 120 }).notNull(),
+    username: varchar("username", { length: 254 }).notNull(),
+    email: varchar("email", { length: 254 }),
+    displayName: varchar("display_name", { length: 120 }),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     passwordHash: text("password_hash").notNull(),
     isSystemAdmin: boolean("is_system_admin").notNull().default(false),
     status: userStatus("status").notNull().default("active"),
     mustChangePassword: boolean("must_change_password").notNull().default(true),
+    appearance: varchar("appearance", { length: 5 }).notNull().default("light"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     ...timestamps,
   },
-  (table) => [uniqueIndex("users_username_unique").on(table.username)],
+  (table) => [
+    uniqueIndex("users_username_unique").on(table.username),
+    uniqueIndex("users_email_unique").on(sql`lower(${table.email})`),
+  ],
+);
+
+export const passwordTokens = pgTable(
+  "password_tokens",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    email: varchar("email", { length: 254 }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [uniqueIndex("password_tokens_hash_unique").on(table.tokenHash)],
 );
 
 export const sessions = pgTable(
@@ -213,18 +239,41 @@ export const eventUsers = pgTable(
   ],
 );
 
-export const institutions = pgTable(
-  "institutions",
+export const schoolCatalog = pgTable(
+  "school_catalog",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    eventId: uuid("event_id")
-      .notNull()
-      .references(() => events.id, { onDelete: "cascade" }),
-    name: varchar("name", { length: 240 }).notNull(),
+    fullName: varchar("full_name", { length: 240 }).notNull(),
+    logoPath: text("logo_path"),
+    shortName: varchar("short_name", { length: 80 }).notNull(),
     normalizedName: varchar("normalized_name", { length: 240 }).notNull(),
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("school_catalog_name_unique").on(table.normalizedName),
+  ],
+);
+
+export const institutions = pgTable(
+  "institutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schoolCatalog.id, { onDelete: "restrict" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 240 }).notNull(),
+    shortName: varchar("short_name", { length: 80 }).notNull(),
+    normalizedName: varchar("normalized_name", { length: 240 }).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("institutions_event_school_unique").on(
+      table.eventId,
+      table.schoolId,
+    ),
     uniqueIndex("institutions_event_name_unique").on(
       table.eventId,
       table.normalizedName,
@@ -282,6 +331,11 @@ export const sports = pgTable(
     sexMode: sexMode("sex_mode").notNull(),
     teamMaxSize: integer("team_max_size"),
     teamMinSize: integer("team_min_size"),
+    teamMinWomen: integer("team_min_women"),
+    hasFinalRound: boolean("has_final_round").notNull().default(false),
+    allowMixedInstitutions: boolean("allow_mixed_institutions")
+      .notNull()
+      .default(false),
     pointsSegmentsCount: integer("points_segments_count"),
     resultType: resultType("result_type").notNull(),
     pointsDirection: sortDirection("points_direction"),
@@ -388,6 +442,9 @@ export const lodgingSchools = pgTable(
   "lodging_schools",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schoolCatalog.id, { onDelete: "restrict" }),
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
@@ -396,6 +453,10 @@ export const lodgingSchools = pgTable(
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("lodging_schools_event_school_unique").on(
+      table.eventId,
+      table.schoolId,
+    ),
     uniqueIndex("lodging_schools_event_name_unique").on(
       table.eventId,
       table.normalizedName,
@@ -525,6 +586,7 @@ export const lodgingGuests = pgTable(
       .notNull()
       .references(() => lodgingRooms.id, { onDelete: "restrict" }),
     slotNumber: integer("slot_number").notNull(),
+    birthDate: date("birth_date"),
     fullName: varchar("full_name", { length: 240 }).notNull(),
     updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
       onDelete: "set null",
@@ -671,6 +733,11 @@ export const results = pgTable(
       .notNull()
       .references(() => entries.id, { onDelete: "cascade" }),
     status: resultStatus("status").notNull().default("missing"),
+    finalQualified: boolean("final_qualified").notNull().default(false),
+    finalResult:
+      jsonb("final_result").$type<
+        import("@/domain/results-ranking").FinalRoundResult
+      >(),
     pointSegments: jsonb("point_segments").$type<Array<string | null>>(),
     points: numeric("points", { precision: 18, scale: 4 }),
     manualPlace: integer("manual_place"),
@@ -867,6 +934,7 @@ export const awardReviewChecks = pgTable(
     checkedAt: timestamp("checked_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    awardedAt: timestamp("awarded_at", { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.eventId, table.itemKey] })],
 );

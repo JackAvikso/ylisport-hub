@@ -1,7 +1,17 @@
 export type AuthRole =
-  "system_admin" | "admin" | "entrant" | "representative" | "viewer";
+  | "system_admin"
+  | "admin"
+  | "entrant"
+  | "representative"
+  | "awarder"
+  | "director"
+  | "viewer";
 
 export const actions = [
+  "issue:view",
+  "issue:manage",
+  "award:manage",
+  "award:view",
   "event:create",
   "event:update",
   "event:delete",
@@ -32,7 +42,19 @@ export type Action = (typeof actions)[number];
 const permissions: Record<AuthRole, ReadonlySet<Action>> = {
   system_admin: new Set(actions),
   admin: new Set(actions),
+  awarder: new Set(["award:view", "award:manage", "public:view"]),
+  director: new Set([
+    "issue:view",
+    "participant:view",
+    "audit:view",
+    "lodging:view",
+    "export:create",
+    "public:view",
+    "award:view",
+  ]),
   entrant: new Set([
+    "issue:view",
+    "award:view",
     "participant:view",
     "sport:create",
     "sport:update",

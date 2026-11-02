@@ -7,10 +7,12 @@ import {
   events,
   eventUsers,
   institutions,
+  lodgingSchools,
   participants,
   publications,
   representativeAssignments,
   results,
+  schoolCatalog,
   sports,
   users,
 } from "../src/db/schema";
@@ -101,26 +103,51 @@ await db.transaction(async (tx) => {
     { eventId: event.id, userId: accountRows[1].id, role: "entrant" },
     { eventId: event.id, userId: accountRows[2].id, role: "representative" },
   ]);
+  const demoSchools = [
+    {
+      fullName: "Tartu Ülikool",
+      shortName: "TÜ",
+      normalizedName: "tartu ülikool",
+    },
+    {
+      fullName: "Tallinna Tehnikaülikool",
+      shortName: "TalTech",
+      normalizedName: "tallinna tehnikaülikool",
+    },
+    {
+      fullName: "Tallinna Ülikool",
+      shortName: "TLÜ",
+      normalizedName: "tallinna ülikool",
+    },
+  ];
+  const catalogRows = await tx
+    .insert(schoolCatalog)
+    .values(demoSchools)
+    .onConflictDoUpdate({
+      target: schoolCatalog.normalizedName,
+      set: { updatedAt: new Date() },
+    })
+    .returning();
   const schoolRows = await tx
     .insert(institutions)
-    .values([
-      {
+    .values(
+      catalogRows.map((school) => ({
         eventId: event.id,
-        name: "Tartu Ülikool",
-        normalizedName: "tartu ülikool",
-      },
-      {
-        eventId: event.id,
-        name: "Tallinna Tehnikaülikool",
-        normalizedName: "tallinna tehnikaülikool",
-      },
-      {
-        eventId: event.id,
-        name: "Tallinna Ülikool",
-        normalizedName: "tallinna ülikool",
-      },
-    ])
+        schoolId: school.id,
+        name: school.fullName,
+        shortName: school.shortName,
+        normalizedName: school.normalizedName,
+      })),
+    )
     .returning();
+  await tx.insert(lodgingSchools).values(
+    catalogRows.map((school) => ({
+      eventId: event.id,
+      schoolId: school.id,
+      name: school.fullName,
+      normalizedName: school.normalizedName,
+    })),
+  );
   const [tartu, taltech, tallinn] = schoolRows;
   await tx.insert(representativeAssignments).values({
     eventId: event.id,

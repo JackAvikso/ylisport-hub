@@ -92,14 +92,14 @@ export function UnsavedChangesGuard() {
   return (
     <ConfirmationDialog
       confirmLabel="Lahku lehelt"
-      description="Sellel lehel on salvestamata muudatusi, mis lähevad lahkudes kaotsi."
+      description="Vaata, et sa nahka ei tee!"
       dialogRef={dialogRef}
       onConfirm={() => {
         dirtyForms().forEach((form) => delete form.dataset.dirty);
         if (destinationRef.current)
           window.location.assign(destinationRef.current);
       }}
-      title="Kas soovid lehelt lahkuda?"
+      title="Lehel on salvestamata muudatusi"
     />
   );
 }

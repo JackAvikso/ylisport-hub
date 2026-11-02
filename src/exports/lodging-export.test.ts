@@ -18,6 +18,7 @@ describe("majutuse Exceli eksport", () => {
           capacity: 2,
           extraBed: true,
           guests: { 1: "Mari Maasik", 3: "Jaan Tamm" },
+          birthDates: { 1: "2000-02-29" },
         },
         {
           category: "hostel",
@@ -52,13 +53,16 @@ describe("majutuse Exceli eksport", () => {
       "Majad",
     ]);
     const hotel = workbook.getWorksheet("Hotell")!;
+    expect(hotel.getCell("D6").value).toBe("29.02.2000");
+    expect(hotel.getCell("D8").value).toBe("");
+    expect(hotel.getCell("A3").value).toBe("Täidetud 1/3 kohta");
     expect(hotel.getCell("A6").value).toBe("Tuba 21 L");
     expect(hotel.getCell("B7").value).toBe("Koht 2");
     expect(hotel.getCell("C7").value).toBe("");
     expect(hotel.getCell("B8").value).toBe("Lisavoodi");
     expect(hotel.getCell("C8").value).toBe("Jaan Tamm");
-    expect(hotel.getCell("F6").value).toBe("Vajab vaikset tuba");
-    expect(hotel.getCell("E6").fill).toMatchObject({
+    expect(hotel.getCell("G6").value).toBe("Vajab vaikset tuba");
+    expect(hotel.getCell("F6").fill).toMatchObject({
       type: "pattern",
       fgColor: { argb: "FFFFF1C7" },
     });

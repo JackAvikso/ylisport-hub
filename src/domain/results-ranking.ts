@@ -4,7 +4,15 @@ import {
   type PlaceRange,
 } from "./scoring";
 
+export type FinalRoundResult = {
+  status: "valid" | "dns";
+  points: number | null;
+  manualPlace: number | null;
+  elapsedCentiseconds: number | null;
+};
+
 export type ResultRankingConfig = {
+  hasFinalRound?: boolean;
   resultType:
     "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
   pointsDirection: "ascending" | "descending" | null;
@@ -12,6 +20,8 @@ export type ResultRankingConfig = {
 };
 
 export type ResultCandidate = {
+  finalQualified?: boolean;
+  finalResult?: FinalRoundResult | null;
   entryId: string;
   institutionId: string | null;
   status: "missing" | "valid" | "dsq" | "dns";
@@ -97,20 +107,56 @@ function tied(
   );
 }
 
+export function finalRoundComplete(
+  candidates: readonly ResultCandidate[],
+  config: ResultRankingConfig,
+): boolean {
+  const finalists = config.hasFinalRound
+    ? candidates.filter((row) => row.finalQualified)
+    : [];
+  return (
+    finalists.length > 0 &&
+    finalists.every(
+      (row) =>
+        row.finalResult?.status === "dns" ||
+        (row.finalResult?.status === "valid" &&
+          hasCompleteResult({ ...row, ...row.finalResult }, config)),
+    )
+  );
+}
+
 export function rankResults(
   candidates: readonly ResultCandidate[],
   config: ResultRankingConfig,
   includePerformance: boolean,
 ): RankedResult[] {
+  const finalsComplete = finalRoundComplete(candidates, config);
+  const inFinal = (row: ResultCandidate) =>
+    finalsComplete && row.finalQualified && row.finalResult?.status === "valid";
+  const effective = (row: ResultCandidate): ResultCandidate =>
+    inFinal(row) ? { ...row, ...row.finalResult! } : row;
   const rankedCandidates = candidates
     .filter((candidate) => hasCompleteResult(candidate, config))
-    .sort((left, right) => compare(left, right, config));
-  const places = assignPlaceRanges(rankedCandidates, (left, right) =>
-    tied(left, right, config),
+    .sort(
+      (left, right) =>
+        Number(Boolean(inFinal(right))) - Number(Boolean(inFinal(left))) ||
+        compare(effective(left), effective(right), config),
+    );
+  const places = assignPlaceRanges(
+    rankedCandidates,
+    (left, right) =>
+      Boolean(inFinal(left)) === Boolean(inFinal(right)) &&
+      tied(effective(left), effective(right), config),
   );
   const base: RankedResult[] = rankedCandidates.map((candidate, index) => ({
     ...candidate,
-    place: places[index],
+    place:
+      config.resultType === "manual_place" && !finalsComplete
+        ? {
+            from: candidate.manualPlace!,
+            to: candidate.manualPlace! + places[index].to - places[index].from,
+          }
+        : places[index],
     performancePoints: null,
     displayStatus: "ranked",
   }));

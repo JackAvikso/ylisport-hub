@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { requireEventAdmin } from "@/auth/session";
+import { requireEventAdminView } from "@/auth/session";
 import {
   getEligibleOrganizerSports,
-  organizerLinkPath,
-  organizerSportSlug,
+  organizerLinksForEvent,
 } from "@/registration/organizer-links";
+import { OrganizerLinksPrintDialog } from "./print-dialog";
 import { CopyLinkButton } from "./copy-link-button";
 
 export default async function OrganizerLinksPage({
@@ -13,17 +13,9 @@ export default async function OrganizerLinksPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  await requireEventAdmin(eventId);
+  await requireEventAdminView(eventId);
   const allSports = await getEligibleOrganizerSports();
-  const sportRows = allSports.filter((sport) => sport.eventId === eventId);
-  const nameCounts = new Map<string, number>();
-  const eventSlugCounts = new Map<string, number>();
-  for (const sport of allSports) {
-    const slug = organizerSportSlug(sport.name);
-    nameCounts.set(slug, (nameCounts.get(slug) ?? 0) + 1);
-    const eventKey = `${sport.eventId}:${slug}`;
-    eventSlugCounts.set(eventKey, (eventSlugCounts.get(eventKey) ?? 0) + 1);
-  }
+  const sportRows = organizerLinksForEvent(allSports, eventId);
 
   return (
     <div className="staff-workflow-page staff-registration-page">
@@ -36,12 +28,15 @@ export default async function OrganizerLinksPage({
             vaadata ilma sisselogimata.
           </p>
         </div>
-        <Link
-          className="secondary-button"
-          href={`/haldus/uritused/${eventId}/registreerimine`}
-        >
-          Tagasi eelregistreerimise juurde
-        </Link>
+        <div className="header-actions">
+          <OrganizerLinksPrintDialog eventId={eventId} items={sportRows} />
+          <Link
+            className="secondary-button"
+            href={`/haldus/uritused/${eventId}/registreerimine`}
+          >
+            Tagasi eelregistreerimise juurde
+          </Link>
+        </div>
       </header>
       <section className="data-panel">
         {sportRows.length ? (
@@ -55,13 +50,7 @@ export default async function OrganizerLinksPage({
               </thead>
               <tbody>
                 {sportRows.map((sport) => {
-                  const path = organizerLinkPath(
-                    sport,
-                    nameCounts.get(organizerSportSlug(sport.name)) ?? 1,
-                    eventSlugCounts.get(
-                      `${sport.eventId}:${organizerSportSlug(sport.name)}`,
-                    ) ?? 1,
-                  );
+                  const path = sport.path;
                   return (
                     <tr key={sport.id}>
                       <td>

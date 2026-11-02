@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventRegistrationView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   entries,
@@ -27,6 +27,7 @@ import { LockHeartbeat } from "./lock-heartbeat";
 import { RegistrationForm } from "./registration-form";
 
 const warningLabels: Record<string, string> = {
+  SPORT_SETTINGS_CONFLICT: "Registreering ei vasta muudetud ala seadetele. Kontrolli liikmete arvu, sugu ja kõrgkoole.",
   MEMBER_FROM_OTHER_INSTITUTION: "Võistkonnas on teise kõrgkooli liige",
   PARTICIPANT_ALREADY_REGISTERED: "Osaleja on samal alal juba teises kirjes",
   REGISTRATION_LIMIT_EXCEEDED: "Registreerimislimiit on ületatud",
@@ -42,7 +43,7 @@ export default async function RegistrationSportPage({
 }) {
   const { eventId, sportId } = await params;
   const { edit, entryId: editingEntryId } = await searchParams;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationView(eventId);
   const db = getDatabase();
   const [[sport], [event], institutionRows] = await Promise.all([
     db
@@ -113,6 +114,7 @@ export default async function RegistrationSportPage({
     )
     .limit(1);
   const ownLock = Boolean(
+    access.role !== "director" &&
     lock &&
     lock.ownerUserId === access.user.id &&
     lock.sessionId === access.user.sessionId,
@@ -127,6 +129,7 @@ export default async function RegistrationSportPage({
     !sport.registrationPaused &&
     deadline > new Date();
   const editing =
+    access.role !== "director" &&
     edit === "1" &&
     ownLock &&
     (access.role !== "representative" || representativeCanEdit);
@@ -208,6 +211,8 @@ export default async function RegistrationSportPage({
       form={sport.form}
       teamMaxSize={sport.teamMaxSize}
       teamMinSize={sport.teamMinSize}
+      teamMinWomen={sport.teamMinWomen}
+      allowMixedInstitutions={sport.allowMixedInstitutions}
       role={access.role}
       ownInstitutionId={assignment?.institutionId ?? null}
       institutions={institutionRows}
@@ -243,12 +248,14 @@ export default async function RegistrationSportPage({
             {new Intl.DateTimeFormat("et-EE", {
               dateStyle: "long",
               timeStyle: "short",
+              hourCycle: "h23",
               timeZone: "Europe/Tallinn",
             }).format(sport.startsAt)}{" "}
             · tähtaeg{" "}
             {new Intl.DateTimeFormat("et-EE", {
               dateStyle: "short",
               timeStyle: "short",
+              hourCycle: "h23",
               timeZone: "Europe/Tallinn",
             }).format(deadline)}
           </p>
@@ -445,9 +452,9 @@ export default async function RegistrationSportPage({
                         </ol>
                       </div>
                       {entry.registrationWarningCodes.map((warning) => (
-                        <em className="warning-text" key={warning}>
+                        <p className="row-warning" role="status" key={warning}>
                           {warningLabels[warning] ?? warning}
-                        </em>
+                        </p>
                       ))}
                       {canChange ? (
                         <div className="registration-actions">
@@ -524,9 +531,9 @@ export default async function RegistrationSportPage({
                       ))
                     )}
                     {entry.registrationWarningCodes.map((warning) => (
-                      <em className="warning-text" key={warning}>
+                      <p className="row-warning" role="status" key={warning}>
                         {warningLabels[warning] ?? warning}
-                      </em>
+                      </p>
                     ))}
                   </div>
                   {canChange ? (

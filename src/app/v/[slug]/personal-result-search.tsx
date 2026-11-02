@@ -1,4 +1,5 @@
 "use client";
+import { SchoolName } from "@/components/school-name";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -131,9 +132,8 @@ export function PersonalResultSearch({
             >
               <strong>{suggestion.fullName || "Nimi puudub"}</strong>
               <span>
-                {[suggestion.externalId, suggestion.institutionName]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {suggestion.externalId}{" "}
+                <SchoolName name={suggestion.institutionName} />
               </span>
             </button>
           ))}

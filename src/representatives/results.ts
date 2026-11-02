@@ -15,6 +15,7 @@ export type RepresentativeResultRow = {
   entryId: string;
   sportId: string;
   sportName: string;
+  sportForm: "individual" | "team";
   category: string;
   teamName: string;
   participants: string;
@@ -88,6 +89,7 @@ export async function getRepresentativeResults(
           entryId: ranked.entryId,
           sportId: data.sport.id,
           sportName: data.sport.name,
+          sportForm: data.sport.form,
           category:
             category === "mixed"
               ? "Segaarvestus"

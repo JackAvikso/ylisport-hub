@@ -1,3 +1,5 @@
+import { checkSportRegistration } from "@/domain/sport-registration-check";
+import { FinalRoundPanel, ResultRoundTabs } from "./final-round-panel";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,10 +15,6 @@ import {
 import { formatCentiseconds } from "@/domain/results-ranking";
 import { nonStopPoints } from "@/domain/non-stop";
 import { formatPlace } from "@/domain/scoring";
-import {
-  resultStatusLabels,
-  visibleResultStatus,
-} from "@/domain/result-workflow-status";
 import { getSportResultData } from "@/results/service";
 import { LockHeartbeat } from "../../registreerimine/[sportId]/lock-heartbeat";
 import { LiveResultRefresh } from "./live-result-refresh";
@@ -82,10 +80,14 @@ export default async function ResultSportPage({
   const db = getDatabase();
   const institutionRows = !data.sport.openToRepresentatives
     ? await db
-        .select({ id: institutions.id, name: institutions.name })
+        .select({
+          id: institutions.id,
+          name: institutions.name,
+          shortName: institutions.shortName,
+        })
         .from(institutions)
         .where(eq(institutions.eventId, eventId))
-        .orderBy(asc(institutions.name))
+        .orderBy(asc(institutions.shortName))
     : [];
   const [[publication], [lock]] = await Promise.all([
     db
@@ -127,11 +129,10 @@ export default async function ResultSportPage({
     lock.ownerUserId === access.user.id &&
     lock.sessionId === access.user.sessionId,
   );
-  const editing = data.sport.resultLifecycle === "editing" && ownLock;
-  const status = visibleResultStatus(
-    data.sport.resultLifecycle,
-    publication?.state ?? null,
-  );
+  const editing =
+    access.role !== "director" &&
+    data.sport.resultLifecycle === "editing" &&
+    ownLock;
   const participantCounts = new Map<string, number>();
   for (const member of data.members)
     participantCounts.set(
@@ -153,6 +154,11 @@ export default async function ResultSportPage({
       new Set(members.map((member) => member.institutionId).filter(Boolean))
         .size > 1;
     const errors = [
+      ...checkSportRegistration(
+        data.sport,
+        members,
+        row.entry.representedInstitutionId,
+      ).problems,
       ...(row.entry.status === "incomplete"
         ? ["Võistkonnas on alla kahe liikme."]
         : []),
@@ -215,16 +221,20 @@ export default async function ResultSportPage({
     return {
       entryId: row.entry.id,
       label: row.entry.teamName ?? members[0]?.fullName ?? "Nimetu kirje",
-      detail: `${members.map((member) => `${member.externalId} ${member.fullName}`).join(" · ")} · ${row.representedInstitutionName ?? "Kõrgkool puudub"}`,
+      detail: `${members.map((member) => `${member.externalId} ${member.fullName}`).join(" · ")} · ${row.representedInstitutionShortName ?? row.representedInstitutionName ?? "Kõrgkool puudub"}`,
       members: members.map((member) => ({
         id: member.participantId,
+        institutionId: member.institutionId ?? "",
         externalId: member.externalId ?? "—",
         name: member.fullName ?? "—",
         sex: member.sex ?? "—",
-        institution: member.institutionName ?? "Kõrgkool puudub",
+        institution:
+          member.institutionShortName ??
+          member.institutionName ??
+          "Kõrgkool puudub",
       })),
       isTeam: row.entry.kind === "team",
-      search: `${row.entry.teamName ?? ""} ${row.representedInstitutionName ?? ""} ${members.map((member) => `${member.externalId} ${member.fullName} ${member.institutionName ?? ""}`).join(" ")}`,
+      search: `${row.entry.teamName ?? ""} ${row.representedInstitutionName ?? ""} ${row.representedInstitutionShortName ?? ""} ${members.map((member) => `${member.externalId} ${member.fullName} ${member.institutionName ?? ""} ${member.institutionShortName ?? ""}`).join(" ")}`,
       sortKey:
         row.entry.teamName ??
         members[0]?.externalId ??
@@ -234,7 +244,10 @@ export default async function ResultSportPage({
       warnings,
       duplicate,
       institutionId: row.entry.representedInstitutionId ?? "",
-      institutionName: row.representedInstitutionName ?? "Kõrgkool puudub",
+      institutionName:
+        row.representedInstitutionShortName ??
+        row.representedInstitutionName ??
+        "Kõrgkool puudub",
       category: row.entry.category,
       order,
       flags,
@@ -266,8 +279,10 @@ export default async function ResultSportPage({
           <span className="eyebrow">TULEMUSED</span>
           <h1>{data.sport.name}</h1>
           <p>
-            {editing ? "Sisestamine avatud" : resultStatusLabels[status]}
-            {publication?.state !== "hidden"
+            {data.sport.resultLifecycle === "editing"
+              ? "Sisestamiseks avatud"
+              : "Sisestamiseks suletud"}
+            {publication && publication.state !== "hidden"
               ? ` · avaldatud ${publication?.state === "final" ? "lõplikuna" : "esialgsena"}`
               : " · avaldamata"}
           </p>
@@ -295,7 +310,14 @@ export default async function ResultSportPage({
         >
           Ekspordi Excel
         </Link>
-        {editing ? (
+        {access.role === "director" ? (
+          <Link
+            className="secondary-button"
+            href={`/api/events/${eventId}/sports/${sportId}/pdf`}
+          >
+            Laadi PDF
+          </Link>
+        ) : editing ? (
           <>
             <form action={lockResultsAction}>
               <input name="eventId" type="hidden" value={eventId} />
@@ -304,13 +326,7 @@ export default async function ResultSportPage({
                 Peata sisestamine
               </button>
             </form>
-            <form action={publishResultsAction}>
-              <input name="eventId" type="hidden" value={eventId} />
-              <input name="sportId" type="hidden" value={sportId} />
-              <button className="primary-button" type="submit">
-                Avalda esialgsed tulemused
-              </button>
-            </form>
+
             <ClearResultsForm eventId={eventId} sportId={sportId} />
           </>
         ) : data.sport.resultLifecycle === "locked" ? (
@@ -378,24 +394,24 @@ export default async function ResultSportPage({
               <h2>Tulemuste sisestamine</h2>
               <p>{data.rows.length} tulemust.</p>
             </div>
-            {editing && data.sport.openToRepresentatives ? (
-              <Link
-                className="secondary-button"
-                href={`/haldus/uritused/${eventId}/registreerimine/${sportId}?edit=1`}
-              >
-                Lisa või muuda osalejaid
-              </Link>
-            ) : null}
           </div>
-          {editing && !data.sport.openToRepresentatives ? (
+          {editing ? (
             <div className="registration-editor-section">
               <ManualParticipantForm
                 eventId={eventId}
                 sportId={sportId}
                 form={data.sport.form}
+                resultType={data.sport.resultType}
+                pointsSegmentsCount={data.sport.pointsSegmentsCount}
+                timeHasSeparateStart={data.sport.timeHasSeparateStart}
                 teamMinSize={data.sport.teamMinSize}
+                teamMinWomen={data.sport.teamMinWomen}
+                allowMixedInstitutions={data.sport.allowMixedInstitutions}
                 teamMaxSize={data.sport.teamMaxSize}
-                institutions={institutionRows}
+                institutions={institutionRows.map((school) => ({
+                  id: school.id,
+                  name: school.shortName ?? school.name,
+                }))}
               />
             </div>
           ) : null}
@@ -499,27 +515,64 @@ export default async function ResultSportPage({
               </details>
             </div>
           ) : null}
-          {data.sport.resultType === "non_stop" ? (
-            <NonStopEntryList
-              rows={entryRows}
-              eventId={eventId}
-              sportId={sportId}
-              editable={editing}
-            />
-          ) : (
-            <ResultEntryList
-              rows={entryRows}
-              common={{
-                eventId,
-                sportId,
-                resultType: data.sport.resultType,
-                pointsSegmentsCount: data.sport.pointsSegmentsCount,
-                timeHasSeparateStart: data.sport.timeHasSeparateStart,
-                editable: editing,
-                openToRepresentatives: data.sport.openToRepresentatives,
-              }}
-            />
-          )}
+          <ResultRoundTabs
+            key={data.sport.updatedAt.toISOString()}
+            enabled={data.sport.hasFinalRound}
+            final={
+              <FinalRoundPanel
+                eventId={eventId}
+                sportId={sportId}
+                resultType={data.sport.resultType}
+                editable={editing}
+                rows={data.rows.map((row) => ({
+                  entryId: row.entry.id,
+                  label:
+                    row.entry.teamName ??
+                    data.members
+                      .filter((member) => member.entryId === row.entry.id)
+                      .map(
+                        (member) => member.externalId + " · " + member.fullName,
+                      )
+                      .join(", "),
+                  version: row.result.version,
+                  qualified: row.result.finalQualified,
+                  result: row.result.finalResult,
+                }))}
+              />
+            }
+          >
+            {data.sport.resultType === "non_stop" ? (
+              <NonStopEntryList
+                rows={entryRows}
+                eventId={eventId}
+                sportId={sportId}
+                editable={editing}
+              />
+            ) : (
+              <ResultEntryList
+                rows={entryRows}
+                registration={{
+                  teamMinSize: data.sport.teamMinSize,
+                  teamMaxSize: data.sport.teamMaxSize,
+                  teamMinWomen: data.sport.teamMinWomen,
+                  allowMixedInstitutions: data.sport.allowMixedInstitutions,
+                  institutions: institutionRows.map((s) => ({
+                    id: s.id,
+                    name: s.shortName ?? s.name,
+                  })),
+                }}
+                common={{
+                  eventId,
+                  sportId,
+                  resultType: data.sport.resultType,
+                  pointsSegmentsCount: data.sport.pointsSegmentsCount,
+                  timeHasSeparateStart: data.sport.timeHasSeparateStart,
+                  editable: editing,
+                  openToRepresentatives: data.sport.openToRepresentatives,
+                }}
+              />
+            )}
+          </ResultRoundTabs>
         </section>
         <aside className="data-panel preview-pane">
           <h2>
@@ -591,7 +644,13 @@ export default async function ResultSportPage({
                           {ranked.place ? formatPlace(ranked.place) : ""}
                         </span>
                         <span>
-                          <strong>
+                          <strong
+                            title={
+                              source.entry.teamName ??
+                              members[0]?.fullName ??
+                              undefined
+                            }
+                          >
                             {source.entry.teamName ?? members[0]?.fullName}
                           </strong>
                           {source.entry.teamName ? (
@@ -603,7 +662,8 @@ export default async function ResultSportPage({
                           ) : (
                             <small>
                               {members[0]?.externalId} ·{" "}
-                              {source.representedInstitutionName}
+                              {source.representedInstitutionShortName ??
+                                source.representedInstitutionName}
                             </small>
                           )}
                         </span>

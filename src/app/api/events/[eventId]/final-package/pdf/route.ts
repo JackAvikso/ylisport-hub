@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { notFound } from "next/navigation";
-import { requireEventAdmin } from "@/auth/session";
+import { requireEventAdminView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { events, sports } from "@/db/schema";
 import { createReportPdf } from "@/exports/report-export";
@@ -14,7 +14,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
-  await requireEventAdmin(eventId);
+  await requireEventAdminView(eventId);
   const db = getDatabase();
   const [event] = await db
     .select()

@@ -34,3 +34,12 @@ Administraatori kunagine eraldi „Esindaja vaade“ lugemismoodul on eemaldatud
 - Lehtede ühine kaardi-, tabeli-, nupu- ja vormistiil on `src/app/globals.css` plokis `representative-portal-body:not(:has(.representative-lodging-content))`; majutuse erijuhud on klassis `representative-lodging-content`.
 - Veateate dialoog asub tehniliselt vasaku menüü sees; selle stiil peab olema piiratud selektoriga `.representative-sidebar .result-error-dialog`, et avaliku tulemuste lehe dialoog säiliks oma kujundusega.
 - Uue esindaja lehe lisamisel kasuta neid olemasolevaid komponente ja muutujaid. Administraatori, tulemuste sisestaja ja avalike tulemuste vaated järgivad sama kaardi-, nupu- ja kirjakeelt failis [SISEVAATE-DISAIN.md](./SISEVAATE-DISAIN.md); avalikul vaatel säilib tume bänner ja värviriba.
+
+Esindaja vaate põhinupu ääris kasutab sama aktsendivärvi kui taust; musta kontuuri ega lisavarju ei kuvata.
+
+Esindaja oma kõrgkooli tulemused on spordialade kaupa avatavates akkordionides. Päises kuvatakse spordiala nimi ja tulemuste arv. Vaikimisi on ala suletud; avamine kuvab selle tulemuste tabeli.
+
+Ööbijate vorm salvestab nimed ja lisainfo lahtrist lahkumisel ning neljapäeva valiku kohe muutmisel. Edukat salvestamist eraldi teatega ei näidata. Salvestusvea korral jäävad väärtused vormi ja kuvatakse uuesti proovimise nupp.
+
+### Ööbija sünniaeg
+Iga ööbija kohta sisestatakse nimi ja sünniaeg. Mõlemad väljad salvestuvad lahtrist lahkudes. Poolik kirje säilib, kuid täidetud koht ja roheline tuba nõuavad nime ning sünniaega kõigil kohtadel. Puuduv sünniaeg kuvatakse hoiatusena. Sünniaja kalender toetab kuupäeva valimist; tulevikukuupäev pole lubatud. Lisainfo on töölaual 50% laiune, mobiilis täislaiune. Hotellilingil ja Exceli majutusnimekirjas on sünniaeg eraldi veerus.

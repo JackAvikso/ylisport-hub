@@ -4,15 +4,45 @@ import { useActionState } from "react";
 import { importParticipantsAction } from "./actions";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import { FilePicker } from "@/components/file-picker";
+import { AppSelect } from "@/components/app-select";
 
-export function ParticipantImportForm({ eventId }: { eventId: string }) {
+export function ParticipantImportForm({
+  eventId,
+  schools,
+  selectedSchoolId,
+}: {
+  eventId: string;
+  schools: Array<{ id: string; name: string }>;
+  selectedSchoolId?: string;
+}) {
   const [state, action, pending] = useActionState(importParticipantsAction, {});
   const onSubmit = usePersistentFormSubmit(action);
   return (
     <form action={action} onSubmit={onSubmit} className="upload-form">
       <input name="eventId" type="hidden" value={eventId} />
+      <label>
+        Kõrgkool
+        <AppSelect
+          name="institutionId"
+          required
+          defaultValue={
+            schools.some((school) => school.id === selectedSchoolId)
+              ? selectedSchoolId
+              : ""
+          }
+        >
+          <option value="">Vali kõrgkool</option>
+          {schools.map((school) => (
+            <option key={school.id} value={school.id}>
+              {school.name}
+            </option>
+          ))}
+        </AppSelect>
+      </label>
       <div className="app-file-field">
-        <span className="app-file-field-label">Osalejate Excel (.xlsx)</span>
+        <span className="app-file-field-label">
+          Valitud kõrgkooli osalejate Excel (.xlsx)
+        </span>
         <FilePicker
           name="file"
           accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -20,7 +50,11 @@ export function ParticipantImportForm({ eventId }: { eventId: string }) {
           ariaLabel="Osalejate Exceli fail"
         />
       </div>
-      <button className="primary-button" disabled={pending} type="submit">
+      <button
+        className="primary-button"
+        disabled={pending || schools.length === 0}
+        type="submit"
+      >
         {pending ? "Impordin…" : "Impordi osalejad"}
       </button>
       <a

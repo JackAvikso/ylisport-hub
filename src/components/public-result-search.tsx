@@ -16,11 +16,13 @@ export function PublicResultSearch({
   initialQuery,
   matchCount,
   targets,
+  selectedCategory,
 }: {
   action: string;
   initialQuery: string;
   matchCount: number;
   targets: PublicSearchTarget[];
+  selectedCategory?: "M" | "N";
 }) {
   const router = useRouter();
   const listId = useId();
@@ -49,7 +51,7 @@ export function PublicResultSearch({
     setQuery(name);
     setOpen(false);
     router.push(
-      `${action}?q=${encodeURIComponent(name)}&person=${encodeURIComponent(target.participantId)}#otsingu-tulemused`,
+      `${action}?q=${encodeURIComponent(name)}&person=${encodeURIComponent(target.participantId)}${selectedCategory ? `&sugu=${selectedCategory}` : ""}#otsingu-tulemused`,
     );
   }
 
@@ -60,6 +62,9 @@ export function PublicResultSearch({
       method="get"
       role="search"
     >
+      {selectedCategory ? (
+        <input name="sugu" type="hidden" value={selectedCategory} />
+      ) : null}
       <label htmlFor="public-result-query">Otsi ID või nime</label>
       <div className="public-result-search-controls">
         <div className="public-result-query-field">

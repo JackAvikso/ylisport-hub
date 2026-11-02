@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { canSearchParticipant } from "@/participants/search";
 
-type ParticipantOption = {
+export type ParticipantOption = {
   id: string;
   externalId: string;
   fullName: string;

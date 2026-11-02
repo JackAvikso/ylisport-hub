@@ -1,16 +1,31 @@
 # Töövooru muudatused – 21.10.2026
 
+> Ajalooline töövooru kirjeldus. Hilisemad muudatused ja praegu kehtiv töövoog on [28.10.2026 koondis](MUUDATUSED-2026-10-28.md).
+
 See leht koondab käesolevas töövoorus valminud funktsioonid ja kujundusmuudatused. Andmebaasimigratsioonide olemasolu koodis ei tähenda, et need oleks igas keskkonnas juba rakendatud.
 
 ## Üritus ja haldus
 
-- Ürituse ülevaade näitab taas põhinäitajate kaarte, logo, spordialade statistikat ning kahte rohelist edenemisriba: esialgsed tulemused avaldatud ja lõplikud tulemused kinnitatud. Statistikas saab filtreerida tulemuse oleku järgi ja järjestada alasid osalejate arvu järgi.
+- Tulemuste sisestamise kaks kõrvuti paneeli algavad samalt kõrguselt; üldine paneelide ülamarginaal ei nihuta eelvaadet allapoole.
+- Tulemuste aja- ja muudes arvuväljades ei saa enam sisestada teadusliku kirjaviisi `e`-tähte; numbriväljade senised vahemikud jäävad kehtima.
+- Esilehe sisselogimisnupu tekst on „Asju ajama“.
+- Auhinnasaajate „Ülevaade“ avab ühtse tabeli kõigi spordialade, aktiivsuse ja väärtuslikemate osalejate tulemuse oleku ning „Valmis“ märke kohta.
+- Auhinnasaajate lehel saab sama andmestiku laadida alla Wordi `.docx` failina; Exceli, PDF-i ja Wordi nupud kasutavad ühtset kujundust.
+- Ürituse loomise vormi välispiir ei muutu värvivaliku fokuseerimisel ürituse värvi. Loomise nupp kasutab sisselogimisnupu värviüleminekut ja teksti „Asju ajama“; tühistamise tekst on „Paneme cancelisse“.
+- Ürituse ülevaade näitab taas põhinäitajate kaarte, logo, spordialade statistikat ning kahte ürituse värviga edenemisriba: esialgsed tulemused avaldatud ja lõplikud tulemused kinnitatud. Statistikas saab filtreerida tulemuse oleku järgi ja järjestada alasid osalejate arvu järgi.
 - Ürituse nime valimine külgmenüüs avab ülevaate; eraldi „Ülevaade“ menüürida eemaldati. Ürituste loendis on üritused „Üritused“ kirje all taandega. Külgmenüü tekst, kirjete järjekord ja töölaudade kujundus ühtlustati.
-- „Lõpeta üritus“ ning üldandmete muutmine asuvad üldandmete lehel ja on administraatori õigusega. Ürituse kustutamine nõuab rakendusesisest kinnitust ning eemaldab tehingus ürituse ja seotud andmed; enne ürituse kustutamist eemaldatakse seosed, mis takistaksid kõrgkoolide kustutamist.
+- „Ava üritus“ ja „Lõpeta üritus“ asuvad ürituse seadete samas olekukastis ning on administraatori õigusega. „Ava eelregistreerimine“ lubab esindajatel registreerida, kuid jätab ürituse ettevalmistamise olekusse; avalikud tulemuste lehed ja ekspordid avanevad alles ürituse avamisel. Ürituse kustutamine nõuab rakendusesisest kinnitust ning eemaldab tehingus ürituse ja seotud andmed; enne ürituse kustutamist eemaldatakse seosed, mis takistaksid kõrgkoolide kustutamist.
 - Süsteemi kasutajate lehel on rollide õiguste võrdlustabel. Auditilogi näitab 50 kirjet korraga, võimaldab lehtede vahel liikuda ja kuvab tegevused eesti keeles.
+- „Lahenduse ootel“ süsteemiteadete kaardid on madalamad ning iga teate juures on selgelt märgitud, kas nimi tähistab võistkonda, osalejat, registreeringut või impordirida. Sama märgistus töötab ka arhiivi teadetel.
+- „Teavitatud vead“ kaardid kasutavad süsteemiteadetega sarnast kompaktset paigutust. Veakirjelduse ja lisainfo heledad taustad eemaldati; lisainfo saab jätkuvalt avada, täiendada ja salvestada.
+- Salvestatud „Lisainfo endale“ tekst on veateate kaardil kohe nähtav; muutmisvorm avaneb eraldi.
 
 ## Spordialad, osalejad ja sisestamine
 
+- Autasustamise märgitud kaardid liiguvad „Valmis“ jaotisse ning linnukese eemaldamisel tagasi põhinimekirja. Avatud kaart ja tulemuste tabel kasutavad tumedas vaates tumedaid pindu ning loetavat teksti.
+- Tulemuste sisestamise ülemine tegevusriba, impordipaneel ja filtrinupud kasutavad tumedas vaates ühtseid tumedaid taustu.
+- Salvestamata muudatustega lahkumise dialoog kasutab tumedas vaates tumedat tausta ning selgemat hoiatust muudatuste kaotsimineku kohta.
+- Osalejate aktiivsuse aruande päises püsivad alla kerides nähtaval ka ID, nimi, sugu, kõrgkool ja kogusumma. Eraldi „Eelmised“ ja „Järgmised“ nupud eemaldati; tabelis liigutakse all ja küljel olevate kerimisribadega.
 - Spordiala segasoolise arvestuse nimetus on „Segaarvestus“. Spordialade lisamise, tulemuste sisestamise ja eelregistreerimise vormid järgivad ühist kujundust. Menüüs kasutatakse nimetust „Tulemuste sisestamine“.
 - Osaleja saab käsitsi lisada ainult vabale ID-le. Osalejate nimekirja saab vaadata 50 kaupa või nupuga „Kuva kõik“ tervikuna; koguvaade on mõeldud ka kuni 2000 osalejaga ürituse jaoks. „Kustuta“ ja „Muuda“ on kõrvuti, muutmine paremal. Osalejate haldus avaneb kohe nimekirjaga; lisamis- ja impordivorm avanevad eraldi ülemistest nuppudest.
 - Osaleja kustutamine avab samas aknas kinnituse, kus on näha mõjutatud registreeringud ja tulemused. Nime saab otsida paindlikult vähemalt kahe tähega. Ühe numbri sisestus vastab ainult täpsele ID-le (nt `6` ei näita `66` ega `5688`); pikem numbrijada leiab ID alguse järgi. Nime järgi pakutakse valikuid, numbri järgi mitte.
@@ -34,6 +49,12 @@ See leht koondab käesolevas töövoorus valminud funktsioonid ja kujundusmuudat
 
 ## Õigused ja kasutajaliides
 
+- Rollide õiguste tabeli tegevuste nimetused on tumedas vaates loetava heleda tekstiga.
+- Ürituse ülevaate edenemisribad kasutavad nii heledas kui ka tumedas vaates ürituse valitud värvi.
+- Ürituse ülevaate spordialade loendis on osalejate arv ja „osalejat“ tumedas vaates valged ning oma veerus keskele joondatud.
+- Ürituste valiku tegevusnupp „Hakkame asju ajama“ kasutab nii heledas kui ka tumedas vaates sisselogimisnupu värviüleminekut.
+- Ürituste valiku pealkirja kohalt eemaldati ülearune „TÖÖLAUD“ silt.
+- Kõrgkoolide aktiivsusarvestuse „Koht“ veeru taust ja kohanumbrid järgivad tumedas vaates ülejäänud tabeli kujundust.
 - Sisestaja saab auditilogi vaadata ning spordialade tulemusi sisestada, kuid ei näe majutuse haldust ega saa avaldada kõrgkoolide tulemus- ja aktiivsuskoondit. Üldandmete muutmise ja ürituse lõpetamise õigus jääb administraatorile.
 - Rakenduse enda kinnituste ja veateadete kujundus, rippmenüüd, faili valik, sisselogimisnupu värviga kooskõlas tegevusnupud ning osaleja kustutamise dialoog on ühtlustatud. Ürituse valiku töölaua taust ja külgmenüü järgivad esilehe visuaalset keelt.
 - Ürituste valikus kuvatakse toimumiskoha asemel ürituse kuupäeva; sissejuhatav tekst on tumedal taustal valge. Sisselogimise ja sama fotot kasutavate vaadete pilt vahetati kasutaja saadetud „Avalehe pilt.jpg“ vastu. „Lahenduse ootel“ vaade järgib ühist kujundust.

@@ -9,11 +9,15 @@ export function DeleteRegistrationForm({
   sportId,
   entryId,
   label,
+  team = false,
+  neutral = false,
 }: {
   eventId: string;
   sportId: string;
   entryId: string;
   label: string;
+  team?: boolean;
+  neutral?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -24,20 +28,24 @@ export function DeleteRegistrationForm({
         <input name="sportId" type="hidden" value={sportId} />
         <input name="entryId" type="hidden" value={entryId} />
         <button
-          className="danger-button"
+          className={team || neutral ? "secondary-button" : "danger-button"}
           onClick={() => dialogRef.current?.showModal()}
           type="button"
         >
-          Kustuta
+          {team ? "Kustuta võistkond" : "Kustuta"}
         </button>
       </form>
       <ConfirmationDialog
-        confirmLabel="Kustuta registreering"
-        description="Sellega kustutatakse ka selle registreeringu tulemus."
+        confirmLabel={team ? "Kustuta võistkond" : "Kustuta registreering"}
+        description={
+          team
+            ? "Võistkond eemaldatakse koos eelvooru ja finaali tulemuste ning liikmeseostega ka esindaja eelregistreerimise vaatest. Osalejad jäävad ürituse nimekirja alles."
+            : "Sellega kustutatakse ka selle registreeringu tulemus."
+        }
         destructive
         dialogRef={dialogRef}
         onConfirm={() => formRef.current?.requestSubmit()}
-        title={`Kas kustutada registreering „${label}“?`}
+        title={`Kas kustutada ${team ? "võistkond" : "registreering"} „${label}“?`}
       />
     </>
   );

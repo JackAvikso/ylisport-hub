@@ -8,7 +8,6 @@ import {
   resultStatusLabels,
   visibleResultStatus,
 } from "@/domain/result-workflow-status";
-import { moveSportAction } from "./actions";
 
 export default async function SportsPage({
   params,
@@ -37,7 +36,7 @@ export default async function SportsPage({
       publication.state,
     ]),
   );
-  const canEdit = access.role !== "representative";
+  const canEdit = access.role === "admin" || access.role === "entrant";
   return (
     <div className="staff-workflow-page staff-sports-page">
       <header className="page-header">
@@ -63,7 +62,7 @@ export default async function SportsPage({
               <p>Loo esimene ala, et registreeringuid ja tulemusi sisestada.</p>
             </div>
           ) : (
-            rows.map((sport, index) => {
+            rows.map((sport) => {
               const status = visibleResultStatus(
                 sport.resultLifecycle,
                 publicationBySport.get(sport.id) ?? null,
@@ -96,42 +95,13 @@ export default async function SportsPage({
                     {new Intl.DateTimeFormat("et-EE", {
                       dateStyle: "short",
                       timeStyle: "short",
+                      hourCycle: "h23",
                       timeZone: "Europe/Tallinn",
                     }).format(sport.startsAt)}
                   </time>
                   <span className={`state state-${status}`}>
                     {resultStatusLabels[status]}
                   </span>
-                  {access.role === "admin" ? (
-                    <div className="order-actions">
-                      <form action={moveSportAction}>
-                        <input name="eventId" type="hidden" value={eventId} />
-                        <input name="sportId" type="hidden" value={sport.id} />
-                        <input name="direction" type="hidden" value="up" />
-                        <button
-                          className="link-button"
-                          disabled={index === 0}
-                          type="submit"
-                          aria-label="Liiguta üles"
-                        >
-                          ↑
-                        </button>
-                      </form>
-                      <form action={moveSportAction}>
-                        <input name="eventId" type="hidden" value={eventId} />
-                        <input name="sportId" type="hidden" value={sport.id} />
-                        <input name="direction" type="hidden" value="down" />
-                        <button
-                          className="link-button"
-                          disabled={index === rows.length - 1}
-                          type="submit"
-                          aria-label="Liiguta alla"
-                        >
-                          ↓
-                        </button>
-                      </form>
-                    </div>
-                  ) : null}
                 </article>
               );
             })

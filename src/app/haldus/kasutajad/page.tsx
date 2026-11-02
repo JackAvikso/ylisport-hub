@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { localMailEnabled } from "@/auth/mail";
 import { asc } from "drizzle-orm";
 import { requireSystemAdmin } from "@/auth/session";
 import { can } from "@/auth/permissions";
@@ -5,8 +7,21 @@ import { getDatabase } from "@/db/client";
 import { users } from "@/db/schema";
 import { CreateUserForm } from "./create-user-form";
 import { UserActions } from "./user-actions";
+import "./users.css";
 
 const rolePermissions = [
+  {
+    permission: "Autasustamise olekud",
+    admin: "Lubatud",
+    entrant: "Puudub",
+    representative: "Puudub",
+  },
+  {
+    permission: "Veateated (Lahenduse ootel)",
+    admin: "Vaatamine ja haldamine",
+    entrant: "Ainult vaatamine",
+    representative: "Puudub",
+  },
   {
     permission: "Ürituse ülevaate vaatamine",
     admin: "Lubatud",
@@ -119,9 +134,18 @@ const rolePermissions = [
 
 function permissionTone(value: string) {
   if (value === "Puudub") return "none";
-  if (value.startsWith("Ainult")) return "view";
+  if (value.startsWith("Ainult") || value === "Avalikud tulemused")
+    return "view";
   if (value.startsWith("Oma")) return "own";
   return "allowed";
+}
+
+function PermissionStatus({ children }: { children: string }) {
+  return (
+    <span className={`user-permission is-${permissionTone(children)}`}>
+      {children}
+    </span>
+  );
 }
 
 export default async function UsersPage() {
@@ -130,6 +154,8 @@ export default async function UsersPage() {
     .select({
       id: users.id,
       username: users.username,
+      email: users.email,
+      displayName: users.displayName,
       status: users.status,
       mustChangePassword: users.mustChangePassword,
       isSystemAdmin: users.isSystemAdmin,
@@ -144,11 +170,21 @@ export default async function UsersPage() {
           <span className="eyebrow">HALDUS</span>
           <h1>Kasutajad</h1>
           <p>
-            Loo kontod ajutise parooliga. Ürituse roll määratakse ürituse
-            juures.
+            Loo kontod e-postiga ja saada kutse parooli määramiseks. Ürituse
+            roll määratakse ürituse juures.
           </p>
         </div>
       </header>
+      {localMailEnabled() && (
+        <p>
+          <Link
+            className="secondary-button"
+            href="/haldus/kasutajad/testpostkast"
+          >
+            Kohalik testpostkast
+          </Link>
+        </p>
+      )}
       <section className="data-panel user-permissions-panel">
         <h2>Ürituse rollide õigused</h2>
         <p>
@@ -163,6 +199,8 @@ export default async function UsersPage() {
                 <th scope="col">Tegevus</th>
                 <th scope="col">Admin</th>
                 <th scope="col">Sisestaja</th>
+                <th scope="col">Autasustaja</th>
+                <th scope="col">Direktor</th>
                 <th scope="col">Esindaja</th>
               </tr>
             </thead>
@@ -170,23 +208,51 @@ export default async function UsersPage() {
               {rolePermissions.map((row) => (
                 <tr key={row.permission}>
                   <th scope="row">{row.permission}</th>
-                  {(["admin", "entrant", "representative"] as const).map(
-                    (role) => (
-                      <td key={role}>
-                        <span
-                          className={`user-permission is-${permissionTone(row[role])}`}
-                        >
-                          {row[role]}
-                        </span>
-                      </td>
-                    ),
-                  )}
+                  {(["admin", "entrant"] as const).map((role) => (
+                    <td key={role}>
+                      <PermissionStatus>{row[role]}</PermissionStatus>
+                    </td>
+                  ))}
+                  <td>
+                    <PermissionStatus>
+                      {row.permission === "Ürituse ülevaate vaatamine" ||
+                      row.permission === "Autasustamise olekud"
+                        ? "Lubatud"
+                        : row.permission ===
+                            "Üldtulemuste ja autasustamise vaatamine"
+                          ? "Ainult autasustamine"
+                          : row.permission === "Tulemuste vaatamine"
+                            ? "Avalikud tulemused"
+                            : "Puudub"}
+                    </PermissionStatus>
+                  </td>
+                  <td>
+                    <PermissionStatus>
+                      {[
+                        "Veateated (Lahenduse ootel)",
+                        "Ürituse ülevaate vaatamine",
+                        "Tulemuste vaatamine",
+                        "Üldtulemuste ja autasustamise vaatamine",
+                        "Majutuse vaatamine",
+                        "Auditilogi vaatamine",
+                        "Ürituse üldandmed ja kasutajarollid",
+                        "Osalejate nimekirja haldamine",
+                      ].includes(row.permission)
+                        ? "Ainult vaatamine"
+                        : "Puudub"}
+                    </PermissionStatus>
+                  </td>
+                  <td>
+                    <PermissionStatus>{row.representative}</PermissionStatus>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="user-permissions-note">
+          Direktor saab oma ürituse vaateid lugeda, filtreerida ning eksportida;
+          muutmisõigusi tal ei ole. Ühel kasutajal on üritusel üks roll.
           Süsteemiadministraator saab lisaks luua ja hallata süsteemi kasutajaid
           ning pääseb ligi kõigile üritustele.
         </p>
@@ -195,14 +261,14 @@ export default async function UsersPage() {
         <h2>Loo uus konto</h2>
         <CreateUserForm />
       </section>
-      <section className="data-panel">
+      <section className="data-panel user-accounts-panel">
         <h2>Kontod</h2>
         <div className="simple-table" role="table">
           <div
             className="simple-table-row user-table-row simple-table-head"
             role="row"
           >
-            <span>Kasutajanimi</span>
+            <span>Nimi ja e-post</span>
             <span>Tüüp</span>
             <span>Olek</span>
             <span>Tegevused</span>
@@ -213,7 +279,11 @@ export default async function UsersPage() {
               role="row"
               key={user.id}
             >
-              <strong>{user.username}</strong>
+              <div>
+                <strong>{user.displayName ?? user.username}</strong>
+                <br />
+                <span>{user.email ?? "E-post lisamata"}</span>
+              </div>
               <span>
                 {user.isSystemAdmin
                   ? "Süsteemiadministraator"
@@ -223,11 +293,14 @@ export default async function UsersPage() {
                 {user.status === "blocked"
                   ? "Blokeeritud"
                   : user.mustChangePassword
-                    ? "Ajutine parool"
+                    ? "Parool määramata"
                     : "Aktiivne"}
               </span>
               <UserActions
                 userId={user.id}
+                email={user.email}
+                displayName={user.displayName ?? user.username}
+                invitation={user.mustChangePassword}
                 blocked={user.status === "blocked"}
                 disabled={user.id === currentUser.id}
               />

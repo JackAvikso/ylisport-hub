@@ -1,21 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { createUserSchema } from "./user";
-
-describe("kasutajakonto sisend", () => {
-  it("normaliseerib kasutajanime väiketähtedeks", () => {
-    const parsed = createUserSchema.parse({
-      username: "Kohtunik.1",
-      temporaryPassword: "Ajutine-Parool-2026",
-    });
-    expect(parsed.username).toBe("kohtunik.1");
-  });
-
-  it("keelab lühikese ajutise parooli", () => {
+import { createUserSchema, updateUserSchema } from "./user";
+describe("kasutaja loomine ilma e-postita", () => {
+  it("normaliseerib kasutajanime ja säilitab nime", () => {
     expect(
-      createUserSchema.safeParse({
-        username: "kohtunik",
-        temporaryPassword: "lyhike",
-      }).success,
+      createUserSchema.parse({
+        username: " Mari.Tamm ",
+        displayName: " Mari Tamm ",
+      }),
+    ).toEqual({ username: "mari.tamm", displayName: "Mari Tamm" });
+  });
+  it("nõuab nime ja korrektset kasutajanime", () => {
+    expect(
+      createUserSchema.safeParse({ username: "vigane@nimi", displayName: "" })
+        .success,
     ).toBe(false);
+  });
+  it("lubab olemasoleva konto e-posti eemaldada", () => {
+    expect(updateUserSchema.parse({ displayName: "Mari", email: "" })).toEqual({
+      displayName: "Mari",
+      email: null,
+    });
   });
 });

@@ -9,11 +9,7 @@ import {
   sportResultOptions,
   type SportResultOption,
 } from "@/domain/sport-result-option";
-import {
-  updateSportBaseAction,
-  updateSportScheduleAction,
-  updateSportTeamSizeAction,
-} from "../actions";
+import { updateSportBaseAction, updateSportScheduleAction } from "../actions";
 
 type SportDefaults = {
   name: string;
@@ -22,6 +18,9 @@ type SportDefaults = {
   form: "individual" | "team";
   teamMaxSize: number | null;
   teamMinSize: number | null;
+  teamMinWomen: number | null;
+  allowMixedInstitutions: boolean;
+  hasFinalRound: boolean;
   pointsSegmentsCount: number | null;
   resultType:
     "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
@@ -133,12 +132,43 @@ export function SportBaseSettingsForm({
                   type="number"
                   min="2"
                   max="50"
-                  defaultValue={sport.teamMaxSize ?? 5}
+                  defaultValue={sport.teamMaxSize ?? ""}
                   required
                 />
               </label>
             </>
           ) : null}
+          {form === "team" ? (
+            <label>
+              Minimaalne naisosalejate arv
+              <input
+                name="teamMinWomen"
+                type="number"
+                min="0"
+                max="50"
+                defaultValue={sport.teamMinWomen ?? ""}
+                placeholder="Piirang puudub"
+              />
+            </label>
+          ) : null}
+          {form === "team" ? (
+            <label className="checkbox-label">
+              <input
+                name="allowMixedInstitutions"
+                type="checkbox"
+                defaultChecked={sport.allowMixedInstitutions}
+              />{" "}
+              Eri kõrgkoolide liikmetega võistkonnad on ette nähtud
+            </label>
+          ) : null}
+          <label className="checkbox-label span-two">
+            <input
+              type="checkbox"
+              name="hasFinalRound"
+              defaultChecked={sport.hasFinalRound}
+            />{" "}
+            Eelvoor ja finaal
+          </label>
           <label className="span-two">
             Tulemuse tüüp *
             <AppSelect
@@ -249,10 +279,39 @@ export function SportBaseSettingsForm({
         </div>
       </fieldset>
       {disabled ? (
-        <p className="form-note">
-          Põhiseaded lukustusid esimese osaluse loomisel. Neid ei saa enam
-          muuta.
-        </p>
+        <p className="form-note">Põhiseadeid ei saa praegu muuta.</p>
+      ) : null}
+      {state.confirmation ? (
+        <section className="form-note" role="alert">
+          <p>
+            {state.confirmation.entries} registreeringut ja nende liikmed
+            säilivad.
+          </p>
+          <p>
+            {state.confirmation.affectedResults} tulemuse juures eemaldatakse
+            uue seadistusega sobimatud andmed. Sobivad tulemuse osad säilivad.
+          </p>
+          {state.confirmation.problems.length > 0 && (
+            <>
+              <p>Parandamist vajavad registreeringud:</p>
+              <ul>
+                {state.confirmation.problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              name="confirmSettingsChange"
+              value={state.confirmation.token}
+              required
+              key={state.confirmation.token}
+            />
+            Kinnitan seadistuse muutmise ja eespool kirjeldatud mõju.
+          </label>
+        </section>
       ) : null}
       {state.error ? (
         <p className="form-error" role="alert">
@@ -267,7 +326,11 @@ export function SportBaseSettingsForm({
       {!disabled ? (
         <div className="form-actions">
           <button className="primary-button" disabled={pending} type="submit">
-            {pending ? "Salvestan…" : "Salvesta põhiseaded"}
+            {pending
+              ? "Salvestan…"
+              : state.confirmation?.affectedResults
+                ? "Muuda seadistust ja tühjenda sobimatud tulemused"
+                : "Salvesta põhiseaded"}
           </button>
         </div>
       ) : null}
@@ -275,65 +338,9 @@ export function SportBaseSettingsForm({
   );
 }
 
-export function SportTeamSizeForm({
-  eventId,
-  sportId,
-  minimum,
-  maximum,
-}: {
-  eventId: string;
-  sportId: string;
-  minimum: number;
-  maximum: number;
-}) {
-  const [state, action, pending] = useActionState(
-    updateSportTeamSizeAction,
-    {},
-  );
-  return (
-    <form action={action} className="form-card compact-form">
-      <input name="eventId" type="hidden" value={eventId} />
-      <input name="sportId" type="hidden" value={sportId} />
-      <label>
-        Võistkonna liikmete miinimum
-        <input
-          name="teamMinSize"
-          type="number"
-          min="2"
-          max="50"
-          defaultValue={minimum}
-          required
-        />
-      </label>
-      <label>
-        Võistkonna liikmete maksimum
-        <input
-          name="teamMaxSize"
-          type="number"
-          min="2"
-          max="50"
-          defaultValue={maximum}
-          required
-        />
-      </label>
-      {state.error ? (
-        <p className="form-error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.success ? (
-        <p className="form-success" role="status">
-          {state.success}
-        </p>
-      ) : null}
-      <button className="primary-button" disabled={pending} type="submit">
-        Salvesta liikmete piirid
-      </button>
-    </form>
-  );
-}
-
 export function SportScheduleForm({
+  min,
+  max,
   eventId,
   sportId,
   startsAt,
@@ -341,6 +348,8 @@ export function SportScheduleForm({
   eventId: string;
   sportId: string;
   startsAt: string;
+  min?: string;
+  max?: string;
 }) {
   const [state, action, pending] = useActionState(
     updateSportScheduleAction,
@@ -360,6 +369,8 @@ export function SportScheduleForm({
         <EstonianDateTimeInput
           name="startsAt"
           defaultValue={startsAt}
+          min={min}
+          max={max}
           required
         />
       </label>

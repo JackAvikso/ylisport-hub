@@ -1,0 +1,1031 @@
+.sidebar-user .appearance-toggle {
+  width: 100%;
+  padding: 8px 10px;
+  color: #fff;
+  background: rgb(255 255 255 / 9%);
+  border: 1px solid rgb(255 255 255 / 27%);
+  border-radius: 3px;
+  font-weight: 750;
+  text-align: left;
+}
+
+.sidebar-user .appearance-toggle:hover,
+.sidebar-user .appearance-toggle:focus-visible {
+  border-color: var(--green);
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+body:has(.management-shell[data-appearance="dark"]) {
+  background: #0b0d0f;
+}
+
+.management-shell[data-appearance="dark"] {
+  color-scheme: dark;
+  --navy: #101a22;
+  --navy-2: #192733;
+  --ink: #f2f4f7;
+  --muted: #a7b0ba;
+  --line: color-mix(in srgb, var(--green) 14%, #32383e);
+  --surface: #16181b;
+  --background: #0b0d0f;
+  --green-soft: color-mix(in srgb, var(--green) 14%, #16181b);
+  --dark-field-background: #0d0f11;
+  --dark-field-border: #373d43;
+  background: var(--background);
+}
+
+.management-shell[data-appearance="dark"] .award-print-dialog {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .award-print-dialog select {
+  color: var(--ink);
+  background: var(--dark-field-background);
+  border-color: var(--dark-field-border);
+}
+
+.management-shell[data-appearance="dark"]
+  .award-print-item
+  :is(.is-ready, .is-awarded) {
+  color: #78d5a4;
+}
+
+.management-shell[data-appearance="dark"] .award-print-warning {
+  color: #ffd38a;
+}
+
+.management-shell[data-appearance="dark"]
+  .management-content:not(:has(.management-home)) {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]:not(
+    :has(.representative-portal, .management-public-results)
+  ) {
+  background: var(--background);
+}
+
+.management-shell[data-appearance="dark"]
+  .management-content:not(
+    :has(.representative-portal, .management-public-results)
+  ) {
+  --line: color-mix(in srgb, var(--green) 14%, #32383e);
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(.representative-portal, .event-theme) {
+  color: var(--ink);
+  background: var(--background);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .page-header h1,
+    .data-panel h2,
+    .section-heading h2,
+    .representative-dashboard-heading h2,
+    .representative-deadlines-heading h2,
+    .staff-sports-page .sport-list-row strong,
+    .staff-results-page .result-sport-row strong
+  ) {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .staff-sports-page
+  .sport-list-row
+  small {
+  color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .page-header p,
+    .section-heading p,
+    .data-panel p,
+    .form-note,
+    .empty-state p,
+    .representative-deadlines-list a span
+  ) {
+  color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"] :is(.eyebrow, .event-theme .eyebrow) {
+  color: var(--green);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .form-card,
+    .data-panel,
+    .module-card,
+    .event-stat-card,
+    .summary-grid article,
+    .representative-dashboard-card,
+    .registration-form.form-card,
+    .representative-deadlines-list,
+    .event-theme-option,
+    .lodging-unit-overview,
+    .lodging-room-card,
+    .lodging-price-grid label,
+    .result-filters,
+    .result-entry-row,
+    .non-stop-import-panel,
+    .danger-zone,
+    .wide-report-scroll,
+    .public-table-scroll,
+    .simple-table,
+    .registration-overview-scroll,
+    .public-result-category
+  ) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.management-shell[data-appearance="dark"]
+  .staff-sports-page
+  .settings-grid
+  > div {
+  color: var(--ink);
+  background: #202428;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .staff-sports-page
+  .settings-grid
+  span {
+  color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"]
+  .staff-report-page
+  .activity-ranking-section {
+  background: transparent;
+}
+
+.management-shell[data-appearance="dark"] .result-toolbar {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .result-import-panel {
+  color: var(--ink);
+  background: #202428;
+  border: 1px solid var(--line);
+}
+
+.management-shell[data-appearance="dark"] .result-filters button {
+  color: var(--ink);
+  background: #252a2e;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .result-filters button.active {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.management-shell[data-appearance="dark"] .app-confirm-dialog {
+  color: var(--ink);
+  background-color: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .app-confirm-dialog h2 {
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .app-confirm-dialog p {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .app-confirm-dialog
+  .event-delete-dialog-actions
+  .secondary-button {
+  color: var(--ink);
+  background: #23272b;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    label,
+    legend,
+    .app-file-field-label,
+    .panel-heading-row h2,
+    .event-stat-card strong,
+    .summary-grid article strong
+  ) {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select,
+    .app-file-picker
+  ) {
+  color: var(--ink);
+  background: var(--dark-field-background);
+  border-color: var(--dark-field-border);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select,
+    .form-dropdown-trigger
+  ):focus-visible {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 23%, transparent);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea,
+    select
+  ):disabled {
+  color: var(--muted);
+  background: #1b1e21;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(input[type="checkbox"], input[type="radio"]) {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  appearance: none;
+  background: var(--dark-field-background);
+  border: 1px solid var(--dark-field-border);
+  cursor: pointer;
+}
+
+.management-shell[data-appearance="dark"] input[type="checkbox"] {
+  border-radius: 3px;
+}
+
+.management-shell[data-appearance="dark"] input[type="radio"] {
+  border-radius: 50%;
+}
+
+.management-shell[data-appearance="dark"] input[type="checkbox"]:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.management-shell[data-appearance="dark"] input[type="radio"]:checked {
+  background: radial-gradient(
+    circle,
+    var(--green) 0 4px,
+    var(--dark-field-background) 5px
+  );
+  border-color: var(--green);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(input[type="checkbox"], input[type="radio"]):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.management-shell[data-appearance="dark"] :is(input, textarea)::placeholder {
+  color: #8e99a5;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .secondary-button,
+    .report-tabs a:not(.active),
+    .lodging-view-tabs a:not([aria-current="page"]),
+    .lodging-section-tabs a:not([aria-current="page"]),
+    .lodging-unit-tabs a:not([aria-current="page"]),
+    .module-link
+  ) {
+  color: var(--ink);
+  background: #1b1e21;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .primary-button,
+    .report-tabs a.active,
+    .lodging-view-tabs a[aria-current="page"],
+    .lodging-section-tabs a[aria-current="page"],
+    .lodging-unit-tabs a[aria-current="page"]
+  ) {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.management-shell[data-appearance="dark"]
+  .management-content
+  .page-header
+  .create-event-button {
+  color: #111;
+  background: var(--brand-action-gradient);
+  border-color: transparent;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .form-card,
+    .data-panel,
+    .representative-dashboard-card,
+    .registration-form.form-card
+  ):focus-within {
+  border-color: var(--green);
+}
+
+.management-shell[data-appearance="dark"]
+  .management-content
+  .new-event-form:focus-within {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .management-content
+  .new-event-form
+  .create-event-submit {
+  color: #111;
+  background: var(--brand-action-gradient);
+  border-color: transparent;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-portal .page-header,
+    .staff-workflow-page > .page-header
+  ) {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-portal .data-panel,
+    .representative-portal .representative-dashboard-card,
+    .representative-portal .registration-form.form-card,
+    .representative-deadlines-list
+  ) {
+  border-color: var(--green);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--green) 35%, transparent);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(.representative-deadlines-list a, .representative-deadlines-list a span) {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-deadlines-list a:hover,
+    .representative-deadlines-list a:focus-visible
+  ) {
+  background: var(--green-soft);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-portal input:not([type="checkbox"]):not([type="radio"]),
+    .representative-portal select,
+    .representative-portal textarea
+  ) {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-dashboard-card-progress.is-pending,
+    .representative-dashboard-card-mvp.is-pending,
+    .representative-portal .lodging-summary-grid-single article.is-pending
+  ) {
+  color: #f5e5b0;
+  background: #292414;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-dashboard-card-progress.is-complete,
+    .representative-dashboard-card-mvp.is-complete,
+    .representative-portal .lodging-summary-grid-single article.is-complete
+  ) {
+  color: #c3eed5;
+  background: #183024;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .wide-report-table,
+    .public-results-table,
+    .registration-overview-table,
+    .simple-table
+  ) {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .wide-report-table,
+    .public-results-table,
+    .registration-overview-table,
+    .simple-table
+  )
+  :is(th, td) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .staff-report-page
+  .activity-ranking-table
+  tbody
+  td:first-child {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.management-shell[data-appearance="dark"] .user-permissions-table tbody th {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .wide-report-table,
+    .public-results-table,
+    .registration-overview-table,
+    .simple-table
+  )
+  thead
+  th {
+  color: var(--ink);
+  background: #23272b;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .wide-report-table,
+    .public-results-table,
+    .registration-overview-table,
+    .simple-table
+  )
+  tr:hover
+  :is(td, th) {
+  background: var(--green-soft);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(.award-accordion, .awards-completed) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .award-accordion-header:hover {
+  background: #202428;
+}
+
+.management-shell[data-appearance="dark"] .award-accordion-heading > strong {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .award-accordion.is-open
+  .award-accordion-body {
+  background: var(--surface);
+}
+
+.management-shell[data-appearance="dark"] .award-accordion-chevron {
+  color: var(--ink);
+  background: #23272b;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .award-table :is(th, td) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .award-table th {
+  background: #23272b;
+}
+
+.management-shell[data-appearance="dark"] .award-table tbody tr:hover td {
+  background: var(--green-soft);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(.event-overview-progress-card, .event-sport-statistics-list) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-overview-progress-heading h2,
+    .event-overview-progress-heading strong,
+    .event-sport-statistics h2,
+    .event-sport-statistics-row > strong,
+    .event-sport-statistics-controls label,
+    .event-stat-card > strong
+  ) {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"] .event-sport-statistics-count,
+.management-shell[data-appearance="dark"] .event-sport-statistics-count b {
+  color: #fff;
+  text-align: center;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-sport-statistics-status,
+    .result-sport-row .result-sport-status,
+    .staff-sports-page .sport-list-row .state,
+    .event-list .state,
+    .page-header > .state
+  ) {
+  color: #d4dde5;
+  background: #242b31;
+  border-color: #44515c;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-sport-statistics-status.is-in-progress,
+    .result-sport-row .result-sport-status-in-progress,
+    .staff-sports-page .sport-list-row .state-in-progress
+  ) {
+  color: #8be4e0;
+  background: #123331;
+  border-color: #316d6a;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-sport-statistics-status.is-final,
+    .result-sport-row .result-sport-status-final,
+    .staff-sports-page .sport-list-row .state-final,
+    .event-list .state-active,
+    .page-header > .state-active
+  ) {
+  color: #a0e5bc;
+  background: #163725;
+  border-color: #397657;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-sport-statistics-status.is-preliminary,
+    .result-sport-row .result-sport-status-preliminary,
+    .staff-sports-page .sport-list-row .state-preliminary,
+    .event-list .state-draft,
+    .page-header > .state-draft
+  ) {
+  color: #ffe09a;
+  background: #3b2f12;
+  border-color: #81692b;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(.event-overview-progress-card p, .event-sport-statistics-summary) {
+  color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-sport-statistics-row + .event-sport-statistics-row,
+    .event-overview-progress-track
+  ) {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"] .event-overview-progress-track {
+  background: #252a2d;
+}
+
+.management-shell[data-appearance="dark"]
+  .event-sport-statistics-controls
+  .form-dropdown-trigger {
+  color: var(--ink);
+  background: #0d0f11;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .event-settings-form
+  .event-logo-field {
+  color: var(--ink);
+  background: #1d2023;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .event-settings-form
+  .event-logo-field
+  legend,
+.management-shell[data-appearance="dark"] .app-file-picker {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-portal-body:not(:has(.representative-lodging-content))
+  :is(.representative-dashboard-card, .registration-form.form-card) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-dashboard-card
+  > strong {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-portal-body:not(:has(.representative-lodging-content))
+  :is(
+    .representative-dashboard-card-progress.is-pending,
+    .representative-dashboard-card-mvp.is-pending
+  ) {
+  color: #f5e5b0;
+  background: #292414;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-portal-body:not(:has(.representative-lodging-content))
+  :is(
+    .representative-dashboard-card-progress.is-complete,
+    .representative-dashboard-card-mvp.is-complete
+  ) {
+  color: #c3eed5;
+  background: #183024;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-deadlines-list
+  a
+  .representative-deadline-count {
+  color: var(--ink);
+  background: #24282b;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-deadlines-list
+  a
+  .representative-deadline-count.is-partial {
+  color: #f5e5b0;
+  background: #292414;
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-deadlines-list
+  a
+  .representative-deadline-count.is-complete {
+  color: #c3eed5;
+  background: #183024;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .participant-filter-bar,
+    .participant-head,
+    .event-participant-suggestions,
+    .search-options,
+    .form-dropdown-options
+  ) {
+  color: var(--ink);
+  background: #23272b;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-participant-suggestions button,
+    .search-options button,
+    .form-dropdown-option,
+    .form-dropdown-trigger
+  ) {
+  color: var(--ink);
+  background: #1b1e21;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .event-participant-suggestions button:hover,
+    .search-options button:hover,
+    .form-dropdown-option:hover,
+    .participant-row:not(.participant-head):hover
+  ) {
+  background: var(--green-soft);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-portal
+  .registration-overview-state.state-active {
+  color: var(--green);
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-portal .registration-add-accordion,
+    .representative-portal .registration-list:has(.registration-team-accordion),
+    .representative-portal .registration-team-accordion,
+    .representative-portal .registration-team-accordion-body,
+    .representative-portal
+      .registration-team-accordion-body
+      .registration-team-members,
+    .representative-portal
+      .registration-add-accordion
+      .registration-form.form-card,
+    .representative-portal .registration-team-edit .registration-form.form-card,
+    .representative-portal .lodging-unit-header,
+    .representative-portal .lodging-room-card.lodging-room-accordion,
+    .representative-lodging-content .lodging-room-details,
+    .management-content .staff-lodging-content .lodging-room-details,
+    .management-content .staff-lodging-content .lodging-extra-bed-form,
+    .staff-sports-page .sport-form .choice-card,
+    .staff-sports-page .sport-form .toggle-row,
+    .staff-sports-page .sport-form .form-grid > fieldset
+  ) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.management-shell[data-appearance="dark"]
+  .staff-sports-page
+  .sport-form
+  :is(.choice-card, .toggle-row):has(input:checked) {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .registration-team-accordion[open] > .registration-team-summary,
+    .registration-add-accordion[open] > .registration-team-summary,
+    .representative-lodging-content
+      .lodging-room-accordion[open]
+      > .lodging-room-summary,
+    .management-content
+      .staff-lodging-content
+      .lodging-room-accordion[open]
+      > .lodging-room-summary
+  ) {
+  color: var(--ink);
+  background: #23272b;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-lodging-content
+      .lodging-room-accordion.lodging-room-complete
+      > .lodging-room-summary,
+    .management-content
+      .staff-lodging-content
+      .lodging-room-accordion.lodging-room-complete
+      > .lodging-room-summary
+  ) {
+  background: #183024;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-lodging-content .lodging-room-icon,
+    .registration-team-icon
+  ) {
+  color: var(--ink);
+  background: #23272b;
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-portal .registration-team-summary-main strong,
+    .representative-lodging-content .lodging-unit-header h3
+  ) {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-portal .registration-team-summary-main small,
+    .representative-lodging-content .lodging-unit-room-count,
+    .lodging-room-details > p
+  ) {
+  color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"]
+  :is(
+    .representative-lodging-content .lodging-room-form,
+    .management-content .staff-lodging-content .lodging-room-form,
+    .registration-team-edit
+  ) {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-form
+  :is(input:not([type="checkbox"]), textarea) {
+  color: var(--ink);
+  background: var(--dark-field-background);
+  border-color: var(--dark-field-border);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-summary-grid
+  article {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-summary-grid
+  article
+  strong {
+  color: #f5e5b0;
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-summary-grid
+  article.is-complete
+  strong {
+  color: #c3eed5;
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-rooms-panel
+  > .panel-heading-row {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-rooms-panel
+  > .panel-heading-row
+  h2 {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-unit-occupancy.representative-lodging-unit {
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-summary {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-summary-main
+  strong,
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-summary-price {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-summary-main
+  small {
+  color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-missing-guests {
+  color: #ff7777;
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-arrival {
+  color: #b6f4ef;
+  background: #153a39;
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-occupancy {
+  color: #f5e5b0;
+  background: #393018;
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-room-occupancy.is-complete {
+  color: #b9f1ce;
+  background: #205039;
+}
+
+.management-shell[data-appearance="dark"]
+  .registration-school-details
+  > summary {
+  color: var(--ink);
+  background: #24282b;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .registration-overview-capacity
+  :is(.full, .partial, .empty, .unavailable) {
+  color: var(--ink);
+  background: #24282b;
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .registration-overview-capacity
+  .partial {
+  color: #f5e5b0;
+  background: #292414;
+}
+.management-shell[data-appearance="dark"] .school-name-with-logo.school-logo-only {
+  display: flex;
+  justify-content: flex-start;
+  margin-inline: 0 auto;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: #fafaf8;
+}
+
+.management-shell[data-appearance="dark"] .school-logo-only .school-result-logo {
+  object-position: left center;
+}
+
+.management-shell[data-appearance="dark"] p.row-warning,
+.management-shell[data-appearance="dark"] .data-panel p.row-warning,
+.management-shell[data-appearance="dark"] form p.row-warning {
+  color: #ffe59a;
+  background: #382d12;
+  border: 1px solid #80672b;
+}
+
+.management-shell[data-appearance="dark"] .selected-participants > div {
+  color: var(--ink);
+  background: #24282b;
+  border: 1px solid var(--line);
+}
+
+.management-shell[data-appearance="dark"] .selected-participants > div > span,
+.management-shell[data-appearance="dark"] .selected-participants strong {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"] .selected-participants .remove-button {
+  color: #ffb4b4;
+  background: #382022;
+  border-color: #825052;
+}
+
+.management-shell[data-appearance="dark"] .selected-participants .remove-button:hover,
+.management-shell[data-appearance="dark"] .selected-participants .remove-button:focus-visible {
+  color: #fff;
+  background: #562b2e;
+}
+

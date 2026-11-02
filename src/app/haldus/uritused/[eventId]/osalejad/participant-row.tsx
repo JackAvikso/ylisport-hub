@@ -115,15 +115,13 @@ export function ParticipantRow({
       <span>{participant.institutionName || "—"}</span>
       <span>{participant.comment || ""}</span>
       <span>
-        {participant.hasImportError ? (
+        {participant.hasImportError && (
           <span
             className="error-badge"
             title={participant.importErrors.join(", ")}
           >
             Viga: {participant.importErrors.join(", ")}
           </span>
-        ) : (
-          <span className="ok-badge">Korras</span>
         )}
       </span>
       <div>

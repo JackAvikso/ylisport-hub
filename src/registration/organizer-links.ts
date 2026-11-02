@@ -64,3 +64,34 @@ export function organizerLinkPath(
     ? `/registreeringud/${slug}`
     : `/registreeringud/${sport.eventSlug}/${sameEventSlugCount === 1 ? slug : `${slug}-${sport.id.slice(0, 8)}`}`;
 }
+
+export function organizerLinksForEvent(
+  allSports: Array<{
+    id: string;
+    eventId: string;
+    eventSlug: string;
+    name: string;
+    displayOrder: number;
+  }>,
+  eventId: string,
+) {
+  const counts = new Map<string, number>();
+  const eventCounts = new Map<string, number>();
+  for (const sport of allSports) {
+    const slug = organizerSportSlug(sport.name);
+    counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    const key = `${sport.eventId}:${slug}`;
+    eventCounts.set(key, (eventCounts.get(key) ?? 0) + 1);
+  }
+  return allSports
+    .filter((sport) => sport.eventId === eventId)
+    .map((sport) => ({
+      ...sport,
+      path: organizerLinkPath(
+        sport,
+        counts.get(organizerSportSlug(sport.name)) ?? 1,
+        eventCounts.get(`${sport.eventId}:${organizerSportSlug(sport.name)}`) ??
+          1,
+      ),
+    }));
+}

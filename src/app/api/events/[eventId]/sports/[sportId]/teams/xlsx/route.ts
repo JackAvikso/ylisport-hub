@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventRegistrationView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { events, representativeAssignments, sports } from "@/db/schema";
 import { normalizePublicSlug } from "@/domain/event";
@@ -12,7 +12,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string; sportId: string }> },
 ) {
   const { eventId, sportId } = await params;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationView(eventId);
   const db = getDatabase();
   const [[event], [sport]] = await Promise.all([
     db

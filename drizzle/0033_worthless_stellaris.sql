@@ -1,0 +1,1 @@
+ALTER TABLE "lodging_guests" ADD COLUMN "birth_date" date;

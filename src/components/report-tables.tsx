@@ -1,7 +1,9 @@
 "use client";
+import { SchoolName } from "@/components/school-name";
 
 import {
   useMemo,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -34,15 +36,21 @@ function ReportSportHeading({ column }: { column: ReportColumn }) {
 export function SchoolReportTable({
   columns,
   rows,
+  compactSportColumns = false,
 }: {
   columns: ReportColumn[];
   rows: SchoolReportRow[];
+  compactSportColumns?: boolean;
 }) {
   return (
     <SchoolReportFrame>
       <table
-        className="wide-report-table school-report"
-        style={{ width: 70 + 125 + 80 + columns.length * 108 }}
+        className={`wide-report-table school-report${compactSportColumns ? " school-report-compact" : ""}`}
+        style={
+          compactSportColumns
+            ? undefined
+            : { width: 70 + 220 + 80 + columns.length * 108 }
+        }
       >
         <thead>
           <tr>
@@ -60,7 +68,9 @@ export function SchoolReportTable({
           {rows.map((row) => (
             <tr key={row.institutionId}>
               <td>{row.place}</td>
-              <td>{row.institutionName}</td>
+              <td>
+                <SchoolName name={row.institutionName} />
+              </td>
               <td>
                 <strong>{row.total}</strong>
               </td>
@@ -85,6 +95,26 @@ export function ParticipantActivityTable({
   highlight?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const topScrollRef = useRef<HTMLDivElement>(null);
+  const topScrollContentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = ref.current;
+    const top = topScrollRef.current;
+    const content = topScrollContentRef.current;
+    const table = container?.querySelector("table");
+    if (!container || !top || !content || !table) return;
+    const resize = () => {
+      top.hidden = container.scrollWidth <= container.clientWidth;
+      top.style.width = `${container.clientWidth}px`;
+      content.style.width = `${container.scrollWidth}px`;
+      top.scrollLeft = container.scrollLeft;
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(container);
+    observer.observe(table);
+    resize();
+    return () => observer.disconnect();
+  }, []);
   const rowHeight = 39;
   const overscan = 8;
   const [rowWindow, setRowWindow] = useState({
@@ -98,18 +128,54 @@ export function ParticipantActivityTable({
       (length, row) => Math.max(length, row.fullName.length),
       0,
     );
-    const longestSchool = rows.reduce(
-      (length, row) => Math.max(length, row.institutionName.length),
-      "Kõrgkool".length,
-    );
     return {
       "--participant-name-width": `${Math.max(190, longestName * 9 + 24)}px`,
-      "--participant-school-width": `${Math.max(100, longestSchool * 9 + 24)}px`,
+      "--participant-school-width": "100px",
     } as CSSProperties;
+  }, [rows]);
+  const [measuredWidths, setMeasuredWidths] = useState<CSSProperties>({});
+  useEffect(() => {
+    let cancelled = false;
+    async function measure() {
+      await document.fonts.ready;
+      if (cancelled || !ref.current) return;
+      const cell = ref.current.querySelector(
+        "tbody tr:not(.virtual-spacer) td:nth-child(2)",
+      );
+      if (!cell) return;
+      const style = getComputedStyle(cell);
+      const context = document.createElement("canvas").getContext("2d");
+      if (!context) return;
+      context.font =
+        style.font ||
+        [style.fontWeight, style.fontSize, style.fontFamily].join(" ");
+      const width = (texts: string[], minimum: number) =>
+        Math.ceil(
+          Math.max(
+            minimum,
+            ...texts.map((text) => context.measureText(text).width),
+          ) + 24,
+        );
+      setMeasuredWidths({
+        "--participant-name-width":
+          width(
+            rows.map((row) => row.fullName),
+            50,
+          ) + "px",
+        "--participant-school-width": "100px",
+      } as CSSProperties);
+    }
+    void measure();
+    return () => {
+      cancelled = true;
+    };
   }, [rows]);
   function sync() {
     const element = ref.current;
     if (!element) return;
+    if (topScrollRef.current) {
+      topScrollRef.current.scrollLeft = element.scrollLeft;
+    }
     const firstVisible = Math.min(
       rows.length,
       Math.max(0, Math.floor(element.scrollTop / rowHeight)),
@@ -126,40 +192,27 @@ export function ParticipantActivityTable({
     });
   }
 
-  function moveColumns(direction: -1 | 1) {
-    ref.current?.scrollBy({
-      left: direction * Math.max(380, (ref.current.clientWidth - 605) * 0.9),
-      behavior: "smooth",
-    });
-    window.setTimeout(sync, 350);
-  }
-
   const visibleRows = rows.slice(rowWindow.start, rowWindow.end);
   const columnCount = 5 + columns.length;
   return (
     <>
-      <div className="report-column-navigation">
-        <div>
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={() => moveColumns(-1)}
-          >
-            ← Eelmised
-          </button>
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={() => moveColumns(1)}
-          >
-            Järgmised →
-          </button>
-        </div>
+      <div
+        className="participant-report-top-scroll"
+        ref={topScrollRef}
+        role="region"
+        aria-label="Tabeli horisontaalne kerimine"
+        tabIndex={0}
+        onScroll={(event) => {
+          if (ref.current)
+            ref.current.scrollLeft = event.currentTarget.scrollLeft;
+        }}
+      >
+        <div ref={topScrollContentRef} />
       </div>
       <div className="wide-report-scroll" ref={ref} onScroll={sync}>
         <table
           className="wide-report-table participant-report"
-          style={columnWidths}
+          style={{ ...columnWidths, ...measuredWidths }}
         >
           <thead>
             <tr>
@@ -200,7 +253,9 @@ export function ParticipantActivityTable({
                 <td>{row.externalId}</td>
                 <td>{row.fullName}</td>
                 <td>{row.sex}</td>
-                <td>{row.institutionName}</td>
+                <td>
+                  <SchoolName name={row.institutionName} />
+                </td>
                 <td>
                   <strong>{row.total}</strong>
                 </td>

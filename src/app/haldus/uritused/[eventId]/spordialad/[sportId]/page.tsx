@@ -1,9 +1,9 @@
-import { and, count, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { entries, events, sports } from "@/db/schema";
+import { events, sports } from "@/db/schema";
 import { formatEstonianDateTimeLocal } from "@/domain/datetime";
 import { registrationDeadline } from "@/domain/sport";
 import { sportResultOptionLabel } from "@/domain/sport-result-option";
@@ -13,7 +13,6 @@ import {
 } from "../actions";
 import {
   SportBaseSettingsForm,
-  SportTeamSizeForm,
   SportScheduleForm,
 } from "./sport-settings-forms";
 
@@ -31,19 +30,16 @@ export default async function SportPage({
     .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
     .limit(1);
   if (!sport) notFound();
-  const [[{ entryCount }], [event]] = await Promise.all([
-    db
-      .select({ entryCount: count() })
-      .from(entries)
-      .where(eq(entries.sportId, sportId)),
-    db
-      .select({ registrationOpen: events.representativeRegistrationOpen })
-      .from(events)
-      .where(eq(events.id, eventId))
-      .limit(1),
-  ]);
-  const canEdit = access.role !== "representative";
-  const baseLocked = sport.settingsLocked || entryCount > 0;
+  const [event] = await db
+    .select({
+      startsAt: events.startsAt,
+      endsAt: events.endsAt,
+      registrationOpen: events.representativeRegistrationOpen,
+    })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  const canEdit = access.role === "admin" || access.role === "entrant";
   const deadline = registrationDeadline(
     sport.startsAt,
     sport.registrationDeadlineMinutes,
@@ -58,6 +54,7 @@ export default async function SportPage({
             {new Intl.DateTimeFormat("et-EE", {
               dateStyle: "long",
               timeStyle: "short",
+              hourCycle: "h23",
               timeZone: "Europe/Tallinn",
             }).format(sport.startsAt)}
           </p>
@@ -98,6 +95,12 @@ export default async function SportPage({
           </strong>
         </div>
         <div>
+          <span>Voorud</span>
+          <strong>
+            {sport.hasFinalRound ? "Eelvoor ja finaal" : "Üks lõpptulemus"}
+          </strong>
+        </div>
+        <div>
           <span>Tulemusarvestus</span>
           <strong>{sport.includeInPerformance ? "Jah" : "Ei"}</strong>
         </div>
@@ -107,9 +110,7 @@ export default async function SportPage({
         </div>
         <div>
           <span>Põhiseaded</span>
-          <strong>
-            {baseLocked ? "Lukustatud" : "Muudetavad kuni esimese osaluseni"}
-          </strong>
+          <strong>Muudetavad andmete sobivuse kontrolliga</strong>
         </div>
         <div>
           <span>Registreerimistähtaeg</span>
@@ -117,6 +118,7 @@ export default async function SportPage({
             {new Intl.DateTimeFormat("et-EE", {
               dateStyle: "short",
               timeStyle: "short",
+              hourCycle: "h23",
               timeZone: "Europe/Tallinn",
             }).format(deadline)}
           </strong>
@@ -142,26 +144,40 @@ export default async function SportPage({
             <div className="section-heading">
               <div>
                 <h2>Algusaeg</h2>
-                <p>Algusaega saab muuta ka pärast põhiseadete lukustumist.</p>
+                <p>Algusaeg peab jääma ürituse ajavahemikku.</p>
               </div>
             </div>
             <SportScheduleForm
               eventId={eventId}
               sportId={sportId}
               startsAt={formatEstonianDateTimeLocal(sport.startsAt)}
+              min={
+                event?.startsAt
+                  ? formatEstonianDateTimeLocal(event.startsAt)
+                  : undefined
+              }
+              max={
+                event?.endsAt
+                  ? formatEstonianDateTimeLocal(event.endsAt)
+                  : undefined
+              }
             />
           </section>
           <section>
             <div className="section-heading">
               <div>
                 <h2>Põhiseaded</h2>
-                <p>Esimene osalus lukustab selle ploki automaatselt.</p>
+                <p>
+                  Registreeringud säilivad. Sobimatute tulemuste tühjendamine
+                  vajab kinnitust. Enne muutmist võta tulemused avalikust maha
+                  ja peata sisestamine.
+                </p>
               </div>
             </div>
             <SportBaseSettingsForm
               eventId={eventId}
               sportId={sportId}
-              disabled={baseLocked}
+              disabled={false}
               sport={{
                 name: sport.name,
                 startsAt: formatEstonianDateTimeLocal(sport.startsAt),
@@ -169,6 +185,9 @@ export default async function SportPage({
                 form: sport.form,
                 teamMaxSize: sport.teamMaxSize,
                 teamMinSize: sport.teamMinSize,
+                teamMinWomen: sport.teamMinWomen,
+                allowMixedInstitutions: sport.allowMixedInstitutions,
+                hasFinalRound: sport.hasFinalRound,
                 pointsSegmentsCount: sport.pointsSegmentsCount,
                 resultType: sport.resultType,
                 pointsDirection: sport.pointsDirection,
@@ -178,14 +197,6 @@ export default async function SportPage({
                 openToRepresentatives: sport.openToRepresentatives,
               }}
             />
-            {baseLocked && sport.form === "team" ? (
-              <SportTeamSizeForm
-                eventId={eventId}
-                sportId={sportId}
-                minimum={sport.teamMinSize ?? 2}
-                maximum={sport.teamMaxSize ?? 2}
-              />
-            ) : null}
           </section>
         </>
       ) : null}

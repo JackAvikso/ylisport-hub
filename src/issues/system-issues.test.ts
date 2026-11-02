@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { duplicateParticipationIssues } from "./system-issues";
+import {
+  duplicateParticipationIssues,
+  systemIssueSubject,
+} from "./system-issues";
 
 const base = {
   eventId: "event-1",
@@ -38,5 +41,46 @@ describe("topeltosaluse teated", () => {
       { ...base, sportForm: "individual", entryId: "two" },
     ]);
     expect(issues[0].description).toContain("2 registreeringus");
+  });
+});
+
+describe("süsteemiteate subjekti nimetus", () => {
+  it("eristab võistkonna nime registreeringust ka arhiveeritud teate tekstis", () => {
+    expect(
+      systemIssueSubject({
+        source: "registration",
+        description: "Võistkond A: Võistkonnas on teise kõrgkooli liige.",
+      }),
+    ).toEqual({
+      label: "Võistkonna nimi",
+      detail: "Võistkond A — Võistkonnas on teise kõrgkooli liige.",
+    });
+    expect(
+      systemIssueSubject({
+        source: "registration",
+        description: "Osaleja: registreering on puudulik.",
+      }),
+    ).toEqual({ label: "Registreering", detail: "registreering on puudulik." });
+  });
+
+  it("nimetab ka muud tüüpi teated", () => {
+    expect(
+      systemIssueSubject({
+        source: "participant-import",
+        description: "Mari Maasik: Andmed vajavad kontrolli.",
+      }).label,
+    ).toBe("Osaleja");
+    expect(
+      systemIssueSubject({
+        source: "duplicate",
+        description: "Mari Maasik on samal alal kahes võistkonnas.",
+      }).label,
+    ).toBe("Osaleja");
+    expect(
+      systemIssueSubject({
+        source: "result-import",
+        description: "Vigane tulemuse väärtus.",
+      }).label,
+    ).toBe("Tulemuste impordirida");
   });
 });

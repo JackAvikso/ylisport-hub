@@ -92,6 +92,22 @@ export async function updateEventSettingsAction(
     return {
       error: parsed.error.issues[0]?.message ?? "Kontrolli sisestatud andmeid.",
     };
+  const eventSports = await db
+    .select({ name: sports.name, startsAt: sports.startsAt })
+    .from(sports)
+    .where(eq(sports.eventId, eventId));
+  const outside = eventSports.filter(
+    (sport) =>
+      sport.startsAt < parsed.data.startsAt ||
+      sport.startsAt > parsed.data.endsAt,
+  );
+  if (outside.length)
+    return {
+      error:
+        "Ajaraami ei saa muuta: sellest jääksid välja spordialad " +
+        outside.map((sport) => sport.name).join(", ") +
+        ".",
+    };
   const [duplicate] = await db
     .select({ id: events.id })
     .from(events)

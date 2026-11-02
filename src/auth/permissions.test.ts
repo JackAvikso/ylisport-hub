@@ -2,6 +2,58 @@ import { describe, expect, it } from "vitest";
 import { actions, can } from "./permissions";
 
 describe("rollipõhised õigused", () => {
+  it("autasustamise olekuid muudavad ainult admin ja autasustaja", () => {
+    for (const role of [
+      "system_admin",
+      "admin",
+      "entrant",
+      "representative",
+      "awarder",
+      "director",
+      "viewer",
+    ] as const) {
+      expect(can(role, "award:manage")).toBe(
+        ["system_admin", "admin", "awarder"].includes(role),
+      );
+    }
+  });
+  it("veateateid haldab ainult admin, sisestaja ja direktor saavad vaadata", () => {
+    for (const role of [
+      "system_admin",
+      "admin",
+      "entrant",
+      "director",
+      "representative",
+      "awarder",
+      "viewer",
+    ] as const) {
+      expect(can(role, "issue:view")).toBe(
+        ["system_admin", "admin", "entrant", "director"].includes(role),
+      );
+      expect(can(role, "issue:manage")).toBe(
+        ["system_admin", "admin"].includes(role),
+      );
+    }
+  });
+  it("direktoril on ainult lugemis- ja ekspordiõigused", () => {
+    const allowed = [
+      "issue:view",
+      "participant:view",
+      "audit:view",
+      "lodging:view",
+      "export:create",
+      "public:view",
+      "award:view",
+    ];
+    for (const action of actions)
+      expect(can("director", action)).toBe(allowed.includes(action));
+  });
+  it("autasustaja ei saa sisestamise ega halduse õigusi", () => {
+    for (const action of actions)
+      expect(can("awarder", action)).toBe(
+        ["award:view", "award:manage", "public:view"].includes(action),
+      );
+  });
   it("annab süsteemiadministraatorile kõik õigused", () => {
     for (const action of actions)
       expect(can("system_admin", action)).toBe(true);

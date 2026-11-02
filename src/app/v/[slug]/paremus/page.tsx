@@ -1,3 +1,4 @@
+import { MedalLeaderboard } from "@/components/public-leaderboards";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,6 @@ export default async function PublicPerformancePage({
       ),
     )
     .limit(1);
-  if (!publication) notFound();
   const sportPubs = await db
     .select({ sportId: publications.sportId })
     .from(publications)
@@ -55,7 +55,7 @@ export default async function PublicPerformancePage({
     sportPubs.flatMap((row) => (row.sportId ? [row.sportId] : [])),
   );
   const [report, finishes] = await Promise.all([
-    view === "schools"
+    view === "schools" && publication
       ? getPerformanceReport(event.id, publishedSportIds)
       : Promise.resolve(null),
     view === "medals"
@@ -68,11 +68,7 @@ export default async function PublicPerformancePage({
   };
   return (
     <FestivalPublicLayout eventName={event.name} logoPath={event.logoPath}>
-      <PublicResultsNavigation
-        active="performance"
-        eventId={event.id}
-        slug={slug}
-      />
+      <PublicResultsNavigation active="performance" slug={slug} />
       <PublicResultHeader
         title={
           view === "medals"
@@ -99,68 +95,22 @@ export default async function PublicPerformancePage({
       <section
         className={`data-panel public-report-panel performance-report-panel${view === "medals" ? " medal-report-panel" : ""}`}
       >
-        <div className="public-result-state-row">
-          <span className={`public-status ${publication.state}`}>
-            {publication.state === "final"
-              ? "Lõplikud tulemused"
-              : "Esialgsed tulemused"}
-          </span>
-        </div>
-        {view === "medals" ? (
-          <div className="medal-leaderboard">
-            <p className="form-note">
-              Arvestus põhineb avaldatud spordialade esikolmikutel. Esikoht
-              annab 3p, teine koht 2p, kolmas 1p. Võrdse punktisummaga osalejad
-              jagavad kohta. See arvestus on informatiivne ja selle alusel
-              eraldi ei autasustata.
-            </p>
-            <div className="medal-leader-grid">
-              {(["M", "N"] as const).map((sex) => (
-                <section key={sex}>
-                  <h2>{sex === "M" ? "Mehed · TOP 10" : "Naised · TOP 10"}</h2>
-                  {leaders[sex].length ? (
-                    <div className="award-table-wrap">
-                      <table className="award-table medal-leader-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">Koht</th>
-                            <th scope="col">ID</th>
-                            <th scope="col">Nimi</th>
-                            <th scope="col">Kõrgkool</th>
-                            <th scope="col">Kuld</th>
-                            <th scope="col">Hõbe</th>
-                            <th scope="col">Pronks</th>
-                            <th scope="col">Punktid</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {leaders[sex].map((leader) => (
-                            <tr key={leader.participantId}>
-                              <td>{leader.place}</td>
-                              <td>{leader.externalId}</td>
-                              <td>{leader.fullName}</td>
-                              <td>{leader.institutionName}</td>
-                              <td>{leader.gold}</td>
-                              <td>{leader.silver}</td>
-                              <td>{leader.bronze}</td>
-                              <td>
-                                <strong>{leader.points}</strong>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="empty-row">Medaleid ei ole veel avaldatud.</p>
-                  )}
-                </section>
-              ))}
-            </div>
+        {view === "schools" && publication ? (
+          <div className="public-result-state-row">
+            <span className={`public-status ${publication.state}`}>
+              {publication.state === "final"
+                ? "Lõplikud tulemused"
+                : "Esialgsed tulemused"}
+            </span>
           </div>
+        ) : null}
+        {view === "medals" ? (
+          <MedalLeaderboard leaders={leaders} />
         ) : report ? (
           <SchoolReportTable columns={report.columns} rows={report.rows} />
-        ) : null}
+        ) : (
+          <p>Kõrgkoolide tulemusarvestust ei ole veel avaldatud.</p>
+        )}
       </section>
     </FestivalPublicLayout>
   );

@@ -1,3 +1,4 @@
+import { completeGuest } from "@/lodging/guest";
 import { AppSelect } from "@/components/app-select";
 import { and, asc, eq } from "drizzle-orm";
 import Link from "next/link";
@@ -27,7 +28,6 @@ import { effectiveBookingPrice, ensureEventLodging } from "@/lodging/service";
 import { bookingOwnerLabel } from "@/lodging/booking-owner";
 import { lodgingRoomName } from "@/lodging/room-name";
 import {
-  createLodgingSchoolAction,
   createLodgingShareLinkAction,
   revokeLodgingShareLinkAction,
   setLodgingOpenAction,
@@ -61,7 +61,7 @@ export default async function LodgingPage({
   const access = await requireEventAccess(eventId);
   if (!can(access.role, "lodging:view"))
     redirect(`/haldus/uritused/${eventId}?error=forbidden`);
-  await ensureEventLodging(eventId);
+  if (access.role !== "director") await ensureEventLodging(eventId);
   const db = getDatabase();
   const [
     [event],
@@ -120,7 +120,14 @@ export default async function LodgingPage({
           .limit(1)
       : Promise.resolve([]),
   ]);
-  if (!event || !settings) return null;
+  if (!event) return null;
+  if (!settings)
+    return (
+      <section className="data-panel">
+        <h1>Majutus</h1>
+        <p>Selle ürituse majutust ei ole veel seadistatud.</p>
+      </section>
+    );
 
   const representativeSchoolId = representativeAssignments[0]?.schoolId;
   const priceMap = new Map(
@@ -128,6 +135,12 @@ export default async function LodgingPage({
   );
   const detailMap = new Map(details.map((row) => [row.roomId, row]));
   const schoolMap = new Map(schools.map((row) => [row.id, row.name]));
+  const birthDateMap = new Map<string, Record<number, string>>();
+  for (const guest of guests) {
+    const dates = birthDateMap.get(guest.roomId) ?? {};
+    dates[guest.slotNumber] = guest.birthDate ?? "";
+    birthDateMap.set(guest.roomId, dates);
+  }
   const guestMap = new Map<string, Record<number, string>>();
   for (const guest of guests) {
     const roomGuests = guestMap.get(guest.roomId) ?? {};
@@ -201,8 +214,8 @@ export default async function LodgingPage({
   const assignedRoomIds = new Set(
     assignedBookings.flatMap(bookingRooms).map((room) => room.id),
   );
-  const filledBeds = guests.filter((guest) =>
-    assignedRoomIds.has(guest.roomId),
+  const filledBeds = guests.filter(
+    (guest) => assignedRoomIds.has(guest.roomId) && completeGuest(guest),
   ).length;
   const availableBeds = assignedBookings.reduce(
     (sum, booking) =>
@@ -339,8 +352,9 @@ export default async function LodgingPage({
           units: groupedBookings.length,
           rooms: groupedRooms.length,
           beds: groupedBeds,
-          filled: guests.filter((guest) => groupedRoomIds.has(guest.roomId))
-            .length,
+          filled: guests.filter(
+            (guest) => groupedRoomIds.has(guest.roomId) && completeGuest(guest),
+          ).length,
           total: groupedBookings.reduce(
             (sum, booking) => sum + bookingTotal(booking),
             0,
@@ -353,7 +367,9 @@ export default async function LodgingPage({
       units: rows.length,
       rooms: schoolRooms.length,
       beds,
-      filled: guests.filter((guest) => ids.has(guest.roomId)).length,
+      filled: guests.filter(
+        (guest) => ids.has(guest.roomId) && completeGuest(guest),
+      ).length,
       total: rows.reduce((sum, row) => sum + bookingTotal(row), 0),
       typeRows,
     };
@@ -446,7 +462,7 @@ export default async function LodgingPage({
               </article>
               <article>
                 <strong>{filledBeds}</strong>
-                <span>Nimega täidetud kohta</span>
+                <span>Täidetud andmetega kohta</span>
               </article>
               <article>
                 <strong>{Math.max(availableBeds - filledBeds, 0)}</strong>
@@ -522,24 +538,13 @@ export default async function LodgingPage({
           <article className="data-panel lodging-school-quick">
             <h2>Majutuse kõrgkoolid</h2>
             {access.role === "admin" ? (
-              <form action={createLodgingSchoolAction} className="inline-form">
-                <input name="eventId" type="hidden" value={eventId} />
-                <label>
-                  Kõrgkooli nimi
-                  <input name="name" required />
-                </label>
-                <button className="primary-button" type="submit">
-                  Lisa kõrgkool
-                </button>
-              </form>
+              <Link
+                className="secondary-button"
+                href={`/haldus/uritused/${eventId}/seaded`}
+              >
+                Muuda ürituse kõrgkoole
+              </Link>
             ) : null}
-            <div className="chip-list">
-              {schools.map((school) => (
-                <span className="filter-chip" key={school.id}>
-                  {school.name}
-                </span>
-              ))}
-            </div>
           </article>
         </section>
       ) : null}
@@ -808,7 +813,7 @@ export default async function LodgingPage({
               <p>
                 Toad on tavapäraselt reedest pühapäevani (kui pole valitud
                 neljapäevast). Helerohelisega on märgitud toad, mille kõik kohad
-                on nimedega täidetud.
+                on nime ja sünniajaga täidetud.
               </p>
             </div>
           </div>
@@ -852,6 +857,17 @@ export default async function LodgingPage({
                   {unit.name}
                 </Link>
               ))}
+              {access.role === "representative" ? (
+                <strong className="lodging-school-total">
+                  Majutus kokku:{" "}
+                  {euro(
+                    visibleBookings.reduce(
+                      (sum, booking) => sum + bookingTotal(booking),
+                      0,
+                    ),
+                  )}
+                </strong>
+              ) : null}
             </nav>
           ) : null}
           {displayedUnitGroups.map(
@@ -879,16 +895,22 @@ export default async function LodgingPage({
                     bookingRooms(booking).map((room, roomIndex) => {
                       const roomDetails = detailMap.get(room.id);
                       const roomGuests = guestMap.get(room.id) ?? {};
+                      const roomBirthDates = birthDateMap.get(room.id) ?? {};
                       const roomSlots =
                         room.capacity + (roomDetails?.extraBed ? 1 : 0);
                       const roomIsFull =
                         roomSlots > 0 &&
                         Array.from({ length: roomSlots }, (_, index) =>
-                          Boolean(roomGuests[index + 1]?.trim()),
+                          Boolean(
+                            roomGuests[index + 1]?.trim() &&
+                            roomBirthDates[index + 1],
+                          ),
                         ).every(Boolean);
                       const roomFilledCount = Array.from(
                         { length: roomSlots },
-                        (_, index) => roomGuests[index + 1]?.trim(),
+                        (_, index) =>
+                          roomGuests[index + 1]?.trim() &&
+                          roomBirthDates[index + 1],
                       ).filter(Boolean).length;
                       const roomGuestNames = Array.from(
                         { length: roomSlots },
@@ -905,6 +927,7 @@ export default async function LodgingPage({
                           expanded={focusedRoomView}
                           extraBed={roomDetails?.extraBed ?? false}
                           guests={roomGuests}
+                          birthDates={roomBirthDates}
                           info={roomDetails?.info ?? ""}
                           roomId={room.id}
                           wantsThursday={booking.wantsThursday}

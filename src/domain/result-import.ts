@@ -133,9 +133,9 @@ export async function parseResultWorkbook(
       );
     if (new Set(memberExternalIds).size !== memberExternalIds.length)
       errors.push("Sama liige kordub võistkonnas.");
-    const statusText = value("Olek (tulemus/DSQ/DNS)").toLocaleLowerCase(
-      "et-EE",
-    );
+    const statusText = (
+      value("Olek (tulemus/DSQ/DNS)") || "tulemus"
+    ).toLocaleLowerCase("et-EE");
     const requestedStatus =
       statusText === "dsq"
         ? "dsq"

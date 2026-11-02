@@ -333,7 +333,7 @@ export default async function EventPage({
                   <span>Osalejaid nimekirjas</span>
                   <strong>{representativeDashboard.participantCount}</strong>
                   <small>
-                    Siin on ka korraldusmeeskonna liikmed kõrgkoolist
+                    Siin on ka korraldusmeeskonna liikmed sinu kõrgkoolist.
                   </small>
                 </div>
                 <div className="representative-dashboard-card">
@@ -400,6 +400,7 @@ export default async function EventPage({
                       {new Intl.DateTimeFormat("et-EE", {
                         dateStyle: "medium",
                         timeStyle: "short",
+                        hourCycle: "h23",
                         timeZone: "Europe/Tallinn",
                       }).format(sport.deadline)}
                     </span>
@@ -500,6 +501,7 @@ export default async function EventPage({
           </div>
           <SportStatistics
             sports={(staffStatistics?.[2] ?? []).map((sport) => ({
+              displayOrder: sport.displayOrder,
               id: sport.id,
               name: sport.name,
               participantCount: participantCountBySport.get(sport.id) ?? 0,

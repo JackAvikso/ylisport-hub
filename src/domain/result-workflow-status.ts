@@ -14,7 +14,7 @@ export function visibleResultStatus(
 }
 
 export const resultStatusLabels: Record<VisibleResultStatus, string> = {
-  empty: "Tulemusi pole",
+  empty: "Tulemused puuduvad",
   "in-progress": "Sisestamine pooleli",
   preliminary: "Esialgsed avaldatud",
   final: "Lõplik",

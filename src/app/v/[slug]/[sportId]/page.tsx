@@ -16,7 +16,7 @@ export default async function PublicSportPage({
   searchParams,
 }: {
   params: Promise<{ slug: string; sportId: string }>;
-  searchParams: Promise<{ q?: string; person?: string }>;
+  searchParams: Promise<{ q?: string; person?: string; sugu?: string }>;
 }) {
   const { slug, sportId } = await params;
   const search = await searchParams;
@@ -42,6 +42,20 @@ export default async function PublicSportPage({
   if (!publication || publication.state === "hidden") notFound();
   const data = await getSportResultData(event.id, sportId);
   if (!data) notFound();
+  const selectedCategory =
+    data.sport.sexMode === "mixed"
+      ? undefined
+      : search.sugu === "N"
+        ? "N"
+        : search.sugu === "M" || data.rankedByCategory.M.length > 0
+          ? "M"
+          : "N";
+  const categoryHref = (category: "M" | "N") => {
+    const params = new URLSearchParams({ sugu: category });
+    if (query) params.set("q", query);
+    if (query && search.person) params.set("person", search.person);
+    return `?${params.toString()}`;
+  };
   const searchTargets = data.rows.flatMap((row) =>
     data.members
       .filter((member) => member.entryId === row.entry.id)
@@ -102,6 +116,7 @@ export default async function PublicSportPage({
         initialQuery={query}
         matchCount={matchedRowIds.length}
         targets={searchTargets}
+        selectedCategory={selectedCategory}
       />
       {query ? (
         <section
@@ -128,7 +143,28 @@ export default async function PublicSportPage({
               : "Esialgsed tulemused"}
           </span>
         </div>
-        <PublicResultTable data={data} />
+        {selectedCategory ? (
+          <nav
+            aria-label="Spordiala arvestus"
+            className="report-tabs public-sport-sex-tabs"
+          >
+            <Link
+              aria-current={selectedCategory === "M" ? "page" : undefined}
+              className={selectedCategory === "M" ? "active" : ""}
+              href={categoryHref("M")}
+            >
+              Mehed
+            </Link>
+            <Link
+              aria-current={selectedCategory === "N" ? "page" : undefined}
+              className={selectedCategory === "N" ? "active" : ""}
+              href={categoryHref("N")}
+            >
+              Naised
+            </Link>
+          </nav>
+        ) : null}
+        <PublicResultTable data={data} selectedCategory={selectedCategory} />
       </section>
     </FestivalPublicLayout>
   );

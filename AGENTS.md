@@ -10,4 +10,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Projekti töökorraldus
 
-Enne iga järgmist arendusmuudatust küsi kasutajalt eraldi, kas töö jääb lokaalseks või tuleb muudatus avaldada. Ära juuruta muudatusi vaikimisi. Praegu on avalikult ligipääsetav Railway `test` keskkond aadressil `https://ylisport-hub-test.up.railway.app/`; eraldi tootmiskeskkonda pole dokumenteeritud. Kui kasutaja ütleb „live“, täpsusta sihtkeskkond enne juurutamist. See reegel kehtib ka siis, kui mõnes varasemas töövoorus avaldamine oli lubatud.
+Kehtiv kasutajakorraldus: tee arendusmuudatused ainult lokaalselt ning ära küsi sihtkeskkonda iga ülesande eel uuesti. Kasutaja ütleb, kui seda muudab. Ära juuruta vaikimisi; avaldamine vajab uut selget korraldust. Railway avalikult ligipääsetav `test` keskkond on `https://ylisport-hub-test.up.railway.app/`; eraldi tootmiskeskkonda pole dokumenteeritud. Kui kasutaja ütleb „live“, täpsusta sihtkeskkond enne juurutamist. Vaata `docs/AVALDAMISE-TOOVOOG.md`.

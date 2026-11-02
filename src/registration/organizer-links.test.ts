@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   matchesOrganizerSportSlug,
   organizerLinkPath,
+  organizerLinksForEvent,
   organizerSportSlug,
 } from "./organizer-links";
 
@@ -30,4 +31,36 @@ describe("ala korraldaja avalikud aadressid", () => {
       matchesOrganizerSportSlug(sport.name, "võrkpall-12345678", sport.id),
     ).toBe(true);
   });
+});
+
+it("ekspordi ja lehe lingid arvestavad ka teiste ürituste nimekattuvusi", () => {
+  const sports = [
+    {
+      id: "11111111-a",
+      eventId: "a",
+      eventSlug: "esimene",
+      name: "Võrkpall",
+      displayOrder: 1,
+    },
+    {
+      id: "22222222-b",
+      eventId: "a",
+      eventSlug: "esimene",
+      name: "Võrkpall",
+      displayOrder: 2,
+    },
+    {
+      id: "33333333-c",
+      eventId: "b",
+      eventSlug: "teine",
+      name: "Võrkpall",
+      displayOrder: 1,
+    },
+  ];
+  const links = organizerLinksForEvent(sports, "a");
+  expect(links.map((s) => s.path)).toEqual([
+    "/registreeringud/esimene/võrkpall-11111111",
+    "/registreeringud/esimene/võrkpall-22222222",
+  ]);
+  expect(links).toHaveLength(2);
 });

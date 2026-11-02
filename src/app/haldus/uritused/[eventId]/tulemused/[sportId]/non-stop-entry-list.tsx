@@ -50,7 +50,7 @@ export function NonStopEntryList({
       {rows.map((row) => (
         <div hidden={!matches(row)} key={row.entryId}>
           <NonStopRow
-            key={`${row.entryId}:${row.result.version}`}
+            key={row.entryId}
             eventId={eventId}
             sportId={sportId}
             entryId={row.entryId}

@@ -1,9 +1,10 @@
 "use client";
 
 import { AppSelect } from "@/components/app-select";
-import { useActionState, useState } from "react";
+import { preventNumberExponent } from "@/components/prevent-number-exponent";
+import { useState } from "react";
 import { saveResultAction } from "../actions";
-import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import { useResultBlurSave } from "@/components/use-result-blur-save";
 
 type ResultType = "points" | "manual_place" | "time" | "points_and_time";
 type RowResult = {
@@ -30,7 +31,7 @@ function timeParts(value: number | null) {
   };
 }
 
-function TimeFields({
+export function TimeFields({
   prefix,
   label,
   value,
@@ -49,6 +50,7 @@ function TimeFields({
           name={`${prefix}Hour`}
           type="number"
           min="0"
+          onKeyDown={preventNumberExponent}
           defaultValue={parts.hour}
         />
       </label>
@@ -59,6 +61,7 @@ function TimeFields({
           type="number"
           min="0"
           max="59"
+          onKeyDown={preventNumberExponent}
           defaultValue={parts.minute}
         />
       </label>
@@ -70,6 +73,7 @@ function TimeFields({
           min="0"
           max="59"
           step="1"
+          onKeyDown={preventNumberExponent}
           defaultValue={parts.second}
         />
       </label>
@@ -81,6 +85,7 @@ function TimeFields({
           min="0"
           max="99"
           step="1"
+          onKeyDown={preventNumberExponent}
           defaultValue={parts.hundredth}
         />
       </label>
@@ -121,8 +126,11 @@ export function ResultRow({
   timeHasSeparateStart: boolean;
   editable: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveResultAction, {});
-  const onSubmit = usePersistentFormSubmit(action);
+  const { formProps, error, retry } = useResultBlurSave(
+    saveResultAction,
+    result.version,
+    editable,
+  );
   const [status, setStatus] = useState(
     result.status === "missing" ? "valid" : result.status,
   );
@@ -139,16 +147,18 @@ export function ResultRow({
   );
   return (
     <form
-      action={action}
-      onSubmit={onSubmit}
-      className={`result-entry-row ${isTeam ? "result-entry-team" : ""} ${state.error ? "row-error" : ""}`}
+      {...formProps}
+      className={`result-entry-row ${isTeam ? "result-entry-team" : ""} ${error ? "row-error" : ""}`}
     >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
       <input name="entryId" type="hidden" value={entryId} />
       <input name="version" type="hidden" value={result.version} />
       <div className="result-entry-identity">
-        <strong>{label}</strong>
+        <strong>
+          {isTeam ? "Võistkonna nimi: " : ""}
+          {label}
+        </strong>
         {isTeam ? (
           <div className="result-member-table">
             <div className="result-member-head">
@@ -170,7 +180,7 @@ export function ResultRow({
           <small>{detail}</small>
         )}
       </div>
-      <fieldset disabled={!editable || pending} className="result-entry-fields">
+      <fieldset disabled={!editable} className="result-entry-fields">
         <label>
           Olek
           <AppSelect
@@ -193,6 +203,7 @@ export function ResultRow({
                   name={`pointSegment_${index}`}
                   type="number"
                   step="0.0001"
+                  onKeyDown={preventNumberExponent}
                   value={value}
                   onChange={(event) =>
                     setSegments((current) =>
@@ -222,18 +233,20 @@ export function ResultRow({
               name="points"
               type="number"
               step="0.0001"
+              onKeyDown={preventNumberExponent}
               defaultValue={result.points ?? ""}
             />
           </label>
         ) : null}
         {!terminal && resultType === "manual_place" ? (
-          <label>
+          <label className="result-place-field">
             Koht
             <input
               name="manualPlace"
               type="number"
               min="1"
               step="1"
+              onKeyDown={preventNumberExponent}
               defaultValue={result.manualPlace ?? ""}
             />
           </label>
@@ -255,17 +268,21 @@ export function ResultRow({
             />
           </>
         ) : null}
+        {!terminal && resultType === "manual_place" && (
+          <p className="form-hint result-place-hint">
+            Jagatud koha korral sisesta sama koht. Näiteks kolm 15. kohta
+            jagavad kohti 15.–17.; järgmine koht on 18.
+          </p>
+        )}
       </fieldset>
-      {editable ? (
-        <button className="secondary-button" disabled={pending} type="submit">
-          {pending ? "Salvestan…" : "Salvesta"}
-        </button>
-      ) : null}
-      {state.error ? (
-        <p className="form-error">{state.error}</p>
-      ) : state.success ? (
-        <p className="inline-success">Salvestatud</p>
-      ) : null}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}{" "}
+          <button type="button" className="link-button" onClick={retry}>
+            Proovi uuesti
+          </button>
+        </p>
+      )}
     </form>
   );
 }

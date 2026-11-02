@@ -36,7 +36,7 @@ export function PublicSportList({
                 ? "Lõplikud"
                 : sport.state === "preliminary"
                   ? "Esialgsed"
-                  : "Tulemusi pole"}
+                  : "Tulemused puuduvad"}
             </span>
             {sport.state === "hidden" ? (
               <span className="festival-unavailable">Pole avatud</span>
@@ -45,7 +45,7 @@ export function PublicSportList({
                 className="festival-sport-open"
                 href={`/v/${slug}/${sport.id}`}
               >
-                Vaata <span aria-hidden="true">→</span>
+                Vaata
               </Link>
             )}
           </article>

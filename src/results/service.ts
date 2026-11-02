@@ -1,3 +1,4 @@
+import { checkSportRegistration } from "@/domain/sport-registration-check";
 import { asc, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import {
@@ -28,8 +29,12 @@ function candidate(row: {
   points: string | null;
   manualPlace: number | null;
   elapsedCentiseconds: number | null;
+  finalQualified?: boolean;
+  finalResult?: import("@/domain/results-ranking").FinalRoundResult | null;
 }): ResultCandidate {
   return {
+    finalQualified: row.finalQualified,
+    finalResult: row.finalResult,
     entryId: row.entryId,
     institutionId: row.institutionId,
     status: row.status,
@@ -40,11 +45,13 @@ function candidate(row: {
 }
 
 export function rankingConfig(sport: {
+  hasFinalRound?: boolean;
   resultType: ResultRankingConfig["resultType"];
   pointsDirection: ResultRankingConfig["pointsDirection"];
   combinedPrimary: ResultRankingConfig["combinedPrimary"];
 }): ResultRankingConfig {
   return {
+    hasFinalRound: sport.hasFinalRound,
     resultType: sport.resultType,
     pointsDirection: sport.pointsDirection,
     combinedPrimary: sport.combinedPrimary,
@@ -60,6 +67,8 @@ export async function recalculateSportRankings(
       entryId: entries.id,
       category: entries.category,
       institutionId: entries.representedInstitutionId,
+      finalQualified: results.finalQualified,
+      finalResult: results.finalResult,
       status: results.status,
       points: results.points,
       manualPlace: results.manualPlace,
@@ -104,6 +113,7 @@ export async function getSportResultData(eventId: string, sportId: string) {
       entry: entries,
       result: results,
       representedInstitutionName: institutions.name,
+      representedInstitutionShortName: institutions.shortName,
     })
     .from(entries)
     .innerJoin(results, eq(results.entryId, entries.id))
@@ -124,6 +134,7 @@ export async function getSportResultData(eventId: string, sportId: string) {
           sex: participants.sex,
           institutionId: participants.institutionId,
           institutionName: institutions.name,
+          institutionShortName: institutions.shortName,
           memberOrder: entryMembers.memberOrder,
         })
         .from(entryMembers)
@@ -145,6 +156,8 @@ export async function getSportResultData(eventId: string, sportId: string) {
             candidate({
               entryId: row.entry.id,
               institutionId: row.entry.representedInstitutionId,
+              finalQualified: row.result.finalQualified,
+              finalResult: row.result.finalResult,
               status: row.result.status,
               points: row.result.points,
               manualPlace: row.result.manualPlace,
@@ -165,6 +178,33 @@ export function validateSportForFinalization(
   const errors: string[] = [];
   const config = rankingConfig(data.sport);
   for (const row of data.rows) {
+    if (row.entry.status !== "withdrawn")
+      for (const problem of checkSportRegistration(
+        data.sport,
+        data.members.filter((m) => m.entryId === row.entry.id),
+        row.entry.representedInstitutionId,
+      ).problems)
+        errors.push(`${row.entry.teamName ?? row.entry.id}: ${problem}.`);
+    if (
+      data.sport.hasFinalRound &&
+      row.result.finalQualified &&
+      !(
+        row.result.finalResult?.status === "dns" ||
+        (row.result.finalResult?.status === "valid" &&
+          hasCompleteResult(
+            {
+              entryId: row.entry.id,
+              institutionId: row.entry.representedInstitutionId,
+              ...row.result.finalResult,
+            },
+            config,
+          ))
+      )
+    ) {
+      errors.push(
+        `${row.entry.teamName ?? data.members.find((member) => member.entryId === row.entry.id)?.fullName ?? row.entry.id}: finaalitulemus või finaalis mitteosalemine on märkimata.`,
+      );
+    }
     if (row.entry.status === "incomplete")
       errors.push(
         `${row.entry.teamName ?? row.entry.id}: võistkond on pooleli.`,
@@ -176,11 +216,21 @@ export function validateSportForFinalization(
     const result = candidate({
       entryId: row.entry.id,
       institutionId: row.entry.representedInstitutionId,
+      finalQualified: row.result.finalQualified,
+      finalResult: row.result.finalResult,
       status: row.result.status,
       points: row.result.points,
       manualPlace: row.result.manualPlace,
       elapsedCentiseconds: row.result.elapsedCentiseconds,
     });
+    if (
+      data.sport.hasFinalRound &&
+      row.result.finalQualified &&
+      !hasCompleteResult(result, config)
+    )
+      errors.push(
+        `${row.entry.teamName ?? row.entry.id}: finalistil peab olema täielik eelvooru tulemus.`,
+      );
     if (
       result.status !== "dsq" &&
       result.status !== "dns" &&
@@ -202,6 +252,19 @@ export function validateSportForFinalization(
         .map((row) => row.result.manualPlace!);
       const validation = validateManualPlaces(places);
       if (!validation.valid) errors.push(`${category}: ${validation.message}`);
+      if (data.sport.hasFinalRound) {
+        const finalPlaces = data.rows
+          .filter(
+            (row) =>
+              row.entry.category === category &&
+              row.result.finalQualified &&
+              row.result.finalResult?.status === "valid",
+          )
+          .map((row) => row.result.finalResult!.manualPlace!);
+        const finalValidation = validateManualPlaces(finalPlaces);
+        if (!finalValidation.valid)
+          errors.push(`${category}, finaal: ${finalValidation.message}`);
+      }
     }
   }
   return errors;

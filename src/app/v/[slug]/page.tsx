@@ -1,3 +1,4 @@
+import { SchoolName } from "@/components/school-name";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -88,6 +89,8 @@ export default async function PublicEventPage({
     : [];
   let matches: Array<{
     sportId: string;
+    sportName: string;
+    category: string;
     entryId: string;
     participantId: string;
     resultType:
@@ -108,6 +111,8 @@ export default async function PublicEventPage({
     matches = await db
       .select({
         sportId: sports.id,
+        sportName: sports.name,
+        category: entries.category,
         entryId: entries.id,
         participantId: participants.id,
         resultType: sports.resultType,
@@ -137,13 +142,27 @@ export default async function PublicEventPage({
       .where(
         and(
           eq(participants.eventId, event.id),
+          eq(entries.status, "registered"),
           inArray(sports.id, publishedSportIds),
           selectedPersonId
             ? eq(participants.id, selectedPersonId)
             : participantSearchCondition(query),
         ),
       )
-      .limit(50);
+      .orderBy(asc(participants.fullName), asc(sports.displayOrder));
+  }
+  const participationSummaries = new Map<
+    string,
+    { name: string; participations: Set<string> }
+  >();
+  for (const match of matches) {
+    const summary = participationSummaries.get(match.participantId) ?? {
+      name: match.participantName ?? "—",
+      participations: new Set<string>(),
+    };
+    if (match.resultStatus === "valid" || match.resultStatus === "dsq")
+      summary.participations.add(match.sportId + ":" + match.category);
+    participationSummaries.set(match.participantId, summary);
   }
   const showPerformancePoints = matches.some(
     (match) => match.performancePoints != null,
@@ -151,11 +170,7 @@ export default async function PublicEventPage({
   return (
     <FestivalPublicLayout eventName={event.name} logoPath={event.logoPath}>
       <div className="festival-toolbar">
-        <PublicResultsNavigation
-          active="sports"
-          eventId={event.id}
-          slug={slug}
-        />
+        <PublicResultsNavigation active="sports" slug={slug} />
         <div className="festival-report-action">
           <ReportErrorForm slug={slug} sports={reportableSports} />
         </div>
@@ -167,14 +182,21 @@ export default async function PublicEventPage({
         <PersonalResultSearch initialQuery={query} slug={slug} />
         {canSearchParticipant(query) || selectedPersonId ? (
           <div
-            className={`search-matches${showPerformancePoints ? " has-performance-points" : ""}`}
+            className={`search-matches with-sport${showPerformancePoints ? " has-performance-points" : ""}`}
           >
+            {[...participationSummaries].map(([id, summary]) => (
+              <p key={id}>
+                <strong>{summary.name}</strong> · Osalusi kokku:{" "}
+                <strong>{summary.participations.size}</strong>
+              </p>
+            ))}
             {matches.length === 0 ? (
               <p>Tulemusi ei leitud.</p>
             ) : (
               <div className="search-match-heading" aria-hidden="true">
                 <span>Koht</span>
                 <span>Nimi</span>
+                <span>Spordiala</span>
                 <span>Kool</span>
                 <span>Tulemus</span>
                 {showPerformancePoints ? (
@@ -211,7 +233,8 @@ export default async function PublicEventPage({
                 >
                   <span>{place}</span>
                   <strong>{match.participantName ?? "—"}</strong>
-                  <span>{match.institutionName ?? "—"}</span>
+                  <span>{match.sportName}</span>
+                  <SchoolName name={match.institutionName ?? "—"} />
                   <span>{result || "—"}</span>
                   {showPerformancePoints ? (
                     <span>
@@ -237,7 +260,9 @@ export default async function PublicEventPage({
           <div className="public-mvp-grid">
             {valuableParticipants.map((participant) => (
               <article key={participant.institutionId}>
-                <small>{participant.institutionName}</small>
+                <small>
+                  <SchoolName name={participant.institutionName} />
+                </small>
                 <strong>{participant.fullName}</strong>
                 <span>
                   {participant.externalId} · {participant.sex}

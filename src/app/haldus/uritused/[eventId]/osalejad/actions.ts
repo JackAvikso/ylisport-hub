@@ -57,15 +57,7 @@ export async function createParticipantAction(
   if (sexValue !== "M" && sexValue !== "N")
     return { error: "Vali osaleja sugu." };
   const institutionChoice = String(formData.get("institutionId") ?? "");
-  const newInstitutionName = String(formData.get("newInstitutionName") ?? "")
-    .trim()
-    .replace(/\s+/g, " ");
-  if (
-    !institutionChoice ||
-    (institutionChoice === "__new__" &&
-      (!newInstitutionName || newInstitutionName.length > 240))
-  )
-    return { error: "Vali kõrgkool või sisesta uue kõrgkooli nimi." };
+  if (!institutionChoice) return { error: "Vali ürituse kõrgkool." };
   const comment = String(formData.get("comment") ?? "").trim() || null;
 
   try {
@@ -92,38 +84,19 @@ export async function createParticipantAction(
         .limit(1);
       if (duplicate) return { error: "See ID number on juba kasutusel." };
 
-      let institutionId = institutionChoice;
-      if (institutionChoice === "__new__") {
-        const normalizedName = newInstitutionName
-          .toLocaleLowerCase("et-EE")
-          .replace(/\s+/g, " ");
-        const [school] = await tx
-          .insert(institutions)
-          .values({
-            eventId,
-            name: newInstitutionName,
-            normalizedName,
-          })
-          .onConflictDoUpdate({
-            target: [institutions.eventId, institutions.normalizedName],
-            set: { updatedAt: new Date() },
-          })
-          .returning({ id: institutions.id });
-        institutionId = school.id;
-      } else {
-        const [school] = await tx
-          .select({ id: institutions.id })
-          .from(institutions)
-          .where(
-            and(
-              eq(institutions.id, institutionChoice),
-              eq(institutions.eventId, eventId),
-            ),
-          )
-          .limit(1);
-        if (!school)
-          return { error: "Valitud kõrgkool ei kuulu sellele üritusele." };
-      }
+      const institutionId = institutionChoice;
+      const [school] = await tx
+        .select({ id: institutions.id })
+        .from(institutions)
+        .where(
+          and(
+            eq(institutions.id, institutionChoice),
+            eq(institutions.eventId, eventId),
+          ),
+        )
+        .limit(1);
+      if (!school)
+        return { error: "Valitud kõrgkool ei kuulu sellele üritusele." };
 
       const [participant] = await tx
         .insert(participants)
@@ -180,6 +153,9 @@ export async function importParticipantsAction(
   if (await eventFinished(eventId))
     return { error: "Lõpetatud ürituse osalejaid ei saa muuta." };
   const file = formData.get("file");
+  const institutionId = String(formData.get("institutionId") ?? "");
+  if (!institutionId)
+    return { error: "Vali kõrgkool, kelle osalejaid impordid." };
   if (!(file instanceof File) || file.size === 0)
     return { error: "Vali Exceli fail." };
   if (file.size > 10 * 1024 * 1024)
@@ -190,6 +166,7 @@ export async function importParticipantsAction(
   try {
     const result = await importParticipants({
       eventId,
+      institutionId,
       actorUserId: access.user.id,
       file: await file.arrayBuffer(),
     });

@@ -58,7 +58,11 @@ export async function reportResultErrorAction(
     const [selectedEvent] = await db
       .select({ id: events.id })
       .from(events)
-      .where(eventId ? eq(events.id, eventId) : eq(events.publicSlug, slug))
+      .where(
+        eventId
+          ? eq(events.id, eventId)
+          : and(eq(events.publicSlug, slug), ne(events.status, "draft")),
+      )
       .limit(1);
     selectedEventId = selectedEvent?.id;
   } else {
@@ -80,7 +84,13 @@ export async function reportResultErrorAction(
               ne(publications.state, "hidden"),
             ),
           )
-          .where(and(eq(events.publicSlug, slug), eq(sports.id, sportId)))
+          .where(
+            and(
+              eq(events.publicSlug, slug),
+              ne(events.status, "draft"),
+              eq(sports.id, sportId),
+            ),
+          )
           .limit(1);
     selectedEventId = selectedSport?.eventId;
   }

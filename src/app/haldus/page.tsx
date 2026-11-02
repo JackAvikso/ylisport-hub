@@ -31,6 +31,7 @@ export default async function ManagementHomePage() {
           endsAt: events.endsAt,
           status: events.status,
           createdAt: events.createdAt,
+          role: eventUsers.role,
         })
         .from(events)
         .innerJoin(eventUsers, eq(eventUsers.eventId, events.id))
@@ -38,11 +39,12 @@ export default async function ManagementHomePage() {
         .orderBy(desc(events.createdAt));
 
   return (
-    <div className="management-home">
+    <div
+      className={`management-home${!user.isSystemAdmin && eventList.some((event) => "role" in event && event.role === "representative") ? " management-home--representative" : ""}`}
+    >
       <div className="management-home-inner">
         <header className="page-header management-home-header">
           <div>
-            <span className="eyebrow">TÖÖLAUD</span>
             <h1>Üritused</h1>
             <p>Vali olemasolev üritus või loo uus võistluskeskkond.</p>
           </div>
@@ -51,7 +53,7 @@ export default async function ManagementHomePage() {
               className="primary-button create-event-button"
               href="/haldus/uritused/uus"
             >
-              Loo üritus
+              Hakkame asju ajama
             </Link>
           ) : null}
         </header>

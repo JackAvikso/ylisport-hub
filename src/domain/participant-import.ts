@@ -4,7 +4,6 @@ export const PARTICIPANT_HEADERS = [
   "ID",
   "Ees ja perenimi",
   "Sugu",
-  "Kõrgkool",
   "Lisakommentaar",
 ] as const;
 
@@ -44,6 +43,7 @@ function nameCase(value: string): string {
 export async function parseParticipantWorkbook(
   input: ArrayBuffer,
   existingIds: ReadonlySet<string> = new Set(),
+  institutionName: string | null = null,
 ): Promise<ParticipantImportResult> {
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(input);
@@ -68,24 +68,16 @@ export async function parseParticipantWorkbook(
   const rows: ParticipantImportRow[] = [];
   for (let rowNumber = 2; rowNumber <= sheet.actualRowCount; rowNumber += 1) {
     const row = sheet.getRow(rowNumber);
-    const raw = Array.from({ length: 5 }, (_, index) =>
+    const raw = Array.from({ length: 4 }, (_, index) =>
       cellText(row.getCell(index + 1)),
     );
     if (raw.every((value) => value === "")) continue;
 
-    const [
-      externalIdValue,
-      fullNameValue,
-      rawSex,
-      institutionValue,
-      commentValue,
-    ] = raw;
+    const [externalIdValue, fullNameValue, rawSex, commentValue] = raw;
     const externalId = externalIdValue.replace(/\s+/g, "") || null;
     const fullName = nameCase(fullNameValue) || null;
     const sexValue = rawSex.toLocaleUpperCase("et-EE");
     const sex = sexValue === "M" || sexValue === "N" ? sexValue : null;
-    const institutionName =
-      compactSpaces(institutionValue).toLocaleUpperCase("et-EE") || null;
     const errors: string[] = [];
 
     if (!externalId) errors.push("ID puudub");
@@ -126,14 +118,8 @@ export async function createParticipantTemplate(): Promise<ArrayBuffer> {
     views: [{ state: "frozen", ySplit: 1 }],
   });
   sheet.addRow([...PARTICIPANT_HEADERS]);
-  sheet.addRow(["1001", "Mari Maasik", "N", "TARTU ÜLIKOOL", ""]);
-  sheet.columns = [
-    { width: 16 },
-    { width: 28 },
-    { width: 10 },
-    { width: 30 },
-    { width: 34 },
-  ];
+  sheet.addRow(["1001", "Mari Maasik", "N", ""]);
+  sheet.columns = [{ width: 16 }, { width: 28 }, { width: 10 }, { width: 34 }];
   const header = sheet.getRow(1);
   header.font = { bold: true, color: { argb: "FFFFFFFF" } };
   header.fill = {
@@ -142,7 +128,7 @@ export async function createParticipantTemplate(): Promise<ArrayBuffer> {
     fgColor: { argb: "FF082744" },
   };
   header.alignment = { vertical: "middle" };
-  sheet.autoFilter = { from: "A1", to: "E1" };
+  sheet.autoFilter = { from: "A1", to: "D1" };
   const bytes = await workbook.xlsx.writeBuffer();
   return bytes;
 }

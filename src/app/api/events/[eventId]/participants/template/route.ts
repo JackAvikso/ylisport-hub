@@ -1,4 +1,4 @@
-import { requireEventAccess } from "@/auth/session";
+import { requireEventRegistrationView } from "@/auth/session";
 import { createParticipantTemplate } from "@/domain/participant-import";
 
 export async function GET(
@@ -6,7 +6,7 @@ export async function GET(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
-  await requireEventAccess(eventId);
+  await requireEventRegistrationView(eventId);
   const file = await createParticipantTemplate();
   return new Response(file, {
     headers: {

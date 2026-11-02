@@ -20,7 +20,7 @@ export async function GET(
 ) {
   const { eventId } = await params;
   const access = await requireEventAccess(eventId);
-  if (access.role !== "admin")
+  if (access.role !== "admin" && access.role !== "director")
     return new Response("Sul puudub majutusnimekirja eksportimise õigus.", {
       status: 403,
     });
@@ -84,6 +84,11 @@ export async function GET(
         capacity: room.capacity,
         extraBed: detail?.extraBed ?? false,
         guests: guestMap.get(room.id) ?? {},
+        birthDates: Object.fromEntries(
+          guests
+            .filter((guest) => guest.roomId === room.id)
+            .map((guest) => [guest.slotNumber, guest.birthDate ?? ""]),
+        ),
       };
     })
     .sort((a, b) => {

@@ -1,4 +1,5 @@
-export type RegistrationRole = "admin" | "entrant" | "representative";
+export type RegistrationRole =
+  "admin" | "entrant" | "representative" | "awarder" | "director";
 export type EntryCategory = "M" | "N" | "mixed";
 
 export function deriveEntryCategory(
@@ -14,6 +15,7 @@ export function deriveEntryCategory(
 export type RegistrationAvailability = {
   editable: boolean;
   reason:
+    | "readonly"
     | "open"
     | "master_closed"
     | "sport_closed"
@@ -34,6 +36,8 @@ export function registrationAvailability(input: {
   used: number;
   limit: number;
 }): RegistrationAvailability {
+  if (input.role === "director" || input.role === "awarder")
+    return { editable: false, reason: "readonly" };
   if (input.lockedByOther) return { editable: false, reason: "locked" };
   if (input.role !== "representative")
     return { editable: true, reason: "open" };

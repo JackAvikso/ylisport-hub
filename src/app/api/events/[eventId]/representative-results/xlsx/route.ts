@@ -17,8 +17,7 @@ export async function GET(
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition":
-        'attachment; filename="minu-korgkooli-tulemused.xlsx"',
+      "Content-Disposition": `attachment; filename="tulemused.xlsx"; filename*=UTF-8''${encodeURIComponent(data.institutionName.replace(/[\\/:*?"<>|\r\n]/g, " ").trim() + " tulemused.xlsx")}`,
       "Cache-Control": "no-store",
     },
   });

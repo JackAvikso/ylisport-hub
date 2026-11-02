@@ -1,8 +1,10 @@
 const actionLabels: Record<string, string> = {
+  "user.deleted": "Kasutajakonto kustutati",
   "event.created": "Üritus loodi",
   "event.updated": "Ürituse üldandmeid muudeti",
   "event.activity_minimum_updated":
     "Aktiivsusarvestuse osalejate alampiiri muudeti",
+  "event.opened": "Üritus avati",
   "event.finished": "Üritus lõpetati",
   "event.reopened": "Üritus avati uuesti",
   "event.registration_opened": "Eelregistreerimine avati",
@@ -49,6 +51,9 @@ const actionLabels: Record<string, string> = {
   "activity.unpublished": "Aktiivsusarvestuse avaldamine lõpetati",
   "award_review.checked": "Autasustamise märge lisati",
   "award_review.unchecked": "Autasustamise märge eemaldati",
+  "award_review.working": "Autasustamine märgiti töös olevaks",
+  "award_review.ready": "Ala märgiti autasustamiseks valmis",
+  "award_review.awarded": "Ala märgiti autasustatuks",
 };
 
 const entityLabels: Record<string, string> = {

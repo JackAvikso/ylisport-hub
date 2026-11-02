@@ -15,7 +15,7 @@ import {
   users,
 } from "@/db/schema";
 
-const allowedRoles = new Set(["admin", "entrant", "representative"]);
+const allowedRoles = new Set(["admin", "entrant", "representative", "awarder", "director"]);
 
 export type AssignUserState = { error?: string; success?: string };
 
@@ -90,11 +90,11 @@ export async function assignEventUserAction(
       .values({
         eventId,
         userId,
-        role: role as "admin" | "entrant" | "representative",
+        role: role as "admin" | "entrant" | "representative" | "awarder" | "director",
       })
       .onConflictDoUpdate({
         target: [eventUsers.eventId, eventUsers.userId],
-        set: { role: role as "admin" | "entrant" | "representative" },
+        set: { role: role as "admin" | "entrant" | "representative" | "awarder" | "director" },
       });
 
     if (role === "representative") {

@@ -15,6 +15,39 @@ import {
 
 export type EventStatusState = { error?: string; success?: string };
 
+export async function openEventAction(
+  _previous: EventStatusState,
+  formData: FormData,
+): Promise<EventStatusState> {
+  const eventId = String(formData.get("eventId") ?? "");
+  const access = await requireEventAdmin(eventId);
+  const db = getDatabase();
+  const [opened] = await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(events)
+      .set({ status: "active", updatedAt: new Date() })
+      .where(and(eq(events.id, eventId), eq(events.status, "draft")))
+      .returning({ publicSlug: events.publicSlug });
+    if (updated[0]) {
+      await tx.insert(auditLogs).values({
+        eventId,
+        actorUserId: access.user.id,
+        action: "event.opened",
+        entityType: "event",
+        entityId: eventId,
+      });
+    }
+    return updated;
+  });
+  if (!opened) return { error: "Üritus ei ole enam ettevalmistamisel." };
+  revalidatePath(`/haldus`);
+  revalidatePath(`/haldus/uritused/${eventId}`);
+  revalidatePath(`/haldus/uritused/${eventId}/seaded`);
+  revalidatePath(`/v/${opened.publicSlug}`, "layout");
+  revalidatePath(`/tulemused`);
+  return { success: "Üritus on avatud." };
+}
+
 export async function finishEventAction(
   _previous: EventStatusState,
   formData: FormData,
@@ -22,6 +55,13 @@ export async function finishEventAction(
   const eventId = String(formData.get("eventId") ?? "");
   const access = await requireEventAdmin(eventId);
   const db = getDatabase();
+  const [event] = await db
+    .select({ status: events.status })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (event?.status !== "active")
+    return { error: "Lõpetada saab ainult avatud ürituse." };
   const unfinished = await db
     .select({ name: sports.name })
     .from(sports)

@@ -149,3 +149,187 @@ describe("results ranking", () => {
     expect(timePartsToCentiseconds(0, 60, 0)).toBeNull();
   });
 });
+
+describe("manual shared places", () => {
+  const config = {
+    resultType: "manual_place" as const,
+    pointsDirection: null,
+    combinedPrimary: null,
+  };
+  it("preserves entered places when earlier results are still missing", () => {
+    const rows = rankResults(
+      [15, 18, 15, 15].map((manualPlace, index) => ({
+        ...candidate(String(index), null, null),
+        manualPlace,
+      })),
+      config,
+      false,
+    );
+    expect(rows.map((row) => row.place)).toEqual([
+      { from: 15, to: 17 },
+      { from: 15, to: 17 },
+      { from: 15, to: 17 },
+      { from: 18, to: 18 },
+    ]);
+  });
+  it("does not count DNS or missing entries in a shared place", () => {
+    const rows = rankResults(
+      [
+        { ...candidate("a", null, null), manualPlace: 15 },
+        { ...candidate("b", null, null), manualPlace: 15 },
+        { ...candidate("dns", null, null, "dns"), manualPlace: 15 },
+        candidate("missing", null, null, "missing"),
+      ],
+      config,
+      false,
+    );
+    expect(rows.map((row) => row.place)).toEqual([
+      { from: 15, to: 16 },
+      { from: 15, to: 16 },
+      null,
+      null,
+    ]);
+  });
+});
+
+describe("preliminary and final rounds", () => {
+  const config = {
+    resultType: "time" as const,
+    pointsDirection: null,
+    combinedPrimary: null,
+    hasFinalRound: true,
+  };
+  const finalist = (id: string, preliminary: number, final: number | null) => ({
+    ...candidate(id, null, preliminary),
+    finalQualified: true,
+    finalResult:
+      final == null
+        ? null
+        : {
+            status: "valid" as const,
+            points: null,
+            manualPlace: null,
+            elapsedCentiseconds: final,
+          },
+  });
+  it("keeps preliminary order until every finalist has a result or absence", () => {
+    const rows = rankResults(
+      [
+        finalist("a", 100, 900),
+        finalist("b", 200, null),
+        candidate("c", null, 150),
+      ],
+      config,
+      true,
+    );
+    expect(rows.map((row) => row.entryId)).toEqual(["a", "c", "b"]);
+  });
+  it("places finalists first and interleaves absent finalists with other preliminary results", () => {
+    const rows = rankResults(
+      [
+        finalist("a", 100, 900),
+        finalist("b", 200, 800),
+        candidate("c", null, 120),
+        {
+          ...finalist("absent", 110, null),
+          finalResult: {
+            status: "dns" as const,
+            points: null,
+            manualPlace: null,
+            elapsedCentiseconds: null,
+          },
+        },
+      ],
+      config,
+      true,
+    );
+    expect(rows.map((row) => row.entryId)).toEqual(["b", "a", "absent", "c"]);
+    expect(rows.map((row) => row.place?.from)).toEqual([1, 2, 3, 4]);
+    expect(rows[0].elapsedCentiseconds).toBe(200);
+    expect(rows[0].performancePoints).toBeGreaterThan(
+      rows[1].performancePoints!,
+    );
+  });
+  it("shares final ties without tying a preliminary result to a final result", () => {
+    const rows = rankResults(
+      [
+        finalist("a", 100, 200),
+        finalist("b", 110, 200),
+        candidate("c", null, 200),
+      ],
+      config,
+      false,
+    );
+    expect(rows.map((row) => row.place)).toEqual([
+      { from: 1, to: 2 },
+      { from: 1, to: 2 },
+      { from: 3, to: 3 },
+    ]);
+  });
+  it("handles points, combined results, and manually entered final places", () => {
+    for (const resultType of [
+      "points",
+      "points_and_time",
+      "manual_place",
+    ] as const) {
+      const rows = rankResults(
+        [
+          {
+            ...candidate("a", 100, 100),
+            manualPlace: 1,
+            finalQualified: true,
+            finalResult: {
+              status: "valid",
+              points: 10,
+              manualPlace: 2,
+              elapsedCentiseconds: 200,
+            },
+          },
+          {
+            ...candidate("b", 90, 110),
+            manualPlace: 2,
+            finalQualified: true,
+            finalResult: {
+              status: "valid",
+              points: 20,
+              manualPlace: 1,
+              elapsedCentiseconds: 100,
+            },
+          },
+          { ...candidate("c", 95, 105), manualPlace: 3 },
+        ],
+        {
+          ...config,
+          resultType,
+          pointsDirection: "descending",
+          combinedPrimary: "points",
+        },
+        false,
+      );
+      expect(rows.map((row) => row.entryId)).toEqual(["b", "a", "c"]);
+      expect(rows.map((row) => row.place?.from)).toEqual([1, 2, 3]);
+    }
+  });
+  it("keeps ordinary sports unchanged and handles all finalists absent", () => {
+    const rows = [finalist("a", 100, 900), candidate("b", null, 200)];
+    expect(
+      rankResults(rows, { ...config, hasFinalRound: false }, false).map(
+        (row) => row.entryId,
+      ),
+    ).toEqual(["a", "b"]);
+    const absent = {
+      ...finalist("a", 100, null),
+      finalResult: {
+        status: "dns" as const,
+        points: null,
+        manualPlace: null,
+        elapsedCentiseconds: null,
+      },
+    };
+    expect(
+      rankResults([candidate("b", null, 200), absent], config, false).map(
+        (row) => row.entryId,
+      ),
+    ).toEqual(["a", "b"]);
+  });
+});

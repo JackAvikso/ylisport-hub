@@ -10,7 +10,15 @@ import {
 } from "@/domain/sport-result-option";
 import { createSportAction } from "./actions";
 
-export function SportForm({ eventId }: { eventId: string }) {
+export function SportForm({
+  eventId,
+  min,
+  max,
+}: {
+  eventId: string;
+  min?: string;
+  max?: string;
+}) {
   const [state, action, pending] = useActionState(createSportAction, {});
   const onSubmit = usePersistentFormSubmit(action);
   const [form, setForm] = useState("individual");
@@ -83,9 +91,28 @@ export function SportForm({ eventId }: { eventId: string }) {
                 type="number"
                 min="2"
                 max="50"
-                defaultValue="5"
+                defaultValue={state.fields?.teamMaxSize ?? ""}
                 required
               />
+            </label>
+            <label>
+              Minimaalne naisosalejate arv
+              <input
+                name="teamMinWomen"
+                type="number"
+                min="0"
+                max="50"
+                defaultValue={state.fields?.teamMinWomen}
+                placeholder="Piirang puudub"
+              />
+            </label>
+            <label className="checkbox-label">
+              <input
+                name="allowMixedInstitutions"
+                type="checkbox"
+                defaultChecked={state.fields?.allowMixedInstitutions === "true"}
+              />{" "}
+              Eri kõrgkoolide liikmetega võistkonnad on ette nähtud
             </label>
           </>
         ) : null}
@@ -93,9 +120,19 @@ export function SportForm({ eventId }: { eventId: string }) {
           Algusaeg *
           <EstonianDateTimeInput
             name="startsAt"
+            min={min}
+            max={max}
             defaultValue={state.fields?.startsAt}
             required
           />
+        </label>
+        <label className="checkbox-label span-two">
+          <input
+            type="checkbox"
+            name="hasFinalRound"
+            defaultChecked={state.fields?.hasFinalRound === "true"}
+          />{" "}
+          Eelvoor ja finaal
         </label>
         <label className="span-two">
           Tulemuse tüüp *

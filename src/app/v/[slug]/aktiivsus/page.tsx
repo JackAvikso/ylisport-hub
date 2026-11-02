@@ -1,3 +1,4 @@
+import { ActivityLeaderboard } from "@/components/public-leaderboards";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,6 @@ export default async function PublicActivityPage({
       ),
     )
     .limit(1);
-  if (!publication) notFound();
   const sportPubs = await db
     .select({ sportId: publications.sportId })
     .from(publications)
@@ -68,11 +68,7 @@ export default async function PublicActivityPage({
   };
   return (
     <FestivalPublicLayout eventName={event.name} logoPath={event.logoPath}>
-      <PublicResultsNavigation
-        active="activity"
-        eventId={event.id}
-        slug={slug}
-      />
+      <PublicResultsNavigation active="activity" slug={slug} />
       <PublicResultHeader
         title={
           view === "ranking"
@@ -106,64 +102,27 @@ export default async function PublicActivityPage({
         </Link>
       </nav>
       <section className="data-panel public-activity-panel">
-        <div className="public-result-state-row">
-          <span className={`public-status ${publication.state}`}>
-            {publication.state === "final"
-              ? "Lõplikud tulemused"
-              : "Esialgsed tulemused"}
-          </span>
-        </div>
-        {view === "ranking" ? (
-          <SchoolActivityRanking
-            included={ranking.included}
-            minimumParticipants={event.activityMinimumParticipants}
-            outside={ranking.outside}
-          />
-        ) : view === "top" ? (
-          <div className="public-activity-top">
-            <p className="form-note">
-              Järjestus põhineb avaldatud spordialade osaluste arvul. Osalus
-              jõuab aktiivsusarvestusse kui on vähemalt esialgsed tulemused
-              avaldatud.
-            </p>
-            <div className="activity-winner-grid">
-              {(["M", "N"] as const).map((sex) => (
-                <section key={sex}>
-                  <h2>{sex === "M" ? "Mehed · TOP 10" : "Naised · TOP 10"}</h2>
-                  {leaders[sex].length ? (
-                    <div className="award-table-wrap">
-                      <table className="award-table">
-                        <thead>
-                          <tr>
-                            <th>Koht</th>
-                            <th>ID</th>
-                            <th>Nimi</th>
-                            <th>Kõrgkool</th>
-                            <th>Osalusi</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {leaders[sex].map((participant) => (
-                            <tr key={participant.participantId}>
-                              <td>{participant.place}</td>
-                              <td>{participant.externalId}</td>
-                              <td>{participant.fullName}</td>
-                              <td>{participant.institutionName}</td>
-                              <td>
-                                <strong>{participant.total}</strong>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  ) : (
-                    <p className="empty-row">Osalusi ei ole.</p>
-                  )}
-                </section>
-              ))}
-            </div>
+        {view === "ranking" && publication ? (
+          <div className="public-result-state-row">
+            <span className={`public-status ${publication.state}`}>
+              {publication.state === "final"
+                ? "Lõplikud tulemused"
+                : "Esialgsed tulemused"}
+            </span>
           </div>
+        ) : null}
+        {view === "ranking" ? (
+          publication ? (
+            <SchoolActivityRanking
+              included={ranking.included}
+              minimumParticipants={event.activityMinimumParticipants}
+              outside={ranking.outside}
+            />
+          ) : (
+            <p>Kõrgkoolide aktiivsusarvestust ei ole veel avaldatud.</p>
+          )
+        ) : view === "top" ? (
+          <ActivityLeaderboard leaders={leaders} />
         ) : (
           <SchoolReportTable
             columns={report.columns}

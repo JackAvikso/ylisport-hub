@@ -1,17 +1,26 @@
 import { z } from "zod";
-
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .email("Sisesta korrektne e-posti aadress.");
 export const createUserSchema = z.object({
   username: z
     .string()
     .trim()
     .toLowerCase()
-    .min(3, "Kasutajanimi peab olema vähemalt 3 märki.")
-    .max(120)
+    .min(2, "Sisesta vähemalt kahe märgiga kasutajanimi.")
+    .max(80)
     .regex(
       /^[a-z0-9._-]+$/,
-      "Kasutajanimi võib sisaldada väiketähti, numbreid, punkti, sidekriipsu ja alakriipsu.",
+      "Kasuta kasutajanimes tähti, numbreid, punkti, sidekriipsu või alakriipsu.",
     ),
-  temporaryPassword: z
-    .string()
-    .min(12, "Ajutine parool peab olema vähemalt 12 märki."),
+  displayName: z.string().trim().min(1, "Sisesta kasutaja nimi.").max(120),
+});
+export const updateUserSchema = z.object({
+  displayName: z.string().trim().min(1, "Sisesta kasutaja nimi.").max(120),
+  email: z
+    .union([emailSchema, z.literal("")])
+    .transform((value) => value || null),
 });

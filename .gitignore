@@ -15,3 +15,6 @@ outputs/*.pptx
 .DS_Store
 outputs/backups/
 backups/
+
+.local-mail/
+tmp/

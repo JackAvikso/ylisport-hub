@@ -1,7 +1,7 @@
 "use client";
 
 import { AppSelect } from "@/components/app-select";
-import { useActionState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   type LodgingBookingState,
   updateLodgingBookingAction,
@@ -21,8 +21,6 @@ type LodgingBookingFormProps = {
   editable: boolean;
 };
 
-const initialState: LodgingBookingState = {};
-
 export function LodgingBookingForm({
   bookingId,
   description,
@@ -36,10 +34,62 @@ export function LodgingBookingForm({
   total,
   editable,
 }: LodgingBookingFormProps) {
-  const [state, action, pending] = useActionState(
-    updateLodgingBookingAction,
-    initialState,
-  );
+  const formRef = useRef<HTMLFormElement>(null);
+  const saved = useRef("");
+  const busy = useRef(false);
+  const queued = useRef<FormData | null>(null);
+  const [state, setState] = useState<LodgingBookingState>({});
+  const [pending, setPending] = useState(false);
+  const fingerprint = (data: FormData) => JSON.stringify([...data.entries()]);
+
+  useEffect(() => {
+    if (formRef.current)
+      saved.current = fingerprint(new FormData(formRef.current));
+    const warn = (event: BeforeUnloadEvent) => {
+      if (
+        busy.current ||
+        (formRef.current &&
+          saved.current !== fingerprint(new FormData(formRef.current)))
+      ) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+
+  async function save() {
+    if (!formRef.current || !editable) return;
+    queued.current = new FormData(formRef.current);
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      while (queued.current) {
+        const data = queued.current;
+        queued.current = null;
+        const snapshot = fingerprint(data);
+        if (snapshot === saved.current) continue;
+        const result = await updateLodgingBookingAction({}, data);
+        if (result.error) {
+          setState(result);
+          queued.current = null;
+          break;
+        }
+        saved.current = snapshot;
+        setState({});
+      }
+    } catch {
+      setState({
+        error: "Salvestamine ebaõnnestus. Valikud on alles; proovi uuesti.",
+      });
+      queued.current = null;
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
 
   if (!editable) {
     const owner = organizerAssigned
@@ -63,7 +113,14 @@ export function LodgingBookingForm({
   }
 
   return (
-    <form action={action} className="lodging-allocation-row">
+    <form
+      ref={formRef}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+      className="lodging-allocation-row"
+    >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="bookingId" type="hidden" value={bookingId} />
       <div className="lodging-allocation-room-label">
@@ -80,6 +137,7 @@ export function LodgingBookingForm({
               : (schoolId ?? "")
         }
         name="lodgingSchoolId"
+        onBlur={() => void save()}
       >
         <option value="">Määramata</option>
         <option value="organizer">Korraldaja</option>
@@ -94,14 +152,19 @@ export function LodgingBookingForm({
         aria-label={`${label}: olek`}
         defaultValue={initialBookingState}
         name="state"
+        onBlur={() => void save()}
       >
         <option value="available">Kasutuses</option>
         <option value="reserved">Reservis</option>
       </AppSelect>
       <span className="lodging-price">{total}</span>
-      <button className="secondary-button" disabled={pending} type="submit">
-        {pending ? "Salvestan…" : "Salvesta"}
-      </button>
+      {state.error ? (
+        <button className="secondary-button" disabled={pending} type="submit">
+          Proovi uuesti
+        </button>
+      ) : (
+        <span aria-live="polite">{pending ? "Salvestan…" : ""}</span>
+      )}
       <span
         aria-live="polite"
         className={
@@ -110,7 +173,7 @@ export function LodgingBookingForm({
             : "inline-success lodging-save-feedback"
         }
       >
-        {state.error ?? state.success ?? ""}
+        {state.error ?? ""}
       </span>
     </form>
   );

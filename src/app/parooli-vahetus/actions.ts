@@ -1,11 +1,11 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { hashPassword } from "@/auth/password";
 import { requireCurrentUser } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { users } from "@/db/schema";
+import { passwordTokens, sessions, users } from "@/db/schema";
 
 export type PasswordChangeState = { error?: string };
 
@@ -29,10 +29,18 @@ export async function changePasswordAction(
     };
   }
 
-  await getDatabase()
-    .update(users)
-    .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
-    .where(eq(users.id, user.id));
+  await getDatabase().transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
+      .where(eq(users.id, user.id));
+    await tx.delete(passwordTokens).where(eq(passwordTokens.userId, user.id));
+    await tx
+      .delete(sessions)
+      .where(
+        and(eq(sessions.userId, user.id), ne(sessions.id, user.sessionId)),
+      );
+  });
 
   redirect("/haldus");
 }

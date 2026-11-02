@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/login/actions";
 import { ReportErrorForm } from "@/app/v/[slug]/report-error-form";
 import { can } from "@/auth/permissions";
+import { setAppearanceAction } from "./appearance-actions";
 
 type EventContext = {
   id: string;
   name: string;
   publicSlug: string;
   status: "draft" | "active" | "finished";
-  role: "admin" | "entrant" | "representative";
+  role: "admin" | "entrant" | "representative" | "awarder" | "director";
 };
 
 function item(href: string, label: string) {
@@ -20,12 +21,14 @@ function item(href: string, label: string) {
 
 export function ManagementSidebar({
   username,
+  appearance,
   isSystemAdmin,
   events,
   openReportCounts,
   reportableSportsByEvent,
 }: {
   username: string;
+  appearance: "light" | "dark";
   isSystemAdmin: boolean;
   events: EventContext[];
   openReportCounts: Record<string, number>;
@@ -37,35 +40,51 @@ export function ManagementSidebar({
   );
   const base = current ? `/haldus/uritused/${current.id}` : "";
   const links = current
-    ? current.role === "representative"
+    ? current.role === "awarder"
       ? [
-          item(`${base}/registreerimine`, "Võistkondade registreerimine"),
-          item(`${base}/vaartuslik-osaleja`, "Väärtuslik osaleja"),
-          ...(can(current.role, "lodging:view")
-            ? [item(`${base}/majutus`, "Majutus")]
-            : []),
-          item(`${base}/minu-tulemused`, "Kõrgkooli tulemused"),
-        ]
-      : [
-          item(`${base}/osalejad`, "Osalejate haldus"),
-          item(`${base}/spordialad`, "Spordialade lisamine"),
-          item(`${base}/registreerimine`, "Eelregistreerimine"),
-          item(`${base}/tulemused`, "Tulemuste sisestamine"),
-          item(`${base}/teavitatud-vead`, "Lahenduse ootel"),
           item(`${base}/autasustamine`, "Autasustamine"),
-          item(`${base}/aruanded`, "Üldtulemused"),
           item(`${base}/avalikud-tulemused`, "Avalikud tulemused"),
-          ...(current.role === "admin"
-            ? [
-                ...(can(current.role, "lodging:view")
-                  ? [item(`${base}/majutus`, "Majutus")]
-                  : []),
-                item(`${base}/seaded`, "Ürituse üldandmed"),
-                item(`${base}/kasutajad`, "Ürituse kasutajate haldus"),
-              ]
-            : []),
-          item(`${base}/audit`, "Auditilogi"),
         ]
+      : current.role === "representative"
+        ? [
+            item(`${base}/korgkooli-osalejad`, "Kõrgkooli osalejad"),
+            item(`${base}/registreerimine`, "Võistkondade registreerimine"),
+            item(`${base}/vaartuslik-osaleja`, "Väärtuslik osaleja"),
+            ...(can(current.role, "lodging:view")
+              ? [item(`${base}/majutus`, "Majutus")]
+              : []),
+            item(`${base}/minu-tulemused`, "Kõrgkooli tulemused"),
+          ]
+        : [
+            item(`${base}/osalejad`, "Osalejate haldus"),
+            item(
+              `${base}/spordialad`,
+              current.role === "director"
+                ? "Spordialad"
+                : "Spordialade lisamine",
+            ),
+            item(`${base}/registreerimine`, "Eelregistreerimine"),
+            item(
+              `${base}/tulemused`,
+              current.role === "director"
+                ? "Tulemused"
+                : "Tulemuste sisestamine",
+            ),
+            item(`${base}/teavitatud-vead`, "Lahenduse ootel"),
+            item(`${base}/autasustamine`, "Autasustamine"),
+            item(`${base}/aruanded`, "Üldtulemused"),
+            item(`${base}/avalikud-tulemused`, "Avalikud tulemused"),
+            ...(current.role === "admin" || current.role === "director"
+              ? [
+                  ...(can(current.role, "lodging:view")
+                    ? [item(`${base}/majutus`, "Majutus")]
+                    : []),
+                  item(`${base}/seaded`, "Ürituse seaded"),
+                  item(`${base}/kasutajad`, "Ürituse kasutajate haldus"),
+                ]
+              : []),
+            item(`${base}/audit`, "Auditilogi"),
+          ]
     : [];
 
   return (
@@ -131,6 +150,7 @@ export function ManagementSidebar({
               {current.role === "representative" ? (
                 <ReportErrorForm
                   eventId={current.id}
+                  representativeMode
                   slug={current.publicSlug}
                   sports={reportableSportsByEvent[current.id] ?? []}
                   triggerClassName="sidebar-report-error"
@@ -141,6 +161,14 @@ export function ManagementSidebar({
         ) : null}
         {isSystemAdmin ? (
           <>
+            <Link
+              className={
+                pathname.startsWith("/haldus/korgkoolid") ? "active" : ""
+              }
+              href="/haldus/korgkoolid"
+            >
+              Kõrgkoolide alusnimekiri
+            </Link>
             <Link
               className={
                 pathname.startsWith("/haldus/majutuskohad") ? "active" : ""
@@ -162,6 +190,20 @@ export function ManagementSidebar({
       </nav>
       <div className="sidebar-user">
         <span>{username}</span>
+        <form action={setAppearanceAction}>
+          <input
+            name="appearance"
+            type="hidden"
+            value={appearance === "dark" ? "light" : "dark"}
+          />
+          <button
+            aria-label="Vaheta vaate värviskeemi"
+            className="appearance-toggle"
+            type="submit"
+          >
+            {appearance === "dark" ? "Hele vaade" : "Tume vaade"}
+          </button>
+        </form>
         <form action={logoutAction}>
           <button type="submit">Logi välja</button>
         </form>

@@ -1,6 +1,6 @@
 import { and, asc, count, eq, ne } from "drizzle-orm";
 import Link from "next/link";
-import { requireEventAdmin } from "@/auth/session";
+import { requireEventAdminView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import { entries, institutions, registrationLimits, sports } from "@/db/schema";
 import { LimitsForm } from "./limits-form";
@@ -14,7 +14,7 @@ export default async function RegistrationLimitsPage({
 }) {
   const { eventId } = await params;
   const { sportId } = await searchParams;
-  await requireEventAdmin(eventId);
+  const access = await requireEventAdminView(eventId);
   const db = getDatabase();
   const [sportRows, institutionRows] = await Promise.all([
     db
@@ -117,15 +117,50 @@ export default async function RegistrationLimitsPage({
                   </p>
                 </div>
               </div>
-              <LimitsForm
-                eventId={eventId}
-                sportId={selected.id}
-                sexMode={selected.sexMode}
-                institutions={institutionRows}
-                values={values}
-                usage={usage}
-                deadlineMinutes={selected.registrationDeadlineMinutes}
-              />
+              {access.role === "director" ? (
+                <section className="data-panel">
+                  <p>
+                    Registreerimine suletakse{" "}
+                    {selected.registrationDeadlineMinutes} minutit enne algust.
+                  </p>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Kõrgkool</th>
+                        <th>Arvestus</th>
+                        <th>Kasutuses / limiit</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {institutionRows.flatMap((institution) =>
+                        (selected.sexMode === "mixed"
+                          ? ["mixed"]
+                          : ["M", "N"]
+                        ).map((category) => (
+                          <tr key={`${institution.id}_${category}`}>
+                            <td>{institution.name}</td>
+                            <td>{category === "mixed" ? "Sega" : category}</td>
+                            <td>
+                              {usage[`${institution.id}_${category}`] ?? 0} /{" "}
+                              {values[`${institution.id}_${category}`] ?? 0}
+                            </td>
+                          </tr>
+                        )),
+                      )}
+                    </tbody>
+                  </table>
+                </section>
+              ) : (
+                <LimitsForm
+                  eventId={eventId}
+                  sportId={selected.id}
+                  sexMode={selected.sexMode}
+                  institutions={institutionRows}
+                  values={values}
+                  usage={usage}
+                  deadlineMinutes={selected.registrationDeadlineMinutes}
+                />
+              )}
             </>
           ) : null}
         </>

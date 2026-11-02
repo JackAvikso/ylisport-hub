@@ -1,9 +1,12 @@
 "use client";
 
-import { AppSelect } from "@/components/app-select";
+import { TeamSchoolChoice } from "@/components/team-school-choice";
 import { useActionState, useEffect, useState } from "react";
 import { createRegistrationAction, updateRegistrationAction } from "../actions";
-import { ParticipantPicker } from "./participant-picker";
+import {
+  ParticipantPicker,
+  type ParticipantOption,
+} from "./participant-picker";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 
 type InitialEntry = {
@@ -26,6 +29,8 @@ export function RegistrationForm({
   form,
   teamMaxSize,
   teamMinSize,
+  teamMinWomen,
+  allowMixedInstitutions,
   role,
   ownInstitutionId,
   institutions,
@@ -37,12 +42,20 @@ export function RegistrationForm({
   form: "individual" | "team";
   teamMaxSize: number | null;
   teamMinSize: number | null;
-  role: "admin" | "entrant" | "representative";
+  teamMinWomen: number | null;
+  allowMixedInstitutions: boolean;
+  role: "admin" | "entrant" | "representative" | "awarder" | "director";
   ownInstitutionId: string | null;
   institutions: Array<{ id: string; name: string }>;
   initialEntry?: InitialEntry;
   deadlineIso: string;
 }) {
+  const [members, setMembers] = useState<ParticipantOption[]>(
+    initialEntry?.members ?? [],
+  );
+  const [chosenSchool, setChosenSchool] = useState(
+    initialEntry?.representedInstitutionId ?? "",
+  );
   const [state, action, pending] = useActionState(
     initialEntry ? updateRegistrationAction : createRegistrationAction,
     {},
@@ -68,31 +81,18 @@ export function RegistrationForm({
         {initialEntry ? (
           <input name="entryId" type="hidden" value={initialEntry.id} />
         ) : null}
-        {role === "representative" ? (
-          <input
-            name="representedInstitutionId"
-            type="hidden"
-            value={ownInstitutionId ?? ""}
-          />
-        ) : (
-          <label>
-            Esindatav kõrgkool *
-            <AppSelect
-              name="representedInstitutionId"
-              required
-              defaultValue={initialEntry?.representedInstitutionId ?? ""}
-            >
-              <option value="" disabled>
-                Vali kõrgkool
-              </option>
-              {institutions.map((institution) => (
-                <option key={institution.id} value={institution.id}>
-                  {institution.name}
-                </option>
-              ))}
-            </AppSelect>
-          </label>
-        )}
+        <TeamSchoolChoice
+          members={members}
+          chosen={chosenSchool}
+          onChange={setChosenSchool}
+          schools={institutions}
+          allowMixed={allowMixedInstitutions}
+          fixedSchool={
+            role === "representative"
+              ? (ownInstitutionId ?? undefined)
+              : undefined
+          }
+        />
         {form === "team" ? (
           <label>
             Võistkonna nimi *
@@ -110,7 +110,13 @@ export function RegistrationForm({
             Kinnitan teadliku registreerimislimiidi ületamise
           </label>
         ) : null}
+        {form === "team" && !!teamMinWomen ? (
+          <p>Võistkonnas peab olema vähemalt {teamMinWomen} naisosalejat.</p>
+        ) : null}
         <ParticipantPicker
+          value={members}
+          onSelectionChange={setMembers}
+
           eventId={eventId}
           multiple={form === "team"}
           maximum={form === "team" ? (teamMaxSize ?? 50) : 1}

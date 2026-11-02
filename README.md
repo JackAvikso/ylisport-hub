@@ -10,6 +10,8 @@ Esindaja töötab oma sisselogitud vaates. Varasem administraatori menüü erald
 
 ## Hiljutised täiendused
 
+Praeguse kohaliku versiooni koond ja varasemad dokumenteerimata täiendused: [Muudatused 28.10.2026](docs/MUUDATUSED-2026-10-28.md). Sisestamise, automaatsalvestuse, finaali, avaldamise ja kustutamise juhend: [Tulemuste töövoog](docs/TULEMUSTE-TOOVOOG.md).
+
 21.10.2026 töövooru üritusehalduse, osalejate, majutuse, aruannete ja avalike tulemuste koond on dokumendis [Muudatused 21.10.2026](docs/MUUDATUSED-2026-10-21.md). Avaliku tulemusarvestuse **Poodiumite TOP** näitab meeste ja naiste 1.–3. kohtade arvestust punktidega 3/2/1; see on informatiivne ning selle alusel eraldi ei autasustata.
 
 - Ürituse loomisel saab logo juures valida teema värvi `#594388`, `#24C9C5` või `#29B473`. Üldandmeid, logo ja teemat saab muuta ürituse ülevaate lehe lõpus enne lõpetamise plokki; värv rakendub sama ürituse haldusele, avalikele tulemustele ning jagamisvaadetele.
@@ -18,8 +20,9 @@ Esindaja töötab oma sisselogitud vaates. Varasem administraatori menüü erald
 
 - Punktiala saab seadistada lõppskoori või 2–30 vahetulemuse summana. Vahetulemused on sisestusvaates, avalikus tabelis ja Exceli ekspordis.
 - Võistkonna miinimum ja maksimum määratakse spordiala seadetes; maksimum on 50. Registreeringu salvestamine ning liikme kustutamine järgivad neid piire.
-- Osalejate Exceli import korrastab tühikud, nimede algustähed ja kõrgkoolide suurtähed.
-- Eelregistreerimine näitab kõrgkoolide täidetud kohtade arvu. Esindajal on oma avaldatud tulemuste vaade ning Exceli eksport.
+- Kõrgkoolide alusnimekirja täisnimi kuvatakse tulemustes ja eksportides, lühinimi tulemuste sisestamisel. Üritust luues valitakse osalevad koolid; valikut saab hiljem ürituse seadetes muuta. Koolivalikus kuvatakse lühinimed; osalejate import, esindaja määramine ja majutuse haldus toimuvad vastavates eraldi moodulites.
+- Osalejate Exceli import tehakse valitud kõrgkooli jaoks. Näidisfailis on veerud `ID`, `Ees ja perenimi`, `Sugu` ja `Lisakommentaar`; kooli veergu ei ole. Import korrastab tühikud ja nimede algustähed ning annab enne salvestamist teada korduvatest ID-dest.
+- Eelregistreerimine näitab kõrgkoolide täidetud kohtade arvu. Nupp „Ava eelregistreerimine“ lubab esindajatel registreerida ka siis, kui üritus on alles ettevalmistamisel. Üritus avatakse avalike tulemuste jaoks eraldi nupuga „Ava üritus“ ürituse seadetes. Esindajal on oma avaldatud tulemuste vaade ning Exceli eksport.
 - Non-Stopi individuaalalal arvutatakse jooksu, kuulitõuke ja kaugushüppe punktid eraldi ning liidetakse koguskooriks. Võrdse koguskooriga osalejad jagavad kohta.
 
 Tulemuste sisestamiseks ava **Tulemused → spordiala → Laadi näidisfail**. Fail sisaldab juba registreeritud osalejate või võistkondade ridu. Täida tulemuse veerud, salvesta `.xlsx` ning vali samal lehel **Impordi Excel**. Import uuendab olemasolevaid tulemusi ID või võistkonna nime järgi; uusi ridu saab lisada sama malli lõppu. Vahetulemustega alal täida veerud `Vahetulemus 1` kuni seadistatud vahetulemuste arvuni. Lõppskoor arvutatakse nende summana.
@@ -69,7 +72,7 @@ $env:DEMO_PASSWORD = "turvaline-demo-parool"
 pnpm db:seed-demo
 ```
 
-Avalike tulemuste lühiaadress on `http://localhost:3000/tulemused` (aktiivne üritus, selle puudumisel viimati alanud üritus). Igal üritusel on ka püsiv aadress `/v/<ürituse-aadress>`; mõlemad lingid on kopeeritavad ürituse avaliku aadressi seadete lehel. Demo püsiv avalik aadress on `http://localhost:3000/v/demo-voistlus`; kasutajad on `demo-admin`, `demo-sisestaja` ja `demo-esindaja`.
+Avalike tulemuste lühiaadress on `http://localhost:3000/tulemused` (aktiivne üritus, selle puudumisel viimati alanud avatud või lõpetatud üritus). Igal üritusel on ka püsiv aadress `/v/<ürituse-aadress>`; see hakkab tulemusi näitama pärast ürituse avamist. Mõlemad lingid on kopeeritavad ürituse avaliku aadressi seadete lehel. Demo püsiv avalik aadress on `http://localhost:3000/v/demo-voistlus`; kasutajad on `demo-admin`, `demo-sisestaja` ja `demo-esindaja`.
 
 ## Kontrollid
 
@@ -83,6 +86,8 @@ Funktsionaalsed nõuded on failis `outputs/nouete-vahekokkuvote-v0.2.md` ja tehn
 
 Käitus-, varundus- ja taastamisjuhend on failis `docs/OPERATIONS.md`; proovivõistluse kontrollnimekiri failis `docs/ACCEPTANCE-TESTS.md`. Kohaliku PostgreSQL-i puudumisel saab teha lintimise, tüübikontrolli, ühiktestid, tootmisbuildi ja andmebaasist sõltumatud brauseri suitsutestid, kuid migratsioonide ning sisselogitud tervikteekondade lõplik kontroll vajab PostgreSQL-i.
 
-Jagatud Railway testkeskkonna käitus ja hetkeseis on failis `docs/RAILWAY-TEST.md`. Enne iga järgmist muudatust lepitakse lokaalne arendus või avaldamine eraldi kokku; vaata `docs/AVALDAMISE-TOOVOOG.md`.
+Jagatud Railway testkeskkonna käitus ja hetkeseis on failis `docs/RAILWAY-TEST.md`. Kehtiva kasutajakorralduse järgi tehakse muudatused ainult lokaalselt ja sihtkeskkonda ei küsita iga ülesande eel uuesti. Avaldamine vajab uut selget korraldust; vaata `docs/AVALDAMISE-TOOVOOG.md`.
 
 `.github/workflows/ci.yml` käivitab PostgreSQL 17-ga migratsioonid, demoandmete külvi ning administraatori, sisestaja ja kõrgkooli esindaja sisselogitud brauseritestid.
+
+E-postiga kontode, kutsete ja parooli taastamise juhend: [KASUTAJAD-JA-PAROOLID.md](docs/KASUTAJAD-JA-PAROOLID.md).

@@ -1,3 +1,4 @@
+import { auditActorLabel } from "@/auth/account-deletion";
 import Link from "next/link";
 import { count, desc, eq } from "drizzle-orm";
 import { requireEventStaffAccess } from "@/auth/session";
@@ -35,6 +36,7 @@ export default async function EventAuditPage({
       entityType: auditLogs.entityType,
       entityId: auditLogs.entityId,
       username: users.username,
+      metadata: auditLogs.metadata,
     })
     .from(auditLogs)
     .leftJoin(users, eq(users.id, auditLogs.actorUserId))
@@ -69,10 +71,11 @@ export default async function EventAuditPage({
                   {new Intl.DateTimeFormat("et-EE", {
                     dateStyle: "short",
                     timeStyle: "medium",
+                    hourCycle: "h23",
                     timeZone: "Europe/Tallinn",
                   }).format(row.createdAt)}
                 </time>
-                <span>{row.username ?? "Süsteem"}</span>
+                <span>{auditActorLabel(row.username, row.metadata)}</span>
                 <strong>{auditActionLabel(row.action)}</strong>
                 <span>
                   {auditEntityLabel(row.entityType)}

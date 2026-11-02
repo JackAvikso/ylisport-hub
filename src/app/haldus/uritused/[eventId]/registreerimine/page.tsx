@@ -1,6 +1,6 @@
 import { and, asc, count, eq, gt, ne } from "drizzle-orm";
 import Link from "next/link";
-import { requireEventAccess } from "@/auth/session";
+import { requireEventRegistrationView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   entries,
@@ -34,7 +34,7 @@ export default async function RegistrationPage({
 }) {
   const { eventId } = await params;
   const { error } = await searchParams;
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationView(eventId);
   const db = getDatabase();
   const [event] = await db
     .select()
@@ -168,13 +168,13 @@ export default async function RegistrationPage({
                 type="submit"
                 aria-label={
                   event.representativeRegistrationOpen
-                    ? "Sulge esindajate eelregistreerimine"
-                    : "Ava esindajate eelregistreerimine"
+                    ? "Sulge eelregistreerimine"
+                    : "Ava eelregistreerimine"
                 }
               >
                 {event.representativeRegistrationOpen
-                  ? "Sulge registreerimine"
-                  : "Ava registreerimine"}
+                  ? "Sulge eelregistreerimine"
+                  : "Ava eelregistreerimine"}
               </button>
             </form>
             <Link
@@ -185,6 +185,21 @@ export default async function RegistrationPage({
             </Link>
             <Link
               className="primary-button"
+              href={`/haldus/uritused/${eventId}/registreerimine/limiidid`}
+            >
+              Registreerimislimiidid
+            </Link>
+          </div>
+        ) : access.role === "director" ? (
+          <div className="header-actions">
+            <Link
+              className="secondary-button"
+              href={`/haldus/uritused/${eventId}/registreerimine/lingid`}
+            >
+              Lingid ala korraldajale
+            </Link>
+            <Link
+              className="secondary-button"
               href={`/haldus/uritused/${eventId}/registreerimine/limiidid`}
             >
               Registreerimislimiidid
@@ -216,11 +231,10 @@ export default async function RegistrationPage({
               {access.role === "representative" ? (
                 <colgroup>
                   <col style={{ width: "5%" }} />
-                  <col style={{ width: "22%" }} />
-                  <col style={{ width: "27%" }} />
-                  <col style={{ width: "14%" }} />
+                  <col style={{ width: "40%" }} />
                   <col style={{ width: "16%" }} />
-                  <col style={{ width: "16%" }} />
+                  <col style={{ width: "20%" }} />
+                  <col style={{ width: "19%" }} />
                 </colgroup>
               ) : (
                 <thead>
@@ -302,7 +316,8 @@ export default async function RegistrationPage({
                   const lockedByOther =
                     lock && lock.ownerUserId !== access.user.id;
                   const representativeEditable =
-                    access.role !== "representative" || baseState === "open";
+                    access.role !== "director" &&
+                    (access.role !== "representative" || baseState === "open");
                   const schoolSummary = schoolRows
                     .filter(
                       (school) =>
@@ -345,37 +360,39 @@ export default async function RegistrationPage({
                           </em>
                         ) : null}
                       </td>
-                      <td>
-                        <details className="registration-school-details">
-                          <summary>{schoolSummary.length} kõrgkooli</summary>
-                          <div className="registration-school-table-scroll">
-                            <table className="registration-school-table">
-                              <thead>
-                                <tr>
-                                  <th scope="col">Kõrgkool</th>
-                                  <th scope="col">Kohti</th>
-                                  <th scope="col">Registreeritud</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {schoolSummary.map((row) => (
-                                  <tr key={row.school.id}>
-                                    <th scope="row">{row.school.name}</th>
-                                    <td>{row.maximum}</td>
-                                    <td>
-                                      <span
-                                        className={`registration-school-fill ${row.used >= row.maximum ? "complete" : row.used > 0 ? "partial" : "empty"}`}
-                                      >
-                                        {row.used}
-                                      </span>
-                                    </td>
+                      {access.role !== "representative" ? (
+                        <td>
+                          <details className="registration-school-details">
+                            <summary>{schoolSummary.length} kõrgkooli</summary>
+                            <div className="registration-school-table-scroll">
+                              <table className="registration-school-table">
+                                <thead>
+                                  <tr>
+                                    <th scope="col">Kõrgkool</th>
+                                    <th scope="col">Kohti</th>
+                                    <th scope="col">Registreeritud</th>
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </details>
-                      </td>
+                                </thead>
+                                <tbody>
+                                  {schoolSummary.map((row) => (
+                                    <tr key={row.school.id}>
+                                      <th scope="row">{row.school.name}</th>
+                                      <td>{row.maximum}</td>
+                                      <td>
+                                        <span
+                                          className={`registration-school-fill ${row.used >= row.maximum ? "complete" : row.used > 0 ? "partial" : "empty"}`}
+                                        >
+                                          {row.used}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </details>
+                        </td>
+                      ) : null}
                       <td>
                         <div className="capacity-summary registration-overview-capacity">
                           {summary.map((item) => (
@@ -411,6 +428,7 @@ export default async function RegistrationPage({
                                 {
                                   dateStyle: "short",
                                   timeStyle: "short",
+                                  hourCycle: "h23",
                                   timeZone: "Europe/Tallinn",
                                 },
                               ).format(deadline)}`

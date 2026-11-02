@@ -3,7 +3,11 @@ import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { formatCentiseconds } from "@/domain/results-ranking";
 import { formatPlace } from "@/domain/scoring";
 import type { SportResultData } from "@/results/service";
-import { resultText } from "@/components/public-result-table";
+import {
+  resultText,
+  finalRoundText,
+  finalRoundLabel,
+} from "@/components/public-result-table";
 import { nonStopPoints } from "@/domain/non-stop";
 
 type Data = NonNullable<SportResultData>;
@@ -20,6 +24,9 @@ type FlatRow = {
   pointSegments: string[];
   time: string;
   result: string;
+  preliminary: string;
+  final: string;
+  finalLabel: string;
   performance: string;
   status: string;
   start: string;
@@ -72,6 +79,12 @@ export function flattenSportResults(data: Data): FlatRow[] {
               ? formatCentiseconds(source.result.elapsedCentiseconds)
               : "",
           result: resultText(data, ranked.entryId, ranked.displayStatus),
+          preliminary:
+            data.sport.resultType === "manual_place"
+              ? String(source.result.manualPlace ?? "")
+              : resultText(data, ranked.entryId, ranked.displayStatus, true),
+          final: finalRoundText(data, ranked.entryId),
+          finalLabel: finalRoundLabel(data, ranked.entryId),
           performance:
             index === 0 && ranked.performancePoints != null
               ? String(ranked.performancePoints)
@@ -98,7 +111,7 @@ export async function createSportXlsx(
   options: { operational?: boolean } = {},
 ): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
-  if (data.sport.resultType === "non_stop") {
+  if (data.sport.resultType === "non_stop" && !data.sport.hasFinalRound) {
     workbook.creator = "Ylisport Hub";
     const sheet = workbook.addWorksheet("Non-Stop", {
       views: [{ state: "frozen", ySplit: 3 }],
@@ -191,16 +204,18 @@ export async function createSportXlsx(
     "Nimi",
     ...(data.sport.sexMode === "mixed" ? ["Sugu"] : []),
     "Kõrgkool",
-    ...(data.sport.form === "team" ? ["Esindatav kõrgkool", "Võistkond"] : []),
+    ...(data.sport.form === "team" ? ["Võistkond"] : []),
     ...Array.from(
       { length: data.sport.pointsSegmentsCount ?? 0 },
       (_, index) => `Vahetulemus ${index + 1}`,
     ),
-    ...(data.sport.resultType === "points_and_time"
-      ? ["Punktid", "Aeg"]
-      : data.sport.resultType === "manual_place"
-        ? []
-        : ["Tulemus"]),
+    ...(data.sport.hasFinalRound
+      ? ["Eelvooru tulemus", "Finaalitulemus", "Finaali olek"]
+      : data.sport.resultType === "points_and_time"
+        ? ["Punktid", "Aeg"]
+        : data.sport.resultType === "manual_place"
+          ? []
+          : ["Tulemus"]),
     ...(data.sport.includeInPerformance ? ["Tulemusarvestus"] : []),
     ...(options.operational
       ? [
@@ -218,18 +233,18 @@ export async function createSportXlsx(
       row.id,
       row.name,
       ...(data.sport.sexMode === "mixed" ? [row.sex] : []),
-      row.institution,
-      ...(data.sport.form === "team"
-        ? [row.representedInstitution, row.team]
-        : []),
+      data.sport.form === "team" ? row.representedInstitution : row.institution,
+      ...(data.sport.form === "team" ? [row.team] : []),
       ...row.pointSegments.map((value) =>
         value === "" ? "" : Number(value.replace(",", ".")),
       ),
-      ...(data.sport.resultType === "points_and_time"
-        ? [row.points || row.result, row.time]
-        : data.sport.resultType === "manual_place"
-          ? []
-          : [row.result]),
+      ...(data.sport.hasFinalRound
+        ? [row.preliminary, row.final, row.finalLabel]
+        : data.sport.resultType === "points_and_time"
+          ? [row.points || row.result, row.time]
+          : data.sport.resultType === "manual_place"
+            ? []
+            : [row.result]),
       ...(data.sport.includeInPerformance ? [row.performance] : []),
       ...(options.operational
         ? [
@@ -306,15 +321,13 @@ export async function createSportPdf(
     {
       label: "Korgkool",
       weight: 135,
-      value: (row: FlatRow) => row.institution,
+      value: (row: FlatRow) =>
+        data.sport.form === "team"
+          ? row.representedInstitution
+          : row.institution,
     },
     ...(data.sport.form === "team"
       ? [
-          {
-            label: "Esindatav kool",
-            weight: 120,
-            value: (row: FlatRow) => row.representedInstitution,
-          },
           {
             label: "Voistkond",
             weight: 105,
@@ -322,24 +335,33 @@ export async function createSportPdf(
           },
         ]
       : []),
-    ...(data.sport.resultType === "points_and_time"
+    ...(data.sport.hasFinalRound
       ? [
           {
-            label: "Punktid",
-            weight: 62,
-            value: (row: FlatRow) => row.points || row.result,
+            label: "Eelvoor",
+            weight: 82,
+            value: (row: FlatRow) => row.preliminary,
           },
-          { label: "Aeg", weight: 72, value: (row: FlatRow) => row.time },
+          { label: "Finaal", weight: 110, value: (row: FlatRow) => row.final },
         ]
-      : data.sport.resultType === "manual_place"
-        ? []
-        : [
+      : data.sport.resultType === "points_and_time"
+        ? [
             {
-              label: "Tulemus",
-              weight: 82,
-              value: (row: FlatRow) => row.result,
+              label: "Punktid",
+              weight: 62,
+              value: (row: FlatRow) => row.points || row.result,
             },
-          ]),
+            { label: "Aeg", weight: 72, value: (row: FlatRow) => row.time },
+          ]
+        : data.sport.resultType === "manual_place"
+          ? []
+          : [
+              {
+                label: "Tulemus",
+                weight: 82,
+                value: (row: FlatRow) => row.result,
+              },
+            ]),
     ...(data.sport.includeInPerformance
       ? [
           {
@@ -367,7 +389,7 @@ export async function createSportPdf(
   const drawFooter = () => {
     page.drawText(
       asciiSafe(
-        `Genereeritud ${new Intl.DateTimeFormat("et-EE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Tallinn" }).format(generatedAt)}`,
+        `Genereeritud ${new Intl.DateTimeFormat("et-EE", { dateStyle: "short", timeStyle: "short", hourCycle: "h23", timeZone: "Europe/Tallinn" }).format(generatedAt)}`,
       ),
       { x: 34, y: 18, size: 7, font: regular, color: rgb(0.35, 0.4, 0.45) },
     );

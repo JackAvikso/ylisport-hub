@@ -40,7 +40,7 @@ export function CloseRegistrationEditorForm({
       </form>
       <ConfirmationDialog
         confirmLabel="Lahku lehelt"
-        description="Sellel lehel on salvestamata muudatusi, mis lähevad lahkudes kaotsi."
+        description="Vaata, et sa nahka ei tee!"
         dialogRef={dialogRef}
         onConfirm={() => {
           const dirtyForm = document.querySelector<HTMLFormElement>(
@@ -49,7 +49,7 @@ export function CloseRegistrationEditorForm({
           if (dirtyForm) delete dirtyForm.dataset.dirty;
           formRef.current?.requestSubmit();
         }}
-        title="Kas soovid lehelt lahkuda?"
+        title="Lehel on salvestamata muudatusi"
       />
     </>
   );

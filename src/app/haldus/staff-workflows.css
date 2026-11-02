@@ -59,7 +59,7 @@
 }
 
 .staff-sports-page .sport-list-row {
-  grid-template-columns: 36px minmax(0, 1fr) 150px 130px 72px;
+  grid-template-columns: 36px minmax(0, 1fr) 190px 180px;
   gap: 14px;
   padding: 16px 0;
   border-color: #dedede;
@@ -82,16 +82,24 @@
 }
 
 .staff-sports-page .sport-list-row .state {
+  align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 40px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid;
+  border-radius: 3px;
+  font:
+    800 0.78rem/1.2 Archivo,
+    Arial,
+    sans-serif;
   text-align: center;
 }
 
 .staff-sports-page .sport-list-row .state-empty {
   color: #485463;
-  background: #f5f5f5;
-  border-color: #dedede;
+  background: #eceff2;
+  border-color: #d3d9df;
 }
 
 .staff-sports-page .sport-list-row .state-in-progress {
@@ -102,33 +110,14 @@
 
 .staff-sports-page .sport-list-row .state-preliminary {
   color: #775800;
-  background: #fff6d7;
-  border-color: #eadca7;
+  background: #fff4cb;
+  border-color: #eadc9d;
 }
 
 .staff-sports-page .sport-list-row .state-final {
-  color: #086c40;
+  color: #067442;
   background: #e6f6ec;
-  border-color: #bddfcb;
-}
-
-.staff-sports-page .order-actions {
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.staff-sports-page .order-actions button {
-  width: 32px;
-  height: 32px;
-  color: #171717;
-  background: #fff;
-  border: 1px solid #dedede;
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.staff-sports-page .order-actions button:disabled {
-  cursor: not-allowed;
+  border-color: #bce8ce;
 }
 
 .staff-sports-page .settings-grid {
@@ -524,7 +513,7 @@
 
 @media (max-width: 1150px) {
   .staff-sports-page .sport-list-row {
-    grid-template-columns: 36px minmax(0, 1fr) 130px;
+    grid-template-columns: 36px minmax(0, 1fr) 180px;
     gap: 8px 12px;
   }
 
@@ -546,11 +535,6 @@
   .staff-sports-page .sport-list-row > .state {
     grid-column: 3;
     grid-row: 1;
-  }
-
-  .staff-sports-page .sport-list-row > .order-actions {
-    grid-column: 3;
-    grid-row: 2;
   }
 
   .staff-sports-page .settings-grid {
@@ -625,14 +609,16 @@
     width: min(170px, 100%);
   }
 
-  .staff-sports-page .sport-list-row > .order-actions {
-    grid-column: 2;
-    grid-row: 4;
-    justify-content: flex-start;
-  }
-
   .staff-results-page .result-toolbar > :is(form, a),
   .staff-results-page .result-toolbar > form button {
     width: 100%;
   }
 }
+
+/* Participant editing stays with its result card. */
+.staff-results-page .result-row-actions { flex-wrap: wrap; }
+.staff-results-page .result-row-actions > .inline-result-registration { flex: 1 1 100%; order: 1; min-width: 0; }
+.staff-results-page .inline-result-registration > fieldset { min-width: 0; }
+.staff-results-page .inline-result-registration .result-entry-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.staff-results-page .inline-result-registration .result-entry-fields > p { flex-basis: 100%; }
+.staff-results-page .inline-result-registration .result-entry-fields > label { flex: 0 1 140px; min-width: 0; }

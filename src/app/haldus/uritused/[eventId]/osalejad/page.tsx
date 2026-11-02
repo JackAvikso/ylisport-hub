@@ -23,6 +23,7 @@ export default async function ParticipantsPage({
     sort?: string;
     all?: string;
     form?: string;
+    school?: string;
   }>;
 }) {
   const { eventId } = await params;
@@ -159,7 +160,11 @@ export default async function ParticipantsPage({
       {selectedForm === "import" ? (
         <section className="data-panel">
           <h2>Import</h2>
-          <ParticipantImportForm eventId={eventId} />
+          <ParticipantImportForm
+            eventId={eventId}
+            schools={schoolList}
+            selectedSchoolId={query.school}
+          />
         </section>
       ) : null}
       <section

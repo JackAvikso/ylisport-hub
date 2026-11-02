@@ -11,6 +11,7 @@ import {
 type SportStatistic = {
   id: string;
   name: string;
+  displayOrder: number;
   participantCount: number;
   resultLifecycle: "empty" | "editing" | "locked" | "final";
   publicationState: "hidden" | "preliminary" | "final";
@@ -93,7 +94,12 @@ export function SportStatistics({ sports }: { sports: SportStatistic[] }) {
             <div className="event-sport-statistics-list">
               {visibleSports.map((sport) => (
                 <div className="event-sport-statistics-row" key={sport.id}>
-                  <strong>{sport.name}</strong>
+                  <strong className="event-statistic-sport-name">
+                    <span className="event-statistic-sport-number">
+                      {String(sport.displayOrder).padStart(2, "0")}
+                    </span>
+                    <span>{sport.name}</span>
+                  </strong>
                   <span
                     className={`event-sport-statistics-status is-${sport.status}`}
                   >

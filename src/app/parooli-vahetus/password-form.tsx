@@ -6,7 +6,7 @@ import { changePasswordAction } from "./actions";
 export function PasswordForm() {
   const [state, action, pending] = useActionState(changePasswordAction, {});
   return (
-    <form action={action} className="auth-form">
+    <form action={action} className="login-form">
       <label>
         Uus parool
         <input
@@ -27,13 +27,13 @@ export function PasswordForm() {
           required
         />
       </label>
-      <p className="form-hint">Kasuta vähemalt 12 märki.</p>
+      <p className="login-help">Kasuta vähemalt 12 märki.</p>
       {state.error ? (
-        <p className="form-error" role="alert">
+        <p className="login-error" role="alert">
           {state.error}
         </p>
       ) : null}
-      <button className="primary-button" disabled={pending} type="submit">
+      <button className="login-submit" disabled={pending} type="submit">
         {pending ? "Salvestan…" : "Muuda parool"}
       </button>
     </form>

@@ -1,0 +1,1 @@
+ALTER TABLE "sports" ADD COLUMN "allow_mixed_institutions" boolean DEFAULT false NOT NULL;

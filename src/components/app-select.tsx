@@ -34,6 +34,7 @@ export function AppSelect({
   required = false,
   className = "",
   onChange,
+  onBlur,
   ...props
 }: {
   children: ReactNode;
@@ -45,6 +46,7 @@ export function AppSelect({
   required?: boolean;
   className?: string;
   onChange?: (event: SelectChange) => void;
+  onBlur?: () => void;
   "aria-label"?: string;
 }) {
   const generatedId = useId();
@@ -76,6 +78,7 @@ export function AppSelect({
   const selected =
     options.find((option) => option.value === currentValue) ?? options[0];
   const [open, setOpen] = useState(false);
+  const [portalRoot, setPortalRoot] = useState<Element | null>(null);
   const [focusedIndex, setFocusedIndex] = useState(0);
   const [menuPosition, setMenuPosition] = useState({
     top: 0,
@@ -125,6 +128,11 @@ export function AppSelect({
   }, [open]);
 
   function openOptions(direction: "first" | "last" | "selected" = "selected") {
+    setPortalRoot(
+      rootRef.current?.closest("dialog") ??
+        rootRef.current?.closest(".management-shell") ??
+        document.body,
+    );
     const enabled = options
       .map((option, index) => (option.disabled ? -1 : index))
       .filter((index) => index >= 0);
@@ -173,8 +181,10 @@ export function AppSelect({
         if (
           !event.currentTarget.contains(event.relatedTarget) &&
           !menuRef.current?.contains(event.relatedTarget as Node)
-        )
+        ) {
           setOpen(false);
+          onBlur?.();
+        }
       }}
       ref={rootRef}
     >
@@ -269,7 +279,7 @@ export function AppSelect({
                 </button>
               ))}
             </div>,
-            document.body,
+            portalRoot ?? document.body,
           )
         : null}
     </div>

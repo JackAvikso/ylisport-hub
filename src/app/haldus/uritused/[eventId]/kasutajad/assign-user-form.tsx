@@ -12,13 +12,19 @@ export function AssignUserForm({
   users,
   institutions,
   lodgingSchools,
+  initialInstitutionId,
+  initialLodgingSchoolId,
 }: {
   eventId: string;
   users: Option[];
   institutions: Option[];
   lodgingSchools: Option[];
+  initialInstitutionId?: string;
+  initialLodgingSchoolId?: string;
 }) {
-  const [role, setRole] = useState("entrant");
+  const [role, setRole] = useState(
+    initialInstitutionId ? "representative" : "entrant",
+  );
   const [state, action, pending] = useActionState(assignEventUserAction, {});
   const onSubmit = usePersistentFormSubmit(action);
 
@@ -45,6 +51,8 @@ export function AssignUserForm({
         >
           <option value="admin">Administraator</option>
           <option value="entrant">Sisestaja</option>
+          <option value="awarder">Autasustaja</option>
+          <option value="director">Direktor (ainult vaatamine)</option>
           <option value="representative">Kõrgkooli esindaja</option>
         </AppSelect>
       </label>
@@ -52,7 +60,10 @@ export function AssignUserForm({
         <>
           <label>
             Ylisport Hubi kõrgkool
-            <AppSelect name="institutionId">
+            <AppSelect
+              name="institutionId"
+              defaultValue={initialInstitutionId ?? ""}
+            >
               <option value="">Ylisport Hubi õigust ei ole</option>
               {institutions.map((institution) => (
                 <option key={institution.id} value={institution.id}>
@@ -63,7 +74,10 @@ export function AssignUserForm({
           </label>
           <label>
             Majutuse kõrgkool
-            <AppSelect name="lodgingSchoolId">
+            <AppSelect
+              name="lodgingSchoolId"
+              defaultValue={initialLodgingSchoolId ?? ""}
+            >
               <option value="">Majutuse õigust ei ole</option>
               {lodgingSchools.map((school) => (
                 <option key={school.id} value={school.id}>

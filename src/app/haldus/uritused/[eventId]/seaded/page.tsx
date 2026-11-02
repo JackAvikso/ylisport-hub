@@ -1,9 +1,18 @@
 import Image from "next/image";
-import { eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { requireEventAdmin } from "@/auth/session";
+import { requireEventAdminView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { events } from "@/db/schema";
+import {
+  events,
+  institutions,
+  lodgingBookings,
+  lodgingSchools,
+  participants,
+  representativeAssignments,
+  schoolCatalog,
+  users,
+} from "@/db/schema";
 import {
   ActivityMinimumForm,
   DeleteEventForm,
@@ -11,6 +20,7 @@ import {
 } from "./event-settings-form";
 import { CopyPublicLink } from "./copy-public-link";
 import { EventStatusControls } from "../event-status-controls";
+import { EventSchoolsForm } from "./event-schools-form";
 
 export default async function EventSettingsPage({
   params,
@@ -18,13 +28,67 @@ export default async function EventSettingsPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  await requireEventAdmin(eventId);
+  const access = await requireEventAdminView(eventId);
   const [event] = await getDatabase()
     .select()
     .from(events)
     .where(eq(events.id, eventId))
     .limit(1);
   if (!event) notFound();
+  const [
+    schools,
+    selectedSchools,
+    eventLodgingSchools,
+    participantCounts,
+    representatives,
+    bookingCounts,
+  ] = await Promise.all([
+    getDatabase()
+      .select({
+        id: schoolCatalog.id,
+        fullName: schoolCatalog.fullName,
+        shortName: schoolCatalog.shortName,
+      })
+      .from(schoolCatalog)
+      .orderBy(asc(schoolCatalog.fullName)),
+    getDatabase()
+      .select({
+        id: institutions.id,
+        schoolId: institutions.schoolId,
+        name: institutions.name,
+        shortName: institutions.shortName,
+      })
+      .from(institutions)
+      .where(eq(institutions.eventId, eventId)),
+    getDatabase()
+      .select({ id: lodgingSchools.id, schoolId: lodgingSchools.schoolId })
+      .from(lodgingSchools)
+      .where(eq(lodgingSchools.eventId, eventId)),
+    getDatabase()
+      .select({
+        institutionId: participants.institutionId,
+        total: sql<number>`count(*)::int`,
+      })
+      .from(participants)
+      .where(eq(participants.eventId, eventId))
+      .groupBy(participants.institutionId),
+    getDatabase()
+      .select({
+        institutionId: representativeAssignments.institutionId,
+        username: users.username,
+      })
+      .from(representativeAssignments)
+      .innerJoin(users, eq(users.id, representativeAssignments.userId))
+      .where(eq(representativeAssignments.eventId, eventId)),
+    getDatabase()
+      .select({
+        lodgingSchoolId: lodgingBookings.lodgingSchoolId,
+        total: sql<number>`count(*)::int`,
+      })
+      .from(lodgingBookings)
+      .where(eq(lodgingBookings.eventId, eventId))
+      .groupBy(lodgingBookings.lodgingSchoolId),
+  ]);
   return (
     <div className="event-settings-page">
       <header className="page-header">
@@ -36,13 +100,80 @@ export default async function EventSettingsPage({
           </p>
         </div>
       </header>
-      {event.status === "finished" ? (
+      {access.role === "director" ? (
+        <section className="data-panel">
+          <h2>{event.name}</h2>
+          <p>{event.description}</p>
+          <p>{event.location}</p>
+          <p>
+            Algus:{" "}
+            {event.startsAt?.toLocaleString("et-EE", {
+              timeZone: "Europe/Tallinn",
+              hourCycle: "h23",
+            })}{" "}
+            · Lõpp:{" "}
+            {event.endsAt?.toLocaleString("et-EE", {
+              timeZone: "Europe/Tallinn",
+              hourCycle: "h23",
+            })}
+          </p>
+        </section>
+      ) : event.status === "finished" ? (
         <p className="form-error">
           Üritus on lõpetatud. Üldandmete muutmiseks ava üritus uuesti.
         </p>
       ) : (
         <EventSettingsForm event={event} />
       )}
+      <section className="data-panel">
+        <h2>Ürituse kõrgkoolid</h2>
+        <p>
+          Vali alusnimekirjast koolid, kelle osalejaid, esindajaid ja majutust
+          sellel üritusel haldad.
+        </p>
+        {access.role === "director" ? null : event.status === "finished" ? (
+          <p>Lõpetatud ürituse kõrgkoole ei saa muuta.</p>
+        ) : (
+          <EventSchoolsForm
+            eventId={eventId}
+            schools={schools}
+            selectedIds={selectedSchools.flatMap((row) =>
+              row.schoolId ? [row.schoolId] : [],
+            )}
+          />
+        )}
+        <div className="event-school-cards">
+          {selectedSchools.map((school) => {
+            const lodgingSchool = eventLodgingSchools.find(
+              (row) => row.schoolId === school.schoolId,
+            );
+            const representativeNames = representatives
+              .filter((row) => row.institutionId === school.id)
+              .map((row) => row.username);
+            return (
+              <article className="event-school-card" key={school.id}>
+                <h3 title={school.name}>{school.shortName}</h3>
+                <p>
+                  Osalejaid:{" "}
+                  {participantCounts.find(
+                    (row) => row.institutionId === school.id,
+                  )?.total ?? 0}{" "}
+                  · Majutuskohti:{" "}
+                  {bookingCounts.find(
+                    (row) => row.lodgingSchoolId === lodgingSchool?.id,
+                  )?.total ?? 0}
+                </p>
+                <p>
+                  Esindajad:{" "}
+                  {representativeNames.length
+                    ? representativeNames.join(", ")
+                    : "määramata"}
+                </p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
       <section className="data-panel activity-minimum-panel">
         <h2>Aktiivsusarvestus</h2>
         <p>
@@ -50,7 +181,7 @@ export default async function EventSettingsPage({
           aktiivsusarvestusse. Väiksema osalejate arvuga koolid kuvatakse
           eraldi.
         </p>
-        {event.status === "finished" ? (
+        {access.role === "director" || event.status === "finished" ? (
           <p>
             Minimaalne osalejate arv:{" "}
             <strong>{event.activityMinimumParticipants}</strong>
@@ -71,8 +202,12 @@ export default async function EventSettingsPage({
           </div>
           <p>
             See aadress avab aktiivse ürituse; kui aktiivset pole, viimati
-            alanud ürituse. Selle ürituse püsiv link ja QR-kood:
+            alanud avatud või lõpetatud ürituse. Selle ürituse püsiv link ja
+            QR-kood:
           </p>
+          {event.status === "draft" ? (
+            <p>Püsiv link hakkab toimima pärast ürituse avamist.</p>
+          ) : null}
           <div className="organizer-link-cell">
             <code>/v/{event.publicSlug}</code>
             <CopyPublicLink path={`/v/${event.publicSlug}`} />
@@ -102,10 +237,9 @@ export default async function EventSettingsPage({
           unoptimized
         />
       </section>
-      <EventStatusControls
-        eventId={event.id}
-        finished={event.status === "finished"}
-      />
+      {access.role === "admin" && (
+        <EventStatusControls eventId={event.id} status={event.status} />
+      )}
       {event.status === "finished" ? (
         <p>
           <a
@@ -116,7 +250,9 @@ export default async function EventSettingsPage({
           </a>
         </p>
       ) : null}
-      <DeleteEventForm eventId={event.id} eventName={event.name} />
+      {access.role === "admin" && (
+        <DeleteEventForm eventId={event.id} eventName={event.name} />
+      )}
     </div>
   );
 }

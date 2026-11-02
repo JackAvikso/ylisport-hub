@@ -1,0 +1,1 @@
+ALTER TABLE "award_review_checks" ADD COLUMN "awarded_at" timestamp with time zone;

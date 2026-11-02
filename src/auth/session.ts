@@ -14,6 +14,7 @@ export type CurrentUser = {
   username: string;
   isSystemAdmin: boolean;
   mustChangePassword: boolean;
+  appearance: "light" | "dark";
 };
 
 export function hashSessionToken(token: string): string {
@@ -62,8 +63,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       sessionId: sessions.id,
       id: users.id,
       username: users.username,
+      displayName: users.displayName,
       isSystemAdmin: users.isSystemAdmin,
       mustChangePassword: users.mustChangePassword,
+      appearance: users.appearance,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
@@ -85,9 +88,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   return {
     sessionId: row.sessionId,
     id: row.id,
-    username: row.username,
+    username: row.displayName ?? row.username,
     isSystemAdmin: row.isSystemAdmin,
     mustChangePassword: row.mustChangePassword,
+    appearance: row.appearance === "dark" ? "dark" : "light",
   };
 }
 
@@ -105,7 +109,7 @@ export async function requireSystemAdmin(): Promise<CurrentUser> {
 
 export type EventAccess = {
   user: CurrentUser;
-  role: "admin" | "entrant" | "representative";
+  role: "admin" | "entrant" | "representative" | "awarder" | "director";
 };
 
 export async function requireEventAccess(
@@ -135,7 +139,7 @@ export async function requireEventStaffAccess(
   eventId: string,
 ): Promise<EventAccess> {
   const access = await requireEventAccess(eventId);
-  if (access.role === "representative")
+  if (access.role === "representative" || access.role === "awarder")
     redirect(`/haldus/uritused/${eventId}?error=forbidden`);
   return access;
 }
@@ -144,7 +148,7 @@ export async function requireEventEditor(
   eventId: string,
 ): Promise<EventAccess> {
   const access = await requireEventAccess(eventId);
-  if (access.role === "representative")
+  if (access.role !== "admin" && access.role !== "entrant")
     redirect(`/haldus/uritused/${eventId}?error=forbidden`);
   const [event] = await getDatabase()
     .select({ status: events.status })
@@ -153,5 +157,46 @@ export async function requireEventEditor(
     .limit(1);
   if (!event || event.status === "finished")
     redirect(`/haldus/uritused/${eventId}?error=event-finished`);
+  return access;
+}
+
+export async function requireEventAdminView(
+  eventId: string,
+): Promise<EventAccess> {
+  const access = await requireEventAccess(eventId);
+  if (access.role !== "admin" && access.role !== "director")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  return access;
+}
+export async function requireEventRegistrationView(
+  eventId: string,
+): Promise<EventAccess> {
+  const access = await requireEventAccess(eventId);
+  if (access.role === "awarder")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  return access;
+}
+export async function requireEventRegistrationEditor(
+  eventId: string,
+): Promise<EventAccess> {
+  const access = await requireEventAccess(eventId);
+  if (access.role === "director" || access.role === "awarder")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  return access;
+}
+export async function requireEventAwardView(
+  eventId: string,
+): Promise<EventAccess> {
+  const access = await requireEventAccess(eventId);
+  if (access.role === "representative")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
+  return access;
+}
+export async function requireEventAwardEditor(
+  eventId: string,
+): Promise<EventAccess> {
+  const access = await requireEventAccess(eventId);
+  if (access.role !== "admin" && access.role !== "awarder")
+    redirect(`/haldus/uritused/${eventId}?error=forbidden`);
   return access;
 }

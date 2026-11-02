@@ -1,23 +1,24 @@
 "use server";
 
+import { assertCan } from "@/auth/permissions";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requireEventStaffAccess } from "@/auth/session";
+import { requireEventEditor } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   auditLogs,
   resultErrorReports,
   systemIssueArchives,
 } from "@/db/schema";
-import { loadSystemIssues, staffEventIds } from "@/issues/system-issues";
+import { loadSystemIssues } from "@/issues/system-issues";
 
 export async function resolveSystemIssueAction(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   const issueKey = String(formData.get("issueKey") ?? "");
-  const access = await requireEventStaffAccess(eventId);
-  const eventIds = await staffEventIds(access.user);
-  const issue = (await loadSystemIssues(eventIds)).find(
-    (item) => item.key === issueKey,
+  const access = await requireEventEditor(eventId);
+  assertCan(access.role, "issue:manage");
+  const issue = (await loadSystemIssues([eventId])).find(
+    (item) => item.eventId === eventId && item.key === issueKey,
   );
   if (!issue || issue.sourceResolvedAt) throw new Error("Veateadet ei leitud.");
   const db = getDatabase();
@@ -55,7 +56,8 @@ export async function updateResultErrorReportAction(formData: FormData) {
   const reportId = String(formData.get("reportId") ?? "");
   const internalNote = String(formData.get("internalNote") ?? "").trim();
   const intent = String(formData.get("intent") ?? "save");
-  const access = await requireEventStaffAccess(eventId);
+  const access = await requireEventEditor(eventId);
+  assertCan(access.role, "issue:manage");
   if (internalNote.length > 4000) {
     throw new Error("Lisainfo võib olla kuni 4000 märki.");
   }

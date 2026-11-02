@@ -1,3 +1,4 @@
+import { displayBirthDate } from "@/lodging/guest";
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { getDatabase } from "@/db/client";
@@ -87,6 +88,7 @@ export default async function SharedLodgingPage({
                 <span>Tuba</span>
                 <span>Koht</span>
                 <span>Ööbija</span>
+                <span>Sünniaeg</span>
                 <span>Majutuse saaja</span>
                 <span>Periood</span>
                 <span>Info</span>
@@ -114,6 +116,12 @@ export default async function SharedLodgingPage({
                       <span>
                         {roomGuests.find((guest) => guest.slotNumber === slot)
                           ?.fullName ?? ""}
+                      </span>
+                      <span>
+                        {displayBirthDate(
+                          roomGuests.find((guest) => guest.slotNumber === slot)
+                            ?.birthDate,
+                        )}
                       </span>
                       <span>{bookingOwnerLabel(booking, schoolMap)}</span>
                       <span>

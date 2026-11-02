@@ -25,7 +25,37 @@ export type SystemIssue = {
   sourceResolvedAt: Date | null;
 };
 
+export function systemIssueSubject(
+  issue: Pick<SystemIssue, "source" | "description">,
+): {
+  label: string;
+  detail: string;
+} {
+  const { source, description } = issue;
+  const separator = description.indexOf(": ");
+  if (source === "registration") {
+    if (separator < 0) return { label: "Registreering", detail: description };
+    const subject = description.slice(0, separator);
+    const message = description.slice(separator + 2);
+    return subject === "Osaleja"
+      ? { label: "Registreering", detail: message }
+      : { label: "Võistkonna nimi", detail: `${subject} — ${message}` };
+  }
+  if (source === "participant-import") {
+    if (separator < 0) return { label: "Osaleja", detail: description };
+    return {
+      label: "Osaleja",
+      detail: `${description.slice(0, separator)} — ${description.slice(separator + 2)}`,
+    };
+  }
+  if (source === "duplicate") return { label: "Osaleja", detail: description };
+  if (source === "result-import")
+    return { label: "Tulemuste impordirida", detail: description };
+  return { label: "Teade", detail: description };
+}
+
 const warningLabels: Record<string, string> = {
+  SPORT_SETTINGS_CONFLICT: "Registreering ei vasta muudetud ala seadetele. Kontrolli liikmete arvu, sugu ja kõrgkoole.",
   MEMBER_FROM_OTHER_INSTITUTION: "Võistkonnas on teise kõrgkooli liige.",
   REGISTRATION_LIMIT_EXCEEDED: "Registreerimislimiit on ületatud.",
   INVALID_SEX_CATEGORY: "Osaleja soo muutus ei sobi M/N eraldi arvestusse.",

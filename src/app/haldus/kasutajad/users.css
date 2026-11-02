@@ -1,0 +1,115 @@
+.user-accounts-panel {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.user-accounts-panel .user-table-row {
+  grid-template-columns:
+    minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.7fr)
+    minmax(0, 1.8fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.user-accounts-panel .user-table-row > *,
+.user-account-actions,
+.user-account-edit-form > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.user-account-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.user-account-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-account-buttons form {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.user-account-actions .secondary-button {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.user-account-edit-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.user-account-edit-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.user-account-edit-form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.user-account-edit-form
+  :is(.form-note, .form-error, .form-success, .user-account-save) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.user-account-save {
+  justify-self: end;
+}
+
+@container (max-width: 900px) {
+  .user-accounts-panel .user-table-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .user-accounts-panel .simple-table-head > :last-child {
+    display: none;
+  }
+  .user-account-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 480px) {
+  .user-accounts-panel .simple-table-head {
+    display: none;
+  }
+  .user-accounts-panel .user-table-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 16px 0;
+  }
+}
+
+.user-account-delete-form > * {
+  grid-column: 1 / -1;
+}
+.user-account-delete-form label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.user-account-delete-form input[type="checkbox"] {
+  width: 26px;
+  flex: 0 0 26px;
+}
+.user-account-delete-form .danger-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  font-size: 13px;
+}

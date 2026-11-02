@@ -12,3 +12,6 @@ outputs
 !.env.example
 *.log
 backups
+tmp
+output
+.local-mail

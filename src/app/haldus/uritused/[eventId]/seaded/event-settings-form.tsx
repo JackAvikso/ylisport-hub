@@ -22,6 +22,7 @@ function localValue(value: Date | null) {
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   })
     .format(value)
     .replace(" ", "T");

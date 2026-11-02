@@ -1,9 +1,10 @@
 "use server";
+import { resolveTeamSchool, teamWomenError } from "@/domain/team-composition";
 
 import { and, count, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireEventAccess, requireEventAdmin } from "@/auth/session";
+import { requireEventRegistrationEditor, requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   auditLogs,
@@ -70,7 +71,7 @@ export async function openRegistrationEditorAction(
 ): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationEditor(eventId);
   const db = getDatabase();
   const [[sport], [event], [publication]] = await Promise.all([
     db
@@ -136,7 +137,7 @@ export async function heartbeatSportLockAction(
   eventId: string,
   sportId: string,
 ): Promise<boolean> {
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationEditor(eventId);
   const [sport] = await getDatabase()
     .select({ id: sports.id })
     .from(sports)
@@ -155,7 +156,7 @@ export async function closeRegistrationEditorAction(
 ): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationEditor(eventId);
   const [sport] = await getDatabase()
     .select({ id: sports.id })
     .from(sports)
@@ -303,7 +304,7 @@ export async function createRegistrationAction(
 ): Promise<RegistrationActionState> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationEditor(eventId);
   if (
     !(await requireOwnActiveLock(
       sportId,
@@ -346,17 +347,6 @@ export async function createRegistrationAction(
     if (!assignment) return { error: "Kasutajale ei ole kõrgkooli määratud." };
     representedInstitutionId = assignment.institutionId;
   }
-  const [representedInstitution] = await db
-    .select({ id: institutions.id })
-    .from(institutions)
-    .where(
-      and(
-        eq(institutions.id, representedInstitutionId),
-        eq(institutions.eventId, eventId),
-      ),
-    )
-    .limit(1);
-  if (!representedInstitution) return { error: "Vali esindatav kõrgkool." };
 
   const participantIds = formData
     .getAll("participantId")
@@ -400,6 +390,16 @@ export async function createRegistrationAction(
       error:
         "Kõik valitud osalejad peavad olema veatud ja täielike alusandmetega.",
     };
+  const schoolChoice = resolveTeamSchool(
+    sport,
+    memberRows,
+    representedInstitutionId,
+    access.role === "representative",
+  );
+  if (schoolChoice.error) return { error: schoolChoice.error };
+  representedInstitutionId = schoolChoice.institutionId!;
+  const womenError = teamWomenError(sport, memberRows);
+  if (womenError) return { error: womenError };
   const orderedMembers = uniqueIds.map((id) =>
     memberRows.find((member) => member.id === id)!,
   );
@@ -665,7 +665,7 @@ export async function updateRegistrationAction(
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const entryId = String(formData.get("entryId") ?? "");
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationEditor(eventId);
   if (
     !(await requireOwnActiveLock(
       sportId,
@@ -723,17 +723,6 @@ export async function updateRegistrationAction(
       };
     representedInstitutionId = assignment.institutionId;
   }
-  const [representedInstitution] = await db
-    .select({ id: institutions.id })
-    .from(institutions)
-    .where(
-      and(
-        eq(institutions.id, representedInstitutionId),
-        eq(institutions.eventId, eventId),
-      ),
-    )
-    .limit(1);
-  if (!representedInstitution) return { error: "Vali esindatav kõrgkool." };
 
   const participantIds = formData
     .getAll("participantId")
@@ -777,6 +766,16 @@ export async function updateRegistrationAction(
       error:
         "Kõik valitud osalejad peavad olema veatud ja täielike alusandmetega.",
     };
+  const schoolChoice = resolveTeamSchool(
+    sport,
+    memberRows,
+    representedInstitutionId,
+    access.role === "representative",
+  );
+  if (schoolChoice.error) return { error: schoolChoice.error };
+  representedInstitutionId = schoolChoice.institutionId!;
+  const womenError = teamWomenError(sport, memberRows);
+  if (womenError) return { error: womenError };
   const orderedMembers = uniqueIds.map((id) =>
     memberRows.find((member) => member.id === id)!,
   );
@@ -1038,7 +1037,7 @@ export async function deleteRegistrationAction(
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const entryId = String(formData.get("entryId") ?? "");
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationEditor(eventId);
   if (
     !(await requireOwnActiveLock(
       sportId,
@@ -1127,6 +1126,7 @@ export async function deleteRegistrationAction(
       previousValue: { entry: row.entry, resultStatus: row.resultStatus },
     });
   });
+  revalidatePath(`/haldus/uritused/${eventId}`, "layout");
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/registreerimine`);
 }

@@ -80,7 +80,18 @@ export default async function RepresentativeMvpPage({
         <div>
           <span className="eyebrow">MINU KÕRGKOOL</span>
           <h1>Väärtusliku osaleja valimine</h1>
-          <p>Vali üks oma kõrgkooli osaleja kogu ürituse kohta.</p>
+          <p>
+            Iga kõrgkooli esindaja saab vabalt valida oma kõrgkooli osalejate
+            seast väärtuslikuma osaleja. Tunnustuse võib anda sportlasele, kes
+            on toonud kõrgkoolile palju punkte või aidanud muul viisil kaasa
+            kõrgkooli osalemisele mängudel.
+          </p>
+          <p>
+            Väärtuslikuma osaleja tunnustusega kaasneb tasuta pilet järgmistele
+            sama hooaja mängudele: talimängude väärtuslikum osaleja saab tasuta
+            pileti järgmistele talimängudele ja suvemängude väärtuslikum osaleja
+            järgmistele suvemängudele.
+          </p>
         </div>
       </header>
       {assignment ? (

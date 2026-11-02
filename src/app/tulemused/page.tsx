@@ -1,4 +1,4 @@
-import { and, desc, eq, lte } from "drizzle-orm";
+import { and, desc, eq, lte, ne } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getDatabase } from "@/db/client";
 import { events } from "@/db/schema";
@@ -10,7 +10,7 @@ export default async function LatestResultsPage() {
   const [activeEvent] = await db
     .select({ publicSlug: events.publicSlug })
     .from(events)
-    .where(and(eq(events.status, "active"), lte(events.startsAt, new Date())))
+    .where(eq(events.status, "active"))
     .orderBy(desc(events.startsAt))
     .limit(1);
   const [latestEvent] = activeEvent
@@ -18,7 +18,9 @@ export default async function LatestResultsPage() {
     : await db
         .select({ publicSlug: events.publicSlug })
         .from(events)
-        .where(lte(events.startsAt, new Date()))
+        .where(
+          and(ne(events.status, "draft"), lte(events.startsAt, new Date())),
+        )
         .orderBy(desc(events.startsAt))
         .limit(1);
 

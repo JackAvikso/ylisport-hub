@@ -7,18 +7,20 @@ export function FilePicker({
   accept,
   required = false,
   ariaLabel,
+  buttonLabel = "Lae fail",
 }: {
   name: string;
   accept: string;
   required?: boolean;
   ariaLabel: string;
+  buttonLabel?: string;
 }) {
   const [fileName, setFileName] = useState("");
 
   return (
     <div className="app-file-picker">
       <label className="app-file-picker-button secondary-button">
-        Lae fail
+        {buttonLabel}
         <input
           name={name}
           type="file"

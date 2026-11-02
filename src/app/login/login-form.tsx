@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { loginAction } from "./actions";
 
@@ -9,12 +10,12 @@ export function LoginForm() {
 
   return (
     <form action={action} className="login-form">
-      <label htmlFor="login-username">Kasutajanimi</label>
+      <label htmlFor="login-username">Kasutajanimi või e-post</label>
       <input
         autoComplete="username"
         id="login-username"
         name="username"
-        placeholder="Sinu kasutajanimi"
+        placeholder="Sinu kasutajanimi või e-post"
         required
       />
 
@@ -54,11 +55,14 @@ export function LoginForm() {
         </p>
       ) : null}
       <button className="login-submit" disabled={pending} type="submit">
-        <span>{pending ? "Sisenen…" : "Logi sisse"}</span>
+        <span>{pending ? "Sisenen…" : "Asju ajama"}</span>
         <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
           <path d="M4 12h16m-6-6 6 6-6 6" />
         </svg>
       </button>
+      <Link href="/unustasin-parooli" className="login-secondary">
+        Unustasid parooli?
+      </Link>
     </form>
   );
 }

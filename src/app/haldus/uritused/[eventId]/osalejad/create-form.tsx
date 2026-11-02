@@ -107,25 +107,14 @@ export function ParticipantCreateForm({
             setInstitutionId(value);
             setMissingField(null);
           }}
-          options={[
-            ...schools.map((school) => ({
-              value: school.id,
-              label: school.name,
-            })),
-            { value: "__new__", label: "Lisa uus kõrgkool…" },
-          ]}
+          options={schools.map((school) => ({
+            value: school.id,
+            label: school.name,
+          }))}
           placeholder="Vali kõrgkool"
           value={institutionId}
         />
       </div>
-      <label>
-        Uue kõrgkooli nimi
-        <input
-          maxLength={240}
-          name="newInstitutionName"
-          placeholder="Täida, kui valid „Lisa uus kõrgkool”"
-        />
-      </label>
       <label>
         Kommentaar
         <input name="comment" />

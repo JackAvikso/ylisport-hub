@@ -83,6 +83,7 @@ export async function createReportPdf(data: ReportData): Promise<ArrayBuffer> {
   const generatedAt = new Intl.DateTimeFormat("et-EE", {
     dateStyle: "short",
     timeStyle: "short",
+    hourCycle: "h23",
     timeZone: "Europe/Tallinn",
   }).format(new Date());
   let pageNo = 0;

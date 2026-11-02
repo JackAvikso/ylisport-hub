@@ -1,14 +1,31 @@
 "use server";
 
-import { and, asc, count, desc, eq, gt, lt, max, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEventAdmin, requireEventEditor } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { auditLogs, entries, entryMembers, events, sports } from "@/db/schema";
+import { auditLogs, events, sports } from "@/db/schema";
+import {
+  changeSportSettings,
+  type SettingsChangeState,
+} from "@/sports/settings";
 import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 import { normalizeSportName, sportInputSchema } from "@/domain/sport";
 import { sportResultSettingsFromOption } from "@/domain/sport-result-option";
+
+async function scheduleError(eventId: string, startsAt: Date) {
+  const [event] = await getDatabase()
+    .select()
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (!event?.startsAt || !event?.endsAt)
+    return "Määra esmalt ürituse seadetes algus- ja lõpuaeg.";
+  if (startsAt < event.startsAt || startsAt > event.endsAt)
+    return "Spordiala algus peab jääma ürituse alguse ja lõpu vahele.";
+  return null;
+}
 
 export type CreateSportState = {
   error?: string;
@@ -37,6 +54,9 @@ export async function createSportAction(
     ),
     sexMode: String(formData.get("sexMode") ?? ""),
     form: String(formData.get("form") ?? ""),
+    hasFinalRound: formData.get("hasFinalRound") === "on",
+    allowMixedInstitutions: formData.get("allowMixedInstitutions") === "on",
+    teamMinWomen: formData.get("teamMinWomen") || undefined,
     teamMaxSize: formData.get("teamMaxSize")
       ? String(formData.get("teamMaxSize"))
       : undefined,
@@ -68,6 +88,8 @@ export async function createSportAction(
     };
   }
 
+  const error = await scheduleError(eventId, parsed.data.startsAt);
+  if (error) return { error };
   const db = getDatabase();
   try {
     const sportId = await db.transaction(async (tx) => {
@@ -87,6 +109,9 @@ export async function createSportAction(
           sexMode: parsed.data.sexMode,
           teamMaxSize: parsed.data.teamMaxSize,
           teamMinSize: parsed.data.teamMinSize,
+          teamMinWomen: parsed.data.teamMinWomen,
+          allowMixedInstitutions: parsed.data.allowMixedInstitutions,
+          hasFinalRound: parsed.data.hasFinalRound,
           pointsSegmentsCount: parsed.data.pointsSegmentsCount,
           resultType: parsed.data.resultType,
           pointsDirection: parsed.data.pointsDirection,
@@ -115,86 +140,6 @@ export async function createSportAction(
 
 export type SportActionState = { error?: string; success?: string };
 
-export async function updateSportTeamSizeAction(
-  _previous: SportActionState,
-  formData: FormData,
-): Promise<SportActionState> {
-  const eventId = String(formData.get("eventId") ?? "");
-  const sportId = String(formData.get("sportId") ?? "");
-  const access = await requireEventEditor(eventId);
-  const minimum = Number(formData.get("teamMinSize"));
-  const maximum = Number(formData.get("teamMaxSize"));
-  if (
-    !Number.isInteger(minimum) ||
-    !Number.isInteger(maximum) ||
-    minimum < 2 ||
-    maximum > 50 ||
-    minimum > maximum
-  )
-    return {
-      error:
-        "Määra võistkonna miinimum ja maksimum vahemikus 2–50; miinimum ei tohi ületada maksimumi.",
-    };
-  const db = getDatabase();
-  const [sport] = await db
-    .select()
-    .from(sports)
-    .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
-    .limit(1);
-  if (!sport || sport.form !== "team")
-    return { error: "Võistkondlikku spordiala ei leitud." };
-  let sizeConflict = false;
-  await db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`team-size:${sportId}`}, 0))`,
-    );
-    const membershipCounts = await tx
-      .select({
-        entryId: entries.id,
-        members: count(entryMembers.participantId),
-      })
-      .from(entries)
-      .leftJoin(entryMembers, eq(entryMembers.entryId, entries.id))
-      .where(and(eq(entries.sportId, sportId), ne(entries.status, "withdrawn")))
-      .groupBy(entries.id);
-    if (
-      membershipCounts.some(
-        (row) => row.members < minimum || row.members > maximum,
-      )
-    ) {
-      sizeConflict = true;
-      return;
-    }
-    await tx
-      .update(sports)
-      .set({
-        teamMinSize: minimum,
-        teamMaxSize: maximum,
-        updatedAt: new Date(),
-      })
-      .where(eq(sports.id, sportId));
-    await tx.insert(auditLogs).values({
-      eventId,
-      actorUserId: access.user.id,
-      action: "sport.team_size_updated",
-      entityType: "sport",
-      entityId: sportId,
-      previousValue: {
-        minimum: sport.teamMinSize,
-        maximum: sport.teamMaxSize,
-      },
-      nextValue: { minimum, maximum },
-    });
-  });
-  if (sizeConflict)
-    return {
-      error:
-        "Olemasoleva võistkonna liikmete arv jääks uute piiride välja. Muuda esmalt võistkonna koosseisu.",
-    };
-  revalidatePath(`/haldus/uritused/${eventId}/spordialad/${sportId}`);
-  return { success: "Võistkonna suuruse piirid salvestatud." };
-}
-
 function sportRaw(formData: FormData) {
   return {
     name: String(formData.get("name") ?? ""),
@@ -203,6 +148,9 @@ function sportRaw(formData: FormData) {
     ),
     sexMode: String(formData.get("sexMode") ?? ""),
     form: String(formData.get("form") ?? ""),
+    hasFinalRound: formData.get("hasFinalRound") === "on",
+    allowMixedInstitutions: formData.get("allowMixedInstitutions") === "on",
+    teamMinWomen: formData.get("teamMinWomen") || undefined,
     teamMaxSize: formData.get("teamMaxSize")
       ? String(formData.get("teamMaxSize"))
       : undefined,
@@ -225,9 +173,9 @@ function sportRaw(formData: FormData) {
 }
 
 export async function updateSportBaseAction(
-  _previous: SportActionState,
+  _previous: SettingsChangeState,
   formData: FormData,
-): Promise<SportActionState> {
+): Promise<SettingsChangeState> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventEditor(eventId);
@@ -236,60 +184,26 @@ export async function updateSportBaseAction(
     return {
       error: parsed.error.issues[0]?.message ?? "Kontrolli spordiala seadeid.",
     };
-  const db = getDatabase();
-  const [sport] = await db
-    .select()
-    .from(sports)
-    .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
-    .limit(1);
-  if (!sport) return { error: "Spordiala ei leitud." };
-  const [{ entryCount }] = await db
-    .select({ entryCount: count() })
-    .from(entries)
-    .where(eq(entries.sportId, sportId));
-  if (sport.settingsLocked || entryCount > 0)
-    return {
-      error:
-        "Põhiseaded on pärast esimese osaluse loomist lukustatud. Vajadusel kustuta ala ja loo uus.",
-    };
-
+  let state: SettingsChangeState;
   try {
-    await db.transaction(async (tx) => {
-      await tx
-        .update(sports)
-        .set({
-          name: parsed.data.name,
-          normalizedName: normalizeSportName(parsed.data.name),
-          form: parsed.data.form,
-          sexMode: parsed.data.sexMode,
-          teamMaxSize: parsed.data.teamMaxSize,
-          teamMinSize: parsed.data.teamMinSize,
-          pointsSegmentsCount: parsed.data.pointsSegmentsCount,
-          resultType: parsed.data.resultType,
-          pointsDirection: parsed.data.pointsDirection,
-          combinedPrimary: parsed.data.combinedPrimary,
-          timeHasSeparateStart: parsed.data.timeHasSeparateStart,
-          includeInPerformance: parsed.data.includeInPerformance,
-          openToRepresentatives: parsed.data.openToRepresentatives,
-          updatedAt: new Date(),
-        })
-        .where(eq(sports.id, sportId));
-      await tx.insert(auditLogs).values({
-        eventId,
-        actorUserId: access.user.id,
-        action: "sport.settings_updated",
-        entityType: "sport",
-        entityId: sportId,
-        previousValue: sport,
-        nextValue: parsed.data,
-      });
+    state = await changeSportSettings({
+      eventId,
+      sportId,
+      actorId: access.user.id,
+      settings: parsed.data,
+      confirmation: String(formData.get("confirmSettingsChange") ?? ""),
     });
   } catch {
-    return { error: "Sama nimega spordiala on sellel üritusel juba olemas." };
+    return {
+      error:
+        "Seadete salvestamine ebaõnnestus. Kontrolli, et ala nimi pole juba kasutusel, ja proovi uuesti.",
+    };
   }
-  revalidatePath(`/haldus/uritused/${eventId}/spordialad/${sportId}`);
-  revalidatePath(`/haldus/uritused/${eventId}/spordialad`);
-  return { success: "Põhiseaded salvestatud." };
+  if (state.success) {
+    revalidatePath(`/haldus/uritused/${eventId}`, "layout");
+    revalidatePath("/v", "layout");
+  }
+  return state;
 }
 
 export async function updateSportScheduleAction(
@@ -312,6 +226,8 @@ export async function updateSportScheduleAction(
     .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
     .limit(1);
   if (!sport) return { error: "Spordiala ei leitud." };
+  const error = await scheduleError(eventId, startsAt);
+  if (error) return { error };
   const deadlineOffset = sport.registrationDeadlineMinutes * 60 * 1000;
   const oldDeadline = sport.startsAt.getTime() - deadlineOffset;
   const newDeadline = startsAt.getTime() - deadlineOffset;
@@ -399,9 +315,6 @@ export async function toggleEventRegistrationAction(
       .update(events)
       .set({
         representativeRegistrationOpen: !event.representativeRegistrationOpen,
-        ...(!event.representativeRegistrationOpen && event.status === "draft"
-          ? { status: "active" as const }
-          : {}),
         updatedAt: new Date(),
       })
       .where(eq(events.id, eventId));

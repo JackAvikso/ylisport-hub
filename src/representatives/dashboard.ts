@@ -81,6 +81,7 @@ async function getRepresentativeLodgingRoomCounts(
         roomId: lodgingGuests.roomId,
         slotNumber: lodgingGuests.slotNumber,
         fullName: lodgingGuests.fullName,
+        birthDate: lodgingGuests.birthDate,
       })
       .from(lodgingGuests)
       .where(
@@ -107,7 +108,7 @@ async function getRepresentativeLodgingRoomCounts(
   );
   const filledSlotsByRoom = new Map<string, Set<number>>();
   for (const guest of guests) {
-    if (!guest.fullName.trim()) continue;
+    if (!guest.fullName.trim() || !guest.birthDate) continue;
     if (!filledSlotsByRoom.has(guest.roomId))
       filledSlotsByRoom.set(guest.roomId, new Set());
     filledSlotsByRoom.get(guest.roomId)?.add(guest.slotNumber);

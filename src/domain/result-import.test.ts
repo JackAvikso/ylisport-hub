@@ -14,6 +14,47 @@ async function workbook(
 }
 
 describe("result workbook parser", () => {
+  it.each(["points", "manual_place", "time", "points_and_time"] as const)(
+    "defaults blank status to Tulemus for team %s results without overriding explicit statuses",
+    async (resultType) => {
+      const parsed = await parseResultWorkbook(
+        await workbook(
+          [
+            "Võistkonna nimi",
+            "Liige 1 ID",
+            "Liige 2 ID",
+            "Punktid",
+            "Koht",
+            "Sekund",
+            "Olek (tulemus/DSQ/DNS)",
+          ],
+          [
+            ["A", "1", "2", 0, 1, 10, ""],
+            ["B", "3", "4", 0, 2, 20, "  "],
+            ["C", "5", "6", null, null, null, "DSQ"],
+            ["D", "7", "8", null, null, null, "DNS"],
+            ["E", "9", "10", null, null, null, ""],
+          ],
+        ),
+        {
+          form: "team",
+          teamMaxSize: 2,
+          resultType,
+          timeHasSeparateStart: false,
+        },
+      );
+      expect(parsed.headerErrors).toEqual([]);
+      expect(parsed.rows.map((row) => row.status)).toEqual([
+        "valid",
+        "valid",
+        "dsq",
+        "dns",
+        "missing",
+      ]);
+      expect(parsed.rows.every((row) => row.errors.length === 0)).toBe(true);
+    },
+  );
+
   it("parses individual points and continues with a missing ID", async () => {
     const parsed = await parseResultWorkbook(
       await workbook(

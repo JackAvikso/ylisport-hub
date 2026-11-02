@@ -29,11 +29,12 @@ export async function GET(
 
   const db = getDatabase();
   const [event] = await db
-    .select({ id: events.id })
+    .select({ id: events.id, status: events.status })
     .from(events)
     .where(eq(events.publicSlug, slug))
     .limit(1);
-  if (!event) return Response.json({ suggestions: [] }, { status: 404 });
+  if (!event || event.status === "draft")
+    return Response.json({ suggestions: [] }, { status: 404 });
 
   const matchRank =
     sql<number>`case when ${participants.externalId} = ${query} then 0 else 1 end`.as(

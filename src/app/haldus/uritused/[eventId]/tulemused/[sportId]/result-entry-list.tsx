@@ -3,8 +3,8 @@
 import { AppSelect } from "@/components/app-select";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ResultRow } from "./result-row";
-import { deleteRegistrationAction } from "../../registreerimine/actions";
-import Link from "next/link";
+import { DeleteRegistrationForm } from "../../registreerimine/[sportId]/delete-registration-form";
+import { ManualParticipantForm } from "./manual-participant-form";
 import { ResultSearchInput } from "./result-search-input";
 import { matchesParticipantSearch } from "@/participants/search";
 
@@ -18,6 +18,7 @@ type Row = {
     name: string;
     sex: string;
     institution: string;
+    institutionId: string;
   }>;
   isTeam: boolean;
   search: string;
@@ -36,7 +37,16 @@ type Row = {
 export function ResultEntryList({
   rows,
   common,
+  registration,
 }: {
+  registration: Pick<
+    Parameters<typeof ManualParticipantForm>[0],
+    | "teamMinSize"
+    | "teamMaxSize"
+    | "teamMinWomen"
+    | "allowMixedInstitutions"
+    | "institutions"
+  >;
   rows: Row[];
   common: Omit<
     Parameters<typeof ResultRow>[0],
@@ -288,7 +298,7 @@ export function ResultEntryList({
       <div className="result-entry-list">
         {shown.map((row) => (
           <div
-            className="result-entry-wrap"
+            className={`result-entry-wrap result-entry-card${row.isTeam ? "" : " result-entry-card-individual"}`}
             id={`result-entry-${row.entryId}`}
             key={row.entryId}
           >
@@ -313,31 +323,34 @@ export function ResultEntryList({
             />
             {common.editable ? (
               <div className="result-row-actions">
-                {row.isTeam && common.openToRepresentatives ? (
-                  <Link
-                    className="secondary-button"
-                    href={`/haldus/uritused/${common.eventId}/registreerimine/${common.sportId}?edit=1&entryId=${row.entryId}`}
-                  >
-                    Muuda liikmeid
-                  </Link>
+                {row.isTeam ? (
+                  <ManualParticipantForm
+                    {...common}
+                    {...registration}
+                    form="team"
+                    initialEntry={{
+                      id: row.entryId,
+                      name: row.label,
+                      institutionId: row.institutionId,
+                      members: row.members.map((m) => ({
+                        id: m.id,
+                        externalId: m.externalId,
+                        fullName: m.name,
+                        sex: m.sex as "M" | "N",
+                        institutionId: m.institutionId,
+                        institutionName: m.institution,
+                      })),
+                    }}
+                  />
                 ) : null}
-                <form
-                  action={deleteRegistrationAction}
-                  className="result-delete"
-                >
-                  <input name="eventId" type="hidden" value={common.eventId} />
-                  <input name="sportId" type="hidden" value={common.sportId} />
-                  <input name="entryId" type="hidden" value={row.entryId} />
-                  {row.result.status !== "missing" ? (
-                    <label>
-                      <input name="confirmResultDeletion" type="checkbox" />{" "}
-                      Kustuta ka tulemus
-                    </label>
-                  ) : null}
-                  <button className="link-button danger-link" type="submit">
-                    Kustuta rida
-                  </button>
-                </form>
+                <DeleteRegistrationForm
+                  eventId={common.eventId}
+                  sportId={common.sportId}
+                  entryId={row.entryId}
+                  label={row.label}
+                  team={row.isTeam}
+                  neutral
+                />
               </div>
             ) : null}
           </div>

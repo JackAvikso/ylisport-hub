@@ -10,9 +10,11 @@ import {
   systemIssueArchives,
 } from "@/db/schema";
 import { loadSystemIssues } from "@/issues/system-issues";
+import { NumberInputWheelGuard } from "@/components/number-input-wheel-guard";
 import { ManagementSidebar } from "./management-sidebar";
 import { UnsavedChangesGuard } from "./unsaved-changes-guard";
 import "./staff-workflows.css";
+import "./management-dark.css";
 
 export default async function ManagementLayout({
   children,
@@ -90,7 +92,7 @@ export default async function ManagementLayout({
     });
   }
   const staffEventIds = eventContexts
-    .filter((event) => event.role !== "representative")
+    .filter((event) => event.role !== "representative" && event.role !== "awarder")
     .map((event) => event.id);
   if (staffEventIds.length) {
     const [systemIssues, archived] = await Promise.all([
@@ -110,10 +112,12 @@ export default async function ManagementLayout({
   }
 
   return (
-    <div className="management-shell">
+    <div className="management-shell" data-appearance={user.appearance}>
+      <NumberInputWheelGuard />
       <UnsavedChangesGuard />
       <ManagementSidebar
         username={user.username}
+        appearance={user.appearance}
         isSystemAdmin={user.isSystemAdmin}
         events={eventContexts}
         openReportCounts={openReportCounts}

@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -30,7 +30,8 @@ export async function loginAction(
     username: formData.get("username"),
     password: formData.get("password"),
   });
-  if (!input.success) return { error: "Sisesta kasutajanimi ja parool." };
+  if (!input.success)
+    return { error: "Sisesta kasutajanimi või e-post ja parool." };
 
   const username = input.data.username.toLowerCase();
   const requestHeaders = await headers();
@@ -49,7 +50,12 @@ export async function loginAction(
   const [user] = await getDatabase()
     .select()
     .from(users)
-    .where(eq(users.username, username))
+    .where(
+      or(
+        eq(users.email, username),
+        sql`lower(${users.username}) = ${username}`,
+      ),
+    )
     .limit(1);
 
   const valid =
@@ -57,7 +63,7 @@ export async function loginAction(
     (await verifyPassword(user.passwordHash, input.data.password));
   if (!valid) {
     await recordFailedLogin(attemptKey);
-    return { error: "Kasutajanimi või parool on vale." };
+    return { error: "Kasutajanimi, e-post või parool on vale." };
   }
 
   await clearFailedLogins(attemptKey);

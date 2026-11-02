@@ -1,9 +1,13 @@
 "use server";
 
+import { validGuestBirthDate } from "@/lodging/guest";
 import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { requireEventAccess, requireEventAdmin } from "@/auth/session";
+import {
+  requireEventRegistrationEditor,
+  requireEventAdmin,
+} from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   events,
@@ -16,7 +20,6 @@ import {
   lodgingSchools,
   lodgingSettings,
 } from "@/db/schema";
-import { normalizeSportName } from "@/domain/sport";
 import { ensureEventLodging } from "@/lodging/service";
 import { bookingOwnerUpdate } from "@/lodging/booking-owner";
 
@@ -33,19 +36,6 @@ function parseEuroCents(value: FormDataEntryValue | null) {
   return Number.isFinite(amount) && amount >= 0
     ? Math.round(amount * 100)
     : null;
-}
-
-export async function createLodgingSchoolAction(formData: FormData) {
-  const eventId = String(formData.get("eventId") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  await requireEventAdmin(eventId);
-  if (!name) return;
-  await getDatabase()
-    .insert(lodgingSchools)
-    .values({ eventId, name, normalizedName: normalizeSportName(name) })
-    .onConflictDoNothing();
-  revalidatePath(lodgingPath(eventId));
-  revalidatePath(`/haldus/uritused/${eventId}/kasutajad`);
 }
 
 export async function setLodgingOpenAction(formData: FormData) {
@@ -202,7 +192,7 @@ export async function saveLodgingRoomAction(
   const eventId = String(formData.get("eventId") ?? "");
   const roomId = String(formData.get("roomId") ?? "");
   const bookingId = String(formData.get("bookingId") ?? "");
-  const access = await requireEventAccess(eventId);
+  const access = await requireEventRegistrationEditor(eventId);
   const db = getDatabase();
   const [[event], [settings], [room], [booking]] = await Promise.all([
     db
@@ -269,7 +259,16 @@ export async function saveLodgingRoomAction(
   const guestRows = Array.from({ length: maxSlots }, (_, index) => ({
     slotNumber: index + 1,
     fullName: String(formData.get(`guest_${index + 1}`) ?? "").trim(),
+    birthDate:
+      String(formData.get(`birthDate_${index + 1}`) ?? "").trim() || null,
   }));
+  const invalidGuest = guestRows.find(
+    (guest) => guest.birthDate && !validGuestBirthDate(guest.birthDate),
+  );
+  if (invalidGuest)
+    return {
+      error: `Ööbija ${invalidGuest.slotNumber}: sisesta korrektne sünniaeg, mis ei ole tulevikus.`,
+    };
   const info = String(formData.get("info") ?? "").trim();
   const wantsThursday = formData.get("wantsThursday") === "on";
   await db.transaction(async (tx) => {
@@ -281,7 +280,9 @@ export async function saveLodgingRoomAction(
           eq(lodgingGuests.roomId, roomId),
         ),
       );
-    const filledGuests = guestRows.filter((guest) => guest.fullName);
+    const filledGuests = guestRows.filter(
+      (guest) => guest.fullName || guest.birthDate,
+    );
     if (filledGuests.length)
       await tx.insert(lodgingGuests).values(
         filledGuests.map((guest) => ({
@@ -289,6 +290,7 @@ export async function saveLodgingRoomAction(
           roomId,
           slotNumber: guest.slotNumber,
           fullName: guest.fullName,
+          birthDate: guest.birthDate,
           updatedByUserId: access.user.id,
         })),
       );

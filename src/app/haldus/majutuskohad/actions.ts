@@ -109,3 +109,29 @@ export async function updateAllLodgingRoomsCatalogAction(formData: FormData) {
   });
   revalidatePath("/haldus/majutuskohad");
 }
+
+export async function autosaveCatalogRoomAction(
+  roomId: string,
+  field: "active" | "largeRoomNote",
+  value: boolean,
+): Promise<{ error?: string }> {
+  await requireSystemAdmin();
+  if (
+    !/^[0-9a-f-]{36}$/i.test(roomId) ||
+    !["active", "largeRoomNote"].includes(field) ||
+    typeof value !== "boolean"
+  )
+    return { error: "Vigane toa valik." };
+  try {
+    const rows = await getDatabase()
+      .update(lodgingRooms)
+      .set({ [field]: value, updatedAt: new Date() })
+      .where(eq(lodgingRooms.id, roomId))
+      .returning({ id: lodgingRooms.id });
+    if (!rows.length) return { error: "Tuba ei leitud." };
+  } catch {
+    return { error: "Muudatust ei salvestatud. Proovi uuesti." };
+  }
+  revalidatePath("/haldus/majutuskohad");
+  return {};
+}

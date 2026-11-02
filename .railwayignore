@@ -1,6 +1,7 @@
 .git
 .cache
 .next
+.npm-cache
 node_modules
 coverage
 playwright-report
@@ -8,6 +9,9 @@ test-results
 work
 outputs
 backups
+tmp
+output
+.local-mail
 .env
 .env.*
 !.env.example

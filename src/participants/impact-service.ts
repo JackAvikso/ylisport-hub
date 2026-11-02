@@ -1,3 +1,4 @@
+import { resolveTeamSchool, teamWomenError } from "@/domain/team-composition";
 import { and, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import {
@@ -175,13 +176,17 @@ export async function updateParticipantWithImpact(input: {
         updatedAt: new Date(),
       })
       .where(eq(participants.id, input.participantId));
-    if (sexChanged) {
+    if (sexChanged || institutionChanged) {
       for (const entryId of new Set(
         impact.entryIds.map((entry) => entry.entryId),
       )) {
         const [entry] = await tx
           .select({
             sexMode: sports.sexMode,
+            form: sports.form,
+            teamMinWomen: sports.teamMinWomen,
+            allowMixedInstitutions: sports.allowMixedInstitutions,
+            representedInstitutionId: entries.representedInstitutionId,
             warnings: entries.registrationWarningCodes,
           })
           .from(entries)
@@ -190,13 +195,33 @@ export async function updateParticipantWithImpact(input: {
           .limit(1);
         if (!entry) continue;
         const memberRows = await tx
-          .select({ sex: participants.sex })
+          .select({
+            sex: participants.sex,
+            institutionId: participants.institutionId,
+          })
           .from(entryMembers)
           .innerJoin(
             participants,
             eq(participants.id, entryMembers.participantId),
           )
           .where(eq(entryMembers.entryId, entryId));
+        if (institutionChanged) {
+          const choice = resolveTeamSchool(
+            entry,
+            memberRows,
+            entry.representedInstitutionId ?? "",
+          );
+          if (
+            choice.error ||
+            (entry.form === "team" &&
+              choice.institutionId !== entry.representedInstitutionId)
+          )
+            throw new Error(
+              choice.error ?? "Muuda esmalt võistkonna kooli ja koosseisu.",
+            );
+        }
+        const womenError = teamWomenError(entry, memberRows);
+        if (womenError) throw new Error(womenError);
         const category = memberRows.every((member) => member.sex)
           ? deriveEntryCategory(
               entry.sexMode,
@@ -211,6 +236,9 @@ export async function updateParticipantWithImpact(input: {
           .update(entries)
           .set({
             ...(category ? { category } : {}),
+            ...(institutionChanged && entry.form === "individual"
+              ? { representedInstitutionId: input.institutionId }
+              : {}),
             registrationWarningCodes: warnings,
             updatedAt: new Date(),
           })
@@ -329,7 +357,12 @@ export async function deleteParticipantWithImpact(input: {
           .from(entryMembers)
           .where(eq(entryMembers.entryId, entry.entryId)),
         tx
-          .select({ teamMinSize: sports.teamMinSize, name: sports.name })
+          .select({
+            teamMinSize: sports.teamMinSize,
+            teamMinWomen: sports.teamMinWomen,
+            form: sports.form,
+            name: sports.name,
+          })
           .from(sports)
           .where(eq(sports.id, entry.sportId))
           .limit(1),
@@ -338,6 +371,37 @@ export async function deleteParticipantWithImpact(input: {
         throw new Error(
           `Osalejat ei saa kustutada: ala ${sport?.name ?? "võistkond"} võistkond jääks alla lubatud miinimumi. Muuda või eemalda esmalt võistkond.`,
         );
+      if (sport) {
+        const remaining = await tx
+          .select({
+            sex: participants.sex,
+            institutionId: participants.institutionId,
+          })
+          .from(entryMembers)
+          .innerJoin(
+            participants,
+            eq(participants.id, entryMembers.participantId),
+          )
+          .where(
+            and(
+              eq(entryMembers.entryId, entry.entryId),
+              ne(entryMembers.participantId, input.participantId),
+            ),
+          );
+        const [owner] = await tx
+          .select({ id: entries.representedInstitutionId })
+          .from(entries)
+          .where(eq(entries.id, entry.entryId));
+        if (
+          owner?.id &&
+          !remaining.some((member) => member.institutionId === owner.id)
+        )
+          throw new Error(
+            "Tiimi peab jääma vähemalt üks tema kõrgkooli osaleja.",
+          );
+        const womenError = teamWomenError(sport, remaining);
+        if (womenError) throw new Error(sport.name + ": " + womenError);
+      }
       await tx
         .delete(entryMembers)
         .where(

@@ -16,7 +16,7 @@ export async function GET(
     .from(events)
     .where(eq(events.publicSlug, slug))
     .limit(1);
-  if (!event) notFound();
+  if (!event || event.status === "draft") notFound();
   const [publication] = await db
     .select()
     .from(publications)

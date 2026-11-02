@@ -1,5 +1,7 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { assertCan, can } from "@/auth/permissions";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import Link from "next/link";
+import { AppSelect } from "@/components/app-select";
 import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
@@ -8,33 +10,35 @@ import {
   sports,
   systemIssueArchives,
 } from "@/db/schema";
-import { loadSystemIssues, staffEventIds } from "@/issues/system-issues";
-import {
-  resolveSystemIssueAction,
-  updateResultErrorReportAction,
-} from "./actions";
+import { loadSystemIssues, systemIssueSubject } from "@/issues/system-issues";
+import { resolveSystemIssueAction } from "./actions";
+import { ReportedErrorNoteForm } from "./reported-error-note-form";
 
 export default async function ReportedErrorsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ vaade?: string }>;
+  searchParams: Promise<{
+    vaade?: string;
+    liik?: string;
+    spordiala?: string;
+    jarjestus?: string;
+  }>;
 }) {
   const { eventId } = await params;
   const access = await requireEventStaffAccess(eventId);
-  const { vaade } = await searchParams;
+  assertCan(access.role, "issue:view");
+  const canManage = can(access.role, "issue:manage");
+  const { vaade, liik, spordiala, jarjestus } = await searchParams;
   const base = `/haldus/uritused/${eventId}/teavitatud-vead`;
   const db = getDatabase();
-  const eventIds = await staffEventIds(access.user);
   const [issues, archives, [reportCount]] = await Promise.all([
-    loadSystemIssues(eventIds),
-    eventIds.length
-      ? db
-          .select()
-          .from(systemIssueArchives)
-          .where(inArray(systemIssueArchives.eventId, eventIds))
-      : [],
+    loadSystemIssues([eventId]),
+    db
+      .select()
+      .from(systemIssueArchives)
+      .where(eq(systemIssueArchives.eventId, eventId)),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(resultErrorReports)
@@ -50,15 +54,20 @@ export default async function ReportedErrorsPage({
     (issue) => !issue.sourceResolvedAt && !archivedKeys.has(issue.key),
   );
   const tabs = (
-    <nav aria-label="Lahenduse ootel vaated" className="tab-nav">
+    <nav
+      aria-label="Lahenduse ootel vaated"
+      className="report-tabs awards-view-tabs reported-errors-tabs"
+    >
       <Link
-        className={vaade === "susteem" ? "secondary-button" : "primary-button"}
+        aria-current={vaade === "susteem" ? undefined : "page"}
+        className={vaade === "susteem" ? undefined : "active"}
         href={base}
       >
         Teavitatud vead ({reportCount.count})
       </Link>
       <Link
-        className={vaade === "susteem" ? "primary-button" : "secondary-button"}
+        aria-current={vaade === "susteem" ? "page" : undefined}
+        className={vaade === "susteem" ? "active" : undefined}
         href={`${base}?vaade=susteem`}
       >
         Süsteemi veateated ({open.length})
@@ -66,13 +75,19 @@ export default async function ReportedErrorsPage({
     </nav>
   );
   if (vaade === "susteem") {
-    const eventNames = eventIds.length
-      ? await db
-          .select({ id: events.id, name: events.name })
-          .from(events)
-          .where(inArray(events.id, eventIds))
-      : [];
+    const [eventNames, eventSports] = await Promise.all([
+      db
+        .select({ id: events.id, name: events.name })
+        .from(events)
+        .where(eq(events.id, eventId)),
+      db
+        .select({ id: sports.id, name: sports.name })
+        .from(sports)
+        .where(eq(sports.eventId, eventId))
+        .orderBy(asc(sports.displayOrder)),
+    ]);
     const eventNameById = new Map(eventNames.map((row) => [row.id, row.name]));
+    const sportNameById = new Map(eventSports.map((row) => [row.id, row.name]));
     const currentByKey = new Map(issues.map((issue) => [issue.key, issue]));
     const resolved = [
       ...archives.map((row) => ({
@@ -85,46 +100,107 @@ export default async function ReportedErrorsPage({
         href: row.href,
         sourceResolvedAt: row.resolvedAt,
         eventName: eventNameById.get(row.eventId) ?? "Üritus",
-        sportName: currentByKey.get(row.issueKey)?.sportName ?? null,
+        sportName:
+          (row.sportId && sportNameById.get(row.sportId)) ??
+          currentByKey.get(row.issueKey)?.sportName ??
+          null,
       })),
       ...issues.filter(
         (issue) => issue.sourceResolvedAt && !archivedKeys.has(issue.key),
       ),
     ];
+    const sourceLabels: Record<string, string> = {
+      registration: "Registreering",
+      duplicate: "Topeltosalus",
+      "participant-import": "Osalejate import",
+      "result-import": "Tulemuste import",
+    };
+    const sources = [
+      ...new Set([...open, ...resolved].map((issue) => issue.source)),
+    ].sort((left, right) =>
+      (sourceLabels[left] ?? left).localeCompare(
+        sourceLabels[right] ?? right,
+        "et",
+      ),
+    );
+    const filterAndSort = (items: typeof open) => {
+      const filtered = items.filter(
+        (issue) =>
+          (!liik || issue.source === liik) &&
+          (!spordiala ||
+            (spordiala === "general"
+              ? !issue.sportId
+              : issue.sportId === spordiala)),
+      );
+      if (
+        jarjestus === "sport" ||
+        jarjestus === "title" ||
+        jarjestus === "type"
+      ) {
+        filtered.sort((left, right) => {
+          const leftValue =
+            jarjestus === "sport"
+              ? (left.sportName ?? "Üldine")
+              : jarjestus === "type"
+                ? (sourceLabels[left.source] ?? left.source)
+                : left.title;
+          const rightValue =
+            jarjestus === "sport"
+              ? (right.sportName ?? "Üldine")
+              : jarjestus === "type"
+                ? (sourceLabels[right.source] ?? right.source)
+                : right.title;
+          return (
+            leftValue.localeCompare(rightValue, "et") ||
+            left.key.localeCompare(right.key)
+          );
+        });
+      }
+      return filtered;
+    };
+    const visibleOpen = filterAndSort(open);
+    const visibleResolved = filterAndSort(resolved);
     const renderIssues = (items: typeof open, archived = false) => (
       <div className="result-error-report-list">
-        {items.map((issue) => (
-          <article
-            className="data-panel result-error-report system-issue"
-            key={issue.key}
-          >
-            <div className="result-error-report-heading">
-              <strong>{issue.title}</strong>
-              <span className={archived ? "inline-success" : "status-warning"}>
-                {archived ? "Arhiivis" : "Lahenduse ootel"}
-              </span>
-            </div>
-            <p>
-              <strong>Üritus:</strong> {issue.eventName}
-              {issue.sportName ? ` · ${issue.sportName}` : ""}
-            </p>
-            <p>{issue.description}</p>
-            <div className="system-issue-actions">
-              <Link className="secondary-button" href={issue.href}>
-                Ava seotud koht
-              </Link>
-              {!archived ? (
-                <form action={resolveSystemIssueAction}>
-                  <input name="eventId" type="hidden" value={eventId} />
-                  <input name="issueKey" type="hidden" value={issue.key} />
-                  <button className="primary-button" type="submit">
-                    Lahenda
-                  </button>
-                </form>
-              ) : null}
-            </div>
-          </article>
-        ))}
+        {items.map((issue) => {
+          const subject = systemIssueSubject(issue);
+          return (
+            <article
+              className="data-panel result-error-report system-issue"
+              key={issue.key}
+            >
+              <div className="result-error-report-heading">
+                <strong>{issue.title}</strong>
+                <span
+                  className={archived ? "inline-success" : "status-warning"}
+                >
+                  {archived ? "Arhiivis" : "Lahenduse ootel"}
+                </span>
+              </div>
+              <p>
+                <strong>Üritus:</strong> {issue.eventName}
+                {issue.sportName ? ` · ${issue.sportName}` : ""}
+              </p>
+              <p>
+                <strong>{subject.label}:</strong> {subject.detail}
+              </p>
+              <div className="system-issue-actions">
+                <Link className="secondary-button" href={issue.href}>
+                  Ava seotud koht
+                </Link>
+                {!archived && canManage ? (
+                  <form action={resolveSystemIssueAction}>
+                    <input name="eventId" type="hidden" value={eventId} />
+                    <input name="issueKey" type="hidden" value={issue.key} />
+                    <button className="primary-button" type="submit">
+                      Lahenda
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            </article>
+          );
+        })}
       </div>
     );
     return (
@@ -135,19 +211,57 @@ export default async function ReportedErrorsPage({
           <p>{open.length} süsteemi veateadet</p>
         </header>
         {tabs}
-        {open.length ? (
-          renderIssues(open)
+        <form className="system-issue-filters" method="get">
+          <input name="vaade" type="hidden" value="susteem" />
+          <label>
+            Liik
+            <AppSelect name="liik" defaultValue={liik ?? ""}>
+              <option value="">Kõik liigid</option>
+              {sources.map((source) => (
+                <option key={source} value={source}>
+                  {sourceLabels[source] ?? source}
+                </option>
+              ))}
+            </AppSelect>
+          </label>
+          <label>
+            Spordiala
+            <AppSelect name="spordiala" defaultValue={spordiala ?? ""}>
+              <option value="">Kõik spordialad</option>
+              <option value="general">Üldised teated</option>
+              {eventSports.map((sport) => (
+                <option key={sport.id} value={sport.id}>
+                  {sport.name}
+                </option>
+              ))}
+            </AppSelect>
+          </label>
+          <label>
+            Järjestus
+            <AppSelect name="jarjestus" defaultValue={jarjestus ?? ""}>
+              <option value="">Vaikimisi</option>
+              <option value="sport">Spordiala A–Ü</option>
+              <option value="type">Liik A–Ü</option>
+              <option value="title">Veateade A–Ü</option>
+            </AppSelect>
+          </label>
+          <button className="primary-button" type="submit">
+            Filtreeri
+          </button>
+        </form>
+        {visibleOpen.length ? (
+          renderIssues(visibleOpen)
         ) : (
           <section className="data-panel">
-            <p>Lahenduse ootel süsteemi veateateid ei ole.</p>
+            <p>Valitud filtritele vastavaid süsteemi veateateid ei ole.</p>
           </section>
         )}
         <details className="resolved-error-reports">
           <summary>Arhiiv ({resolved.length})</summary>
-          {resolved.length ? (
-            renderIssues(resolved, true)
+          {visibleResolved.length ? (
+            renderIssues(visibleResolved, true)
           ) : (
-            <p>Arhiiv on tühi.</p>
+            <p>Valitud filtritele vastavaid arhiveeritud teateid ei ole.</p>
           )}
         </details>
       </div>
@@ -186,7 +300,10 @@ export default async function ReportedErrorsPage({
   const renderReports = (items: typeof reports) => (
     <div className="result-error-report-list">
       {items.map((report) => (
-        <article className="data-panel result-error-report" key={report.id}>
+        <article
+          className="data-panel result-error-report reported-error-card"
+          key={report.id}
+        >
           <div className="result-error-report-heading">
             <div className="result-error-report-meta">
               <span className="result-error-number">
@@ -196,6 +313,7 @@ export default async function ReportedErrorsPage({
                 {new Intl.DateTimeFormat("et-EE", {
                   dateStyle: "medium",
                   timeStyle: "short",
+                  hourCycle: "h23",
                   timeZone: "Europe/Tallinn",
                 }).format(report.createdAt)}
               </time>
@@ -221,44 +339,23 @@ export default async function ReportedErrorsPage({
               <dt>Teate esitaja:</dt>
               <dd>{report.participantExternalId}</dd>
             </div>
-          </dl>
-          <form
-            action={updateResultErrorReportAction}
-            className="result-error-note-form"
-          >
-            <input name="eventId" type="hidden" value={eventId} />
-            <input name="reportId" type="hidden" value={report.id} />
-            <details className="result-error-note-details">
-              <summary>
-                Lisainfo endale{report.internalNote ? " · lisatud" : ""}
-              </summary>
-              <textarea
-                aria-label="Lisainfo endale"
-                defaultValue={report.internalNote}
-                maxLength={4000}
-                name="internalNote"
-                rows={2}
-              />
-              <button
-                className="secondary-button"
-                name="intent"
-                type="submit"
-                value="save"
-              >
-                Salvesta lisainfo
-              </button>
-            </details>
-            {!report.resolvedAt ? (
-              <button
-                className="primary-button result-error-resolve-button"
-                name="intent"
-                type="submit"
-                value="resolve"
-              >
-                Märgi lahendatuks
-              </button>
+            {report.internalNote ? (
+              <div>
+                <dt>Lisainfo endale:</dt>
+                <dd className="result-error-note-preview">
+                  {report.internalNote}
+                </dd>
+              </div>
             ) : null}
-          </form>
+          </dl>
+          {canManage && (
+            <ReportedErrorNoteForm
+              eventId={eventId}
+              internalNote={report.internalNote}
+              reportId={report.id}
+              resolved={Boolean(report.resolvedAt)}
+            />
+          )}
         </article>
       ))}
     </div>

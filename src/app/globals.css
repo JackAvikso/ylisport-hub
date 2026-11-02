@@ -1408,6 +1408,33 @@ select:focus {
   width: auto;
 }
 
+.management-shell input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  appearance: none;
+  background: #fff;
+  border: 1px solid #aab4bd;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.management-shell input[type="checkbox"]:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.management-shell input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.management-shell input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .lodging-catalog-form {
   grid-template-columns: repeat(3, minmax(160px, 1fr)) auto;
 }
@@ -1465,7 +1492,7 @@ select:focus {
 .shared-lodging-row {
   display: grid;
   grid-template-columns:
-    110px 100px minmax(180px, 1fr) minmax(180px, 1fr)
+    110px 100px minmax(180px, 1fr) 120px minmax(180px, 1fr)
     180px minmax(220px, 1fr);
   min-width: 1000px;
   border-bottom: 1px solid var(--line);
@@ -2216,12 +2243,8 @@ select:focus {
 .event-overview-progress-track > span {
   display: block;
   height: 100%;
-  background: #29b473;
+  background: var(--green);
   transition: width 180ms ease;
-}
-
-.event-overview-progress-track.is-complete > span {
-  background: #29b473;
 }
 
 .event-overview-progress-card p {
@@ -2288,7 +2311,7 @@ select:focus {
 .event-sport-statistics-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(160px, 220px) minmax(
-      100px,
+      128px,
       140px
     );
   align-items: center;
@@ -2308,37 +2331,51 @@ select:focus {
 }
 
 .event-sport-statistics-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   justify-self: start;
-  padding: 7px 10px;
-  border: 1px solid #d8e3e7;
+  width: 180px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #d3d9df;
   border-radius: 3px;
-  background: #f1f5f6;
-  color: #40566b;
-  font-size: 0.8rem;
-  font-weight: 700;
+  background: #eceff2;
+  color: #485463;
+  font:
+    800 0.78rem/1.2 Archivo,
+    Arial,
+    sans-serif;
+  text-align: center;
 }
 
 .event-sport-statistics-status.is-final {
-  border-color: #b9dfce;
-  background: #e8f7ee;
-  color: #08623e;
+  border-color: #bce8ce;
+  background: #e6f6ec;
+  color: #067442;
 }
 
 .event-sport-statistics-status.is-preliminary {
-  border-color: #f2dc9a;
-  background: #fff5d4;
-  color: #735000;
+  border-color: #eadc9d;
+  background: #fff4cb;
+  color: #775800;
 }
 
 .event-sport-statistics-status.is-in-progress {
-  border-color: #a8dfdd;
-  background: #e5f7f6;
-  color: #006365;
+  border-color: #a8dcdb;
+  background: #e7f9f8;
+  color: #075a67;
 }
 
 .event-sport-statistics-count {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  justify-self: stretch;
   color: #5d6c7c;
   font-size: 0.85rem;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -2353,9 +2390,13 @@ select:focus {
   }
 
   .event-sport-statistics-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(128px, 140px);
     gap: 8px 12px;
     padding: 14px;
+  }
+
+  .event-sport-statistics-status {
+    width: 100%;
   }
 
   .event-sport-statistics-controls {
@@ -3052,6 +3093,10 @@ legend {
   gap: 18px;
 }
 
+.results-split > .data-panel + .data-panel {
+  margin-top: 0;
+}
+
 .preview-pane {
   position: sticky;
   top: 24px;
@@ -3102,6 +3147,8 @@ legend {
   flex-direction: row;
   align-items: center;
   gap: 6px;
+  align-self: flex-end;
+  min-height: 44px;
 }
 
 .filter-selects .checkbox-label input {
@@ -3184,6 +3231,32 @@ legend {
   min-width: 100px;
 }
 
+.result-entry-fields > .result-place-field {
+  flex: 0 0 110px;
+  width: 110px;
+}
+
+.result-entry-fields > .result-place-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.staff-results-page .filter-selects .form-dropdown-trigger {
+  min-height: 44px;
+}
+
+.staff-results-page
+  :is(.filter-selects, .result-entry-fields)
+  .form-dropdown-trigger,
+.staff-results-page
+  :is(.filter-selects, .result-entry-fields)
+  .form-dropdown-placeholder,
+.staff-results-page .result-entry-fields input {
+  color: var(--ink);
+}
+
 .time-fields {
   display: grid;
   grid-template-columns: repeat(4, minmax(62px, 1fr));
@@ -3227,14 +3300,48 @@ legend {
   color: var(--ink);
 }
 
-.awards-sport-list {
+.awards-review-list {
   display: grid;
   gap: 14px;
   margin-top: 14px;
 }
 
-.awards-sport-list > .data-panel + .data-panel {
+.awards-overview-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.awards-overview-heading :is(h2, p) {
+  margin: 0;
+}
+
+.awards-overview-heading p {
+  color: var(--muted);
+}
+
+.awards-review-list > .data-panel + .data-panel {
   margin-top: 0;
+}
+
+.awards-completed {
+  margin-top: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.awards-completed > summary {
+  padding: 16px 20px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.awards-completed > .awards-review-list {
+  margin: 0;
+  padding: 0 16px 16px;
 }
 
 .award-accordion {
@@ -3247,27 +3354,61 @@ legend {
 
 .award-accordion-header {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: minmax(180px, 1fr) minmax(300px, auto) auto;
   align-items: stretch;
 }
 
-.award-review-control {
-  display: grid;
-  place-items: center;
-  cursor: pointer;
+.award-review-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
 }
 
-.award-review-control input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: #29b473;
+.award-status-option {
+  position: relative;
   cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
-.award-review-control input:focus-visible {
-  outline: 2px solid #159c60;
+.award-status-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+.award-status-option span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.award-status-option input:checked + span {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.award-status-option input:focus-visible + span {
+  outline: 2px solid var(--green);
   outline-offset: 3px;
+}
+
+.award-status-option input:disabled + span {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .award-accordion-toggle {
@@ -3277,7 +3418,7 @@ legend {
   gap: 20px;
   width: 100%;
   min-height: 88px;
-  padding: 18px 22px 18px 0;
+  padding: 18px 0 18px 22px;
   color: inherit;
   background: transparent;
   border: 0;
@@ -3286,21 +3427,13 @@ legend {
   text-align: left;
 }
 
-.award-accordion.is-reviewed {
-  background: #e9f8ef;
-  border-color: #8acaa8;
-}
-
-.award-accordion.is-reviewed .award-accordion-header {
-  background: #e9f8ef;
+.award-accordion-state-toggle {
+  width: auto;
+  padding: 18px 22px 18px 8px;
 }
 
 .award-accordion-header:hover {
   background: #f5f9fb;
-}
-
-.award-accordion.is-reviewed .award-accordion-header:hover {
-  background: #dcf1e5;
 }
 
 .award-accordion-toggle:focus-visible {
@@ -3317,12 +3450,8 @@ legend {
   background: #fff;
 }
 
-.award-accordion.is-reviewed.is-open .award-accordion-body {
-  background: #e9f8ef;
-}
-
 .award-review-error {
-  margin: 0 22px 16px 56px;
+  margin: 0 22px 16px;
 }
 
 .award-accordion-heading {
@@ -3438,6 +3567,171 @@ legend {
 
 .awards-filter label {
   min-width: 220px;
+}
+
+.award-print-dialog {
+  width: min(780px, calc(100vw - 32px));
+  max-height: min(88dvh, 900px);
+  padding: 24px;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 28%);
+}
+
+.award-print-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.award-print-heading,
+.award-print-list-heading,
+.award-print-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.award-print-heading h2 {
+  margin: 4px 0 0;
+}
+
+.award-print-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 24px 0;
+}
+
+.award-print-controls > label {
+  display: grid;
+  gap: 6px;
+  min-width: 220px;
+  font-weight: 700;
+}
+
+.award-print-ready-filter,
+.award-print-formats label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.award-print-list-heading {
+  margin-bottom: 10px;
+}
+
+.award-print-list-heading > div {
+  display: flex;
+  gap: 10px;
+}
+
+.award-print-list-heading .text-button {
+  padding: 4px 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.award-print-items {
+  max-height: 40dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.award-print-item {
+  display: grid;
+  grid-template-columns: auto minmax(140px, 1fr) auto minmax(140px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.award-print-item:last-child {
+  border-bottom: 0;
+}
+
+.award-print-item-name {
+  font-weight: 700;
+}
+
+.award-print-item > :last-child {
+  text-align: right;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.award-print-item .is-ready,
+.award-print-item .is-awarded {
+  color: #087d4c;
+}
+
+.award-print-item .is-working {
+  color: var(--muted);
+}
+
+.award-print-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 20px 0 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.award-print-formats legend {
+  padding-right: 12px;
+  font-weight: 800;
+}
+
+.award-print-warning {
+  margin: 16px 0 0;
+  color: #a74c00;
+  font-weight: 700;
+}
+
+.award-print-actions {
+  margin-top: 20px;
+}
+
+@media (max-width: 620px) {
+  .award-print-item {
+    grid-template-columns: auto 1fr;
+  }
+
+  .award-print-item > :last-child {
+    text-align: left;
+  }
+}
+
+@media (max-width: 960px) {
+  .award-accordion-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .award-review-controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    padding: 0 22px 16px;
+  }
+
+  .award-accordion-state-toggle {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
 
 .award-category-grid,
@@ -3651,7 +3945,16 @@ legend {
 
 .preview-result > span:nth-child(2) {
   display: grid;
+  min-width: 0;
   gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.preview-result > span:nth-child(2) > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .preview-result small {
@@ -3699,19 +4002,21 @@ legend {
   align-items: center;
   justify-content: center;
   width: 180px;
-  min-height: 46px;
-  padding: 7px 10px;
+  min-height: 42px;
+  padding: 8px 12px;
   border: 1px solid #dedede;
   border-radius: 3px;
   font-family: Archivo, Arial, sans-serif;
   font-size: 0.78rem;
   font-weight: 800;
+  line-height: 1.2;
   text-align: center;
 }
 
 .result-sport-row .result-sport-status-empty {
   color: #485463;
-  background: #f5f5f5;
+  background: #eceff2;
+  border-color: #d3d9df;
 }
 
 .result-sport-row .result-sport-status-in-progress {
@@ -3722,14 +4027,14 @@ legend {
 
 .result-sport-row .result-sport-status-preliminary {
   color: #775800;
-  background: #fff6d7;
-  border-color: #eadca7;
+  background: #fff4cb;
+  border-color: #eadc9d;
 }
 
 .result-sport-row .result-sport-status-final {
-  color: #086c40;
+  color: #067442;
   background: #e6f6ec;
-  border-color: #bddfcb;
+  border-color: #bce8ce;
 }
 
 .result-sport-row > div:last-child,
@@ -4283,6 +4588,108 @@ legend {
   margin-top: 22px;
 }
 
+.public-sport-sex-tabs {
+  margin-top: 22px;
+}
+
+.school-selection {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.school-selection legend {
+  padding: 0 6px;
+  font-weight: 800;
+}
+
+.school-selection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px 16px;
+  margin: 12px 0 18px;
+}
+
+.school-selection-grid .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.school-catalog-list {
+  display: grid;
+  gap: 12px;
+}
+
+.event-school-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.event-school-card {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.event-school-card h3 {
+  margin: 0 0 8px;
+}
+
+.event-school-card p {
+  margin: 6px 0;
+}
+
+.event-school-card .report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.school-catalog-form {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(120px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.school-catalog-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.school-catalog-form > .secondary-button {
+  grid-column: 1 / -1;
+  justify-self: end;
+  width: auto;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.school-catalog-form :is(.form-error, .form-success) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .school-catalog-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.public-sport-sex-tabs + .public-result-groups .public-result-category {
+  margin-top: 0;
+}
+
 .public-table-scroll {
   overflow-x: auto;
   background: white;
@@ -4294,6 +4701,23 @@ legend {
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
+}
+
+.school-participants-table {
+  width: auto;
+  min-width: 0;
+  table-layout: fixed;
+  border-right: 1px solid var(--line);
+}
+
+.school-participants-id {
+  width: 8ch;
+}
+.school-participants-name {
+  width: 42ch;
+}
+.school-participants-sex {
+  width: 7ch;
 }
 
 .public-results-table th,
@@ -4326,6 +4750,14 @@ legend {
   background: #f7f8f9;
 }
 
+.public-results-table .team-result-start > td {
+  border-top: 2px solid var(--line);
+}
+
+.public-results-table .team-result-shared {
+  vertical-align: middle;
+}
+
 .report-actions,
 .report-tabs,
 .public-report-links {
@@ -4354,6 +4786,25 @@ legend {
 .public-report-links a:hover {
   color: white;
   background: var(--navy);
+}
+
+.management-shell[data-appearance="light"] .awards-view-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 18px;
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+  font-weight: 800;
+}
+
+.management-shell[data-appearance="light"]
+  .awards-view-tabs
+  a:not(.active):hover,
+.management-shell[data-appearance="light"] .awards-view-tabs a:focus-visible {
+  border-color: var(--green);
+  outline-color: var(--green);
 }
 
 .report-search {
@@ -4456,16 +4907,16 @@ legend {
   position: sticky;
   z-index: 3;
   left: 70px;
-  width: 125px;
-  min-width: 125px;
-  max-width: 125px;
+  width: 220px;
+  min-width: 220px;
+  max-width: 220px;
   text-align: left;
 }
 .school-report th:nth-child(3),
 .school-report td:nth-child(3) {
   position: sticky;
   z-index: 3;
-  left: 195px;
+  left: 290px;
   width: 80px;
   min-width: 80px;
   max-width: 80px;
@@ -4494,6 +4945,23 @@ legend {
   height: 98px;
   min-width: 108px;
   padding: 8px 6px;
+}
+
+.school-report.school-report-compact {
+  width: max-content;
+  table-layout: auto;
+}
+
+.school-report-compact th.sport-column,
+.school-report-compact td:nth-child(n + 4),
+.wide-report-table.school-report-compact th.sport-column {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.school-report-compact .report-sport-name {
+  white-space: nowrap;
 }
 
 .wide-report-table.school-report td:nth-child(n + 4) {
@@ -4552,7 +5020,7 @@ legend {
   width: var(--participant-school-width);
   min-width: var(--participant-school-width);
   max-width: var(--participant-school-width);
-  text-align: left;
+  text-align: center;
 }
 .participant-report th:nth-child(5),
 .participant-report td:nth-child(5) {
@@ -4565,10 +5033,18 @@ legend {
   min-width: 75px;
   max-width: 75px;
 }
+
+.participant-report thead th:nth-child(-n + 5) {
+  z-index: 4;
+}
 .participant-report tbody tr:not(.virtual-spacer) td {
   height: 39px;
   overflow: hidden;
   white-space: nowrap;
+  /* Keep separators inside sticky cells so scrolling cannot cover them. */
+  box-shadow:
+    inset 0 -1px 0 var(--line),
+    inset -1px 0 0 var(--line);
 }
 .participant-report .virtual-spacer td {
   position: static;
@@ -4752,6 +5228,17 @@ legend {
   padding: 30px;
 }
 
+.event-settings-page .event-status-panel {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 30px;
+}
+
+.event-settings-page .event-status-panel :is(h2, p) {
+  margin: 0;
+}
+
 .event-settings-page .danger-zone :is(h2, p) {
   margin: 0;
 }
@@ -4831,10 +5318,75 @@ legend {
 
 .activity-ranking-table {
   min-width: 760px;
+  table-layout: fixed;
+}
+
+.activity-ranking-table thead th:nth-child(1) {
+  width: 9%;
+}
+
+.activity-ranking-table thead th:nth-child(2) {
+  width: 18%;
+}
+
+.activity-ranking-table thead th:nth-child(3),
+.activity-ranking-table thead th:nth-child(5) {
+  width: 14%;
+}
+
+.activity-ranking-table thead th:nth-child(4) {
+  width: 17%;
+}
+
+.activity-ranking-table thead th:nth-child(6) {
+  width: 28%;
+}
+
+.activity-ranking-table :is(th, td) {
+  text-align: center;
+}
+
+.activity-ranking-table :is(th, td):nth-child(2) {
+  text-align: left;
 }
 
 .activity-ranking-table tbody tr:hover {
   background: var(--green-soft);
+}
+
+.staff-report-page .activity-ranking-scroll {
+  border-radius: 3px;
+}
+
+.staff-report-page .activity-ranking-table th,
+.staff-report-page .activity-ranking-table td {
+  padding: 9px 10px;
+  border-right: 1px solid var(--line);
+  text-align: center;
+}
+
+.staff-report-page .activity-ranking-table tr > :last-child {
+  border-right: 0;
+}
+
+.staff-report-page .activity-ranking-table thead th {
+  color: var(--navy);
+  background: #f3f6f8;
+}
+
+.staff-report-page .activity-ranking-table th:nth-child(2) {
+  text-align: left;
+}
+
+.staff-report-page .activity-ranking-table tbody th {
+  position: static;
+  color: var(--navy);
+  background: #fbfcfd;
+  font-size: inherit;
+}
+
+.staff-report-page .activity-ranking-table tbody td:first-child {
+  background: #fbfcfd;
 }
 
 .activity-ranking-section > .empty-state {
@@ -6187,10 +6739,6 @@ legend {
 .festival-sport-open:hover {
   text-decoration: underline;
 }
-.festival-sport-open span {
-  margin-left: 4px;
-  font-size: 1.2rem;
-}
 .festival-unavailable {
   color: #666;
 }
@@ -6464,6 +7012,32 @@ legend {
 
 .medal-leader-table {
   min-width: 690px;
+  table-layout: fixed;
+}
+
+.medal-leader-table th:nth-child(1) {
+  width: 9%;
+}
+
+.medal-leader-table th:nth-child(2) {
+  width: 8%;
+}
+
+.medal-leader-table th:nth-child(3) {
+  width: 26%;
+}
+
+.medal-leader-table th:nth-child(4) {
+  width: 17%;
+}
+
+.medal-leader-table th:nth-child(n + 5) {
+  width: 10%;
+}
+
+.medal-leader-table th:nth-child(-n + 2),
+.medal-leader-table td:nth-child(-n + 2) {
+  text-align: center;
 }
 
 .medal-leader-table th:nth-child(n + 5),
@@ -6773,10 +7347,6 @@ legend {
   background: #d5f1e0;
 }
 
-.representative-deadlines-list .representative-deadline-mvp {
-  background: #fff7d2;
-}
-
 .representative-deadline-mvp a span {
   grid-column: 3;
 }
@@ -6817,6 +7387,17 @@ legend {
     ),
     linear-gradient(180deg, rgb(17 20 20 / 28%), rgb(17 20 20 / 72%)),
     url("/login/avalehe-pilt.jpg") center / cover no-repeat;
+}
+
+.management-home--representative {
+  background-color: #111414;
+  background-image:
+    linear-gradient(90deg, rgb(17 20 20 / 35%), rgb(17 20 20 / 20%)),
+    linear-gradient(180deg, rgb(17 20 20 / 12%), rgb(17 20 20 / 48%)),
+    url("/login/esindaja-uritus.jpg");
+  background-position: center;
+  background-size: cover, cover, contain;
+  background-repeat: no-repeat;
 }
 
 .management-home-inner {
@@ -6874,6 +7455,10 @@ legend {
     min-height: calc(100svh - 120px);
     padding: 32px 0 56px;
     background-position: 60% center;
+  }
+
+  .management-home--representative {
+    background-position: center;
   }
 
   .management-home-inner {
@@ -7447,7 +8032,7 @@ legend {
 }
 
 .lodging-room-accordion .lodging-info-field textarea {
-  min-height: 84px;
+  min-height: 42px;
   resize: vertical;
 }
 
@@ -7875,7 +8460,7 @@ legend {
   .primary-button {
   color: var(--accent-foreground);
   background: var(--green);
-  border-color: #111;
+  border-color: var(--green);
 }
 
 .representative-portal-body:not(:has(.representative-lodging-content))
@@ -8291,6 +8876,26 @@ legend {
   filter: brightness(1.08);
 }
 
+.management-content .new-event-form:focus-within {
+  border-color: var(--line);
+}
+
+.management-content .new-event-form .create-event-submit {
+  min-height: 54px;
+  padding: 13px 22px;
+  color: #111;
+  background: var(--brand-action-gradient);
+  border-color: transparent;
+  font:
+    800 1rem/1.25 Archivo,
+    Arial,
+    sans-serif;
+}
+
+.management-content .new-event-form .create-event-submit:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
 .management-content:not(
     :has(.representative-portal, .management-public-results)
   )
@@ -8312,6 +8917,15 @@ legend {
   border: 1px solid var(--line);
   border-radius: 3px;
   box-shadow: none;
+}
+
+.management-shell[data-appearance="light"]
+  .management-content
+  .awards-view-tabs
+  a.active {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
 }
 
 .management-content:not(
@@ -8882,6 +9496,17 @@ legend {
   background: #f5f5f5;
 }
 
+.festival-results
+  .festival-sport-list
+  :is(.festival-status, .festival-unavailable) {
+  padding: 0;
+  color: #171717;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .festival-results .festival-sport-open:hover {
   background: var(--accent-dark);
   border-color: var(--accent-dark);
@@ -9059,20 +9684,28 @@ legend {
   margin-top: 0;
 }
 
-.reported-errors-page .tab-nav {
+.reported-errors-page .reported-errors-tabs {
+  margin-bottom: 0;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 
-.reported-errors-page .tab-nav a {
-  min-height: 42px;
-  border-radius: 3px;
+.reported-errors-page .system-issue-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
 }
 
-.reported-errors-page .tab-nav a.primary-button {
-  color: #fff;
-  background: var(--navy);
-  border-color: var(--navy);
+.reported-errors-page .system-issue-filters label {
+  display: grid;
+  gap: 6px;
+}
+
+@media (max-width: 850px) {
+  .reported-errors-page .system-issue-filters {
+    grid-template-columns: repeat(2, minmax(160px, 1fr));
+  }
 }
 
 .reported-errors-page .result-error-report,
@@ -9089,6 +9722,176 @@ legend {
 .reported-errors-page .result-error-report-heading {
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
+}
+
+.reported-errors-page .system-issue {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
+}
+
+.reported-errors-page .system-issue .result-error-report-heading {
+  grid-column: 1 / -1;
+  padding-bottom: 7px;
+}
+
+.reported-errors-page .system-issue > p {
+  grid-column: 1;
+}
+
+.reported-errors-page .system-issue .system-issue-actions {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: end;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.reported-errors-page .system-issue .system-issue-actions :is(a, button) {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+.reported-errors-page .reported-error-card {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
+}
+
+.reported-errors-page .reported-error-card .result-error-report-heading {
+  grid-column: 1 / -1;
+  padding-bottom: 7px;
+}
+
+.reported-errors-page .reported-error-card .result-error-fields {
+  grid-column: 1;
+  align-self: center;
+  gap: 4px;
+}
+
+.reported-errors-page .reported-error-card .result-error-fields > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.reported-errors-page .reported-error-card .result-error-fields dt {
+  flex: 0 0 108px;
+}
+
+.reported-errors-page .reported-error-card .result-error-fields dd {
+  min-width: 0;
+}
+
+.reported-errors-page .reported-error-card .result-error-note-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reported-errors-page .reported-error-card .result-error-note-form {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.reported-errors-page .reported-error-card .result-error-note-details {
+  flex: 0 0 auto;
+  max-width: none;
+}
+
+.reported-errors-page .reported-error-card .result-error-note-details > summary,
+.reported-errors-page .reported-error-card .result-error-resolve-button {
+  min-height: 36px;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+.reported-errors-page .reported-error-card .result-error-card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 3px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.reported-errors-page
+  .reported-error-card
+  .result-error-note-details
+  > summary {
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  background: transparent;
+}
+
+.reported-errors-page
+  .reported-error-card
+  .result-error-note-details
+  > summary::before {
+  margin-right: 6px;
+  color: var(--muted);
+  content: "▸";
+}
+
+.reported-errors-page
+  .reported-error-card
+  .result-error-note-details[open]
+  > summary::before {
+  content: "▾";
+}
+
+.reported-errors-page .reported-error-card .result-error-number {
+  min-height: 30px;
+  color: var(--ink);
+  background: var(--green-soft);
+}
+
+.reported-errors-page
+  .reported-error-card
+  .result-error-note-form:has(details[open]) {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.reported-errors-page .reported-error-card .result-error-note-details[open] {
+  flex: 1 1 280px;
+  max-width: 520px;
+}
+
+@media (max-width: 900px) {
+  .reported-errors-page :is(.system-issue, .reported-error-card) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reported-errors-page .system-issue .system-issue-actions {
+    grid-column: 1;
+    grid-row: auto;
+    flex-wrap: wrap;
+  }
+
+  .reported-errors-page .reported-error-card .result-error-note-form {
+    grid-column: 1;
+    grid-row: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 .reported-errors-page .result-error-fields {
@@ -9120,4 +9923,730 @@ legend {
 
 .reported-errors-page .resolved-error-reports > summary {
   padding: 18px 24px;
+}
+
+.reported-errors-page .resolved-error-reports {
+  background: transparent;
+}
+
+.school-name-with-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+.school-result-logo {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 3px;
+  padding: 2px;
+}
+
+.festival-results .search-matches.with-sport {
+  overflow-x: auto;
+}
+.festival-results .search-matches.with-sport .search-match-heading,
+.festival-results .search-matches.with-sport a {
+  grid-template-columns:
+    60px minmax(140px, 1.3fr) minmax(140px, 1.3fr) minmax(110px, 1fr)
+    minmax(90px, 0.8fr);
+  min-width: 620px;
+}
+.festival-results
+  .search-matches.with-sport.has-performance-points
+  .search-match-heading,
+.festival-results .search-matches.with-sport.has-performance-points a {
+  grid-template-columns:
+    60px minmax(140px, 1.3fr) minmax(140px, 1.3fr) minmax(110px, 1fr)
+    minmax(90px, 0.8fr) minmax(110px, 0.8fr);
+  min-width: 750px;
+}
+
+/* Allocation tabs follow the shared management button styles. */
+.management-shell .lodging-section-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 3px;
+}
+.management-shell .lodging-section-tabs a[aria-current="page"] {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
+}
+.management-shell .lodging-section-tabs a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.management-shell
+  .lodging-allocation-list
+  .lodging-unit-block
+  > .lodging-allocation-row:last-child {
+  border-bottom: 0;
+}
+
+.festival-results,
+.staff-report-page {
+  --report-table-line: #dcdcdc;
+  --report-table-surface: #fff;
+  --report-table-heading: #f5f5f5;
+  --report-table-ink: #171717;
+  --report-table-hover: #f7fbf9;
+}
+.management-shell[data-appearance="dark"] .staff-report-page {
+  --report-table-line: var(--line);
+  --report-table-surface: var(--surface);
+  --report-table-heading: #23272b;
+  --report-table-ink: var(--ink);
+  --report-table-hover: var(--green-soft);
+}
+/* Shared public activity table appearance across ranking, schools and leaders. */
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(.public-table-scroll, .wide-report-scroll, .award-table-wrap) {
+  border: 1px solid var(--report-table-line);
+  border-radius: 4px;
+  background: var(--report-table-surface);
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(
+    .activity-ranking-table,
+    .wide-report-table:not(.participant-report),
+    .award-table
+  ) {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(
+    .activity-ranking-table,
+    .wide-report-table:not(.participant-report),
+    .award-table
+  )
+  :is(th, td) {
+  padding: 10px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--report-table-line);
+  border-right: 1px solid var(--report-table-line);
+  text-align: center;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(
+    .activity-ranking-table,
+    .wide-report-table:not(.participant-report),
+    .award-table
+  )
+  tr
+  > :last-child {
+  border-right: 0;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(
+    .activity-ranking-table,
+    .wide-report-table:not(.participant-report),
+    .award-table
+  )
+  thead
+  th {
+  color: var(--report-table-ink);
+  background: var(--report-table-heading);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(
+    .activity-ranking-table,
+    .wide-report-table:not(.participant-report),
+    .award-table
+  )
+  tbody
+  :is(th, td) {
+  color: var(--report-table-ink);
+  background: var(--report-table-surface);
+  font-size: inherit;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  .activity-ranking-table
+  tbody
+  th {
+  position: static;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(.activity-ranking-table, .school-report)
+  tr
+  > :nth-child(2),
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  .award-table
+  tr
+  > :is(:nth-child(3), :nth-child(4)) {
+  text-align: left;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(
+    .activity-ranking-table,
+    .wide-report-table:not(.participant-report),
+    .award-table
+  )
+  tbody
+  tr:last-child
+  > * {
+  border-bottom: 0;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  :is(
+    .activity-ranking-table,
+    .wide-report-table:not(.participant-report),
+    .award-table
+  )
+  tbody
+  tr:hover
+  > * {
+  background: var(--report-table-hover);
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  .activity-ranking-section,
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  .activity-ranking-section
+  > .panel-heading-row {
+  background: transparent;
+}
+:is(
+    .festival-results .public-activity-panel,
+    .festival-results .public-report-panel,
+    .staff-report-page
+  )
+  .school-name-with-logo {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+:is(.festival-results, .staff-report-page) .public-activity-top .award-table {
+  table-layout: fixed;
+}
+:is(.festival-results, .staff-report-page)
+  .public-activity-top
+  .award-table
+  th:nth-child(1),
+:is(.festival-results, .staff-report-page)
+  .public-activity-top
+  .award-table
+  th:nth-child(2) {
+  width: 10%;
+}
+:is(.festival-results, .staff-report-page)
+  .public-activity-top
+  .award-table
+  th:nth-child(3) {
+  width: 30%;
+}
+:is(.festival-results, .staff-report-page)
+  .public-activity-top
+  .award-table
+  th:nth-child(4) {
+  width: 35%;
+}
+:is(.festival-results, .staff-report-page)
+  .public-activity-top
+  .award-table
+  th:nth-child(5) {
+  width: 15%;
+}
+
+.school-name-with-logo {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+}
+.school-name-text {
+  display: block;
+  min-width: 0;
+  max-width: 26ch;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+/* Virtualized participant rows retain their measured single-line height. */
+.participant-report .school-name-text {
+  max-width: none;
+  white-space: nowrap;
+}
+
+.staff-report-page .report-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 3px;
+}
+.staff-report-page .report-tabs a.active {
+  color: var(--accent-foreground);
+  background: var(--green);
+  border-color: var(--green);
+}
+.staff-report-page .report-tabs a:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+.event-statistic-sport-name {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.event-statistic-sport-number {
+  flex: 0 0 2ch;
+  color: var(--green);
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 1.8rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.participant-report-top-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.participant-report-top-scroll > div {
+  height: 1px;
+}
+.wide-report-table.participant-report {
+  width: max-content;
+}
+.wide-report-table.participant-report th.sport-column,
+.wide-report-table.participant-report
+  tbody
+  tr:not(.virtual-spacer)
+  td:nth-child(n + 6) {
+  min-width: 0;
+  width: auto;
+  padding-inline: 8px;
+}
+.participant-report .report-sport-name {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.final-round-label {
+  display: inline-block;
+  margin-left: 0.6em;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--teal, #00858a);
+}
+.final-round-row {
+  margin-block: 12px;
+}
+
+.clear-results-choices {
+  display: grid;
+  gap: 12px;
+  margin-block: 20px;
+}
+.clear-results-choices button {
+  white-space: normal;
+  text-align: left;
+}
+
+.staff-results-page .result-entry-card {
+  container-type: inline-size;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface, #fff);
+}
+.management-content
+  .staff-results-page
+  .result-entry-card
+  > form.result-entry-row {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.staff-results-page .result-entry-card > .result-row-actions {
+  margin-top: 10px;
+  gap: 8px;
+}
+.staff-results-page .result-entry-card > .result-row-actions :is(button, a) {
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+}
+.staff-results-page .result-entry-card > :is(.row-warning, .form-error) {
+  margin: 0 0 8px;
+}
+.staff-results-page .result-entry-card .result-place-hint {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+@container (min-width: 660px) {
+  .management-content
+    .staff-results-page
+    .result-entry-card
+    > form.result-entry-row {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 20px;
+  }
+  .staff-results-page .result-entry-card .result-entry-identity {
+    grid-column: auto;
+    align-self: start;
+  }
+}
+
+/* Shared compact layout for all result-entry types. */
+.management-content .staff-results-page :is(.non-stop-row, .final-round-row) {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface, #fff);
+  color: var(--ink);
+  box-shadow: none;
+}
+.staff-results-page
+  :is(.result-entry-fields, .non-stop-row form, .final-round-row > fieldset) {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.management-content .staff-results-page .final-round-row > fieldset {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+.staff-results-page
+  :is(.result-entry-fields, .non-stop-row form, .final-round-row > fieldset)
+  > label:not(.checkbox-label) {
+  flex: 0 1 140px;
+  min-width: 0;
+  max-width: 100%;
+}
+.staff-results-page .final-round-row > fieldset > label:has(.app-select) {
+  flex-basis: 230px;
+}
+.staff-results-page .final-round-row .checkbox-label {
+  align-self: center;
+}
+.staff-results-page .result-entry-fields > .result-place-field {
+  flex-basis: 110px;
+}
+.management-content .staff-results-page :is(.time-fields, .non-stop-clock) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: 0 1 300px;
+  width: 300px;
+  max-width: 100%;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.staff-results-page :is(.time-fields, .non-stop-clock) legend {
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.staff-results-page :is(.time-fields, .non-stop-clock) label {
+  min-width: 0;
+  font-size: 0.72rem;
+}
+.staff-results-page :is(.time-fields, .non-stop-clock) input {
+  width: 100%;
+  min-width: 0;
+}
+.staff-results-page .point-segments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  flex: 1 1 100%;
+  min-width: 0;
+  gap: 8px;
+}
+.staff-results-page .point-segments label {
+  min-width: 0;
+}
+.staff-results-page .point-segments input {
+  width: 100%;
+}
+.staff-results-page .point-segments > strong {
+  grid-column: 1 / -1;
+  font-size: 0.82rem;
+}
+.staff-results-page
+  :is(.non-stop-row, .final-round-row)
+  :is(input, .form-dropdown-trigger, .form-dropdown-placeholder) {
+  color: var(--ink);
+}
+.staff-results-page .non-stop-row small {
+  color: var(--muted);
+}
+.staff-results-page .non-stop-row > p {
+  margin: 8px 0;
+  font-size: 0.82rem;
+}
+.staff-results-page .non-stop-time-hint {
+  order: 1;
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.staff-results-page
+  :is(.result-entry-fields, .non-stop-row form)
+  > .form-error {
+  flex-basis: 100%;
+}
+
+.staff-results-page .result-entry-list {
+  container: result-list / inline-size;
+}
+@container (min-width: 660px) {
+  .management-content
+    .staff-results-page
+    .result-entry-card-individual
+    > form.result-entry-row {
+    grid-template-columns: minmax(150px, 0.4fr) minmax(0, 1fr);
+    column-gap: 16px;
+  }
+}
+@container result-list (min-width: 780px) {
+  .staff-results-page .result-entry-card-individual {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px 14px;
+  }
+  .staff-results-page
+    .result-entry-card-individual
+    > :is(.row-warning, .form-error) {
+    grid-column: 1 / -1;
+  }
+  .staff-results-page .result-entry-card-individual > .result-row-actions {
+    margin-top: 0;
+  }
+}
+
+/* Keep logos in normal flow: table header cells may be static or sticky.
+   A bounded inner box prevents percentage image sizes escaping the cell. */
+.school-name-with-logo.school-logo-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 75%;
+  max-width: 135px;
+  height: 30px;
+  margin-inline: 12.5%;
+  overflow: hidden;
+  vertical-align: middle;
+  line-height: 0;
+}
+.school-logo-only .school-result-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  flex: 0 1 auto;
+  object-fit: contain;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.participant-report tbody tr:not(.virtual-spacer) td:has(> .school-logo-only) {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.participant-report .school-name-with-logo.school-logo-only {
+  height: 23.25px;
+}
+
+.public-event-results .school-name-with-logo.school-logo-only {
+  display: flex;
+  justify-content: flex-start;
+  margin-inline: 0 auto;
+}
+.public-event-results .school-result-logo {
+  object-position: left center;
+}
+
+/* Summary reports center school logos in both public and management views. */
+:is(.public-event-results, .management-shell[data-appearance])
+  :is(.public-activity-panel, .public-report-panel, .staff-report-page)
+  .school-name-with-logo.school-logo-only {
+  display: flex;
+  justify-content: center;
+  margin-inline: auto;
+}
+
+:is(.public-event-results, .management-shell[data-appearance])
+  :is(.public-activity-panel, .public-report-panel, .staff-report-page)
+  .school-logo-only
+  .school-result-logo {
+  object-position: center;
+}
+
+:is(.public-event-results, .management-shell[data-appearance])
+  :is(.public-activity-panel, .public-report-panel, .staff-report-page)
+  .school-short-name {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Individual sports keep school logos left-aligned, unlike summary reports. */
+:is(.public-event-results, .management-shell[data-appearance])
+  .sport-results-table
+  .school-name-with-logo.school-logo-only {
+  display: flex;
+  justify-content: flex-start;
+  margin-inline: 0 auto;
+}
+:is(.public-event-results, .management-shell[data-appearance])
+  .sport-results-table
+  .school-logo-only
+  .school-result-logo {
+  object-position: left center;
+}
+
+.representative-portal .representative-results-accordion > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink);
+}
+.representative-results-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.representative-results-accordion > summary::before {
+  content: "▸";
+}
+.representative-results-accordion[open] > summary::before {
+  content: "▾";
+}
+.representative-results-accordion > summary strong {
+  flex: 1;
+  min-width: 0;
+}
+.representative-results-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.representative-results-accordion > summary:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 5px;
+}
+.representative-results-accordion[open] > .public-table-scroll {
+  margin-top: 18px;
+}
+
+.lodging-unit-tabs .lodging-school-total {
+  margin-left: auto;
+  align-self: center;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Guest identity fields remain together in every lodging editor. */
+.lodging-guest-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+}
+.lodging-guest-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 0.7fr);
+  gap: 12px;
+}
+.lodging-guest-fields label {
+  min-width: 0;
+}
+.lodging-room-form .lodging-info-field {
+  grid-column: 1 / -1;
+  width: 50%;
+}
+.lodging-room-form > .row-warning {
+  grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+  .lodging-room-form .lodging-info-field {
+    width: 100%;
+  }
+  .lodging-guest-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lodging-guest-fields > .lodging-guest-warning {
+  grid-column: 1 / -1;
+  min-height: 28px;
+  margin: 0;
 }

@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
-import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
+import { useEffect, useRef, useState } from "react";
 import { saveLodgingRoomAction } from "./actions";
 
 export function LodgingRoomForm({
@@ -11,6 +10,7 @@ export function LodgingRoomForm({
   capacity,
   extraBed,
   guests,
+  birthDates,
   info,
   wantsThursday,
   editable,
@@ -22,16 +22,102 @@ export function LodgingRoomForm({
   capacity: number;
   extraBed: boolean;
   guests: Record<number, string>;
+  birthDates: Record<number, string>;
   info: string;
   wantsThursday: boolean;
   editable: boolean;
   expanded?: boolean;
 }) {
-  const [state, action, pending] = useActionState(saveLodgingRoomAction, {});
-  const onSubmit = usePersistentFormSubmit(action);
+  const [guestNames, setGuestNames] = useState(guests);
+  const [guestBirthDates, setGuestBirthDates] = useState(birthDates);
+  const [checkedSlots, setCheckedSlots] = useState<Record<number, boolean>>(
+    () =>
+      Object.fromEntries(
+        Object.keys({ ...guests, ...birthDates }).map((slot) => [slot, true]),
+      ),
+  );
+  const formRef = useRef<HTMLFormElement>(null);
+  const saved = useRef("");
+  const busy = useRef(false);
+  const queued = useRef<FormData | null>(null);
+  const [state, setState] = useState<{ error?: string }>({});
+  const [pending, setPending] = useState(false);
+  const fingerprint = (data: FormData) => JSON.stringify([...data.entries()]);
+
+  useEffect(() => {
+    if (formRef.current)
+      saved.current = fingerprint(new FormData(formRef.current));
+    const warn = (event: BeforeUnloadEvent) => {
+      if (
+        busy.current ||
+        (formRef.current &&
+          saved.current !== fingerprint(new FormData(formRef.current)))
+      ) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+
+  async function save() {
+    if (!formRef.current || !editable) return;
+    const invalidDate = Array.from(
+      formRef.current.querySelectorAll<HTMLInputElement>('input[type="date"]'),
+    ).find((input) => !input.validity.valid);
+    if (invalidDate) {
+      setState({ error: "Sisesta korrektne sünniaeg, mis ei ole tulevikus." });
+      return;
+    }
+    queued.current = new FormData(formRef.current);
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      while (queued.current) {
+        const data = queued.current;
+        queued.current = null;
+        const snapshot = fingerprint(data);
+        if (snapshot === saved.current) continue;
+        const result = await saveLodgingRoomAction({}, data);
+        if (result.error) {
+          setState(result);
+          queued.current = null;
+          break;
+        }
+        saved.current = snapshot;
+        setState({});
+      }
+    } catch {
+      setState({
+        error: "Salvestamine ebaõnnestus. Valikud on alles; proovi uuesti.",
+      });
+      queued.current = null;
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
   const slots = capacity + (extraBed ? 1 : 0);
   return (
-    <form action={action} onSubmit={onSubmit} className="lodging-room-form">
+    <form
+      ref={formRef}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+      className="lodging-room-form"
+      onBlur={(event) => {
+        if (
+          event.target instanceof HTMLTextAreaElement ||
+          (event.target instanceof HTMLInputElement &&
+            event.target.type !== "checkbox")
+        )
+          void save();
+      }}
+    >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="bookingId" type="hidden" value={bookingId} />
       <input name="roomId" type="hidden" value={roomId} />
@@ -39,19 +125,75 @@ export function LodgingRoomForm({
         {Array.from({ length: slots }, (_, index) => {
           const slot = index + 1;
           return (
-            <label key={slot}>
-              {slot > capacity
-                ? "Lisavoodi"
-                : expanded
-                  ? `Ööbija ${slot}`
-                  : `Koht ${slot}`}
-              <input
-                defaultValue={guests[slot] ?? ""}
-                disabled={!editable}
-                name={`guest_${slot}`}
-                placeholder="Ööbija nimi"
-              />
-            </label>
+            <div className="lodging-guest-fields" key={slot}>
+              <label>
+                {slot > capacity
+                  ? "Lisavoodi"
+                  : expanded
+                    ? `Ööbija ${slot}`
+                    : `Koht ${slot}`}
+                <input
+                  defaultValue={guests[slot] ?? ""}
+                  onChange={(event) =>
+                    setGuestNames((current) => ({
+                      ...current,
+                      [slot]: event.target.value,
+                    }))
+                  }
+                  onBlur={() =>
+                    setCheckedSlots((current) => ({ ...current, [slot]: true }))
+                  }
+                  disabled={!editable}
+                  name={`guest_${slot}`}
+                  placeholder="Ööbija nimi"
+                />
+              </label>
+              <label>
+                Sünniaeg
+                <input
+                  type="date"
+                  lang="et-EE"
+                  name={`birthDate_${slot}`}
+                  defaultValue={birthDates[slot] ?? ""}
+                  onChange={(event) =>
+                    setGuestBirthDates((current) => ({
+                      ...current,
+                      [slot]: event.target.value,
+                    }))
+                  }
+                  onBlur={() =>
+                    setCheckedSlots((current) => ({ ...current, [slot]: true }))
+                  }
+                  disabled={!editable}
+                  max={new Date().toLocaleDateString("sv-SE", {
+                    timeZone: "Europe/Tallinn",
+                  })}
+                  onClick={(event) => event.currentTarget.showPicker?.()}
+                />
+              </label>
+              <p
+                className="row-warning lodging-guest-warning"
+                role="status"
+                style={{
+                  visibility:
+                    checkedSlots[slot] &&
+                    Boolean(guestNames[slot]?.trim()) !==
+                      Boolean(guestBirthDates[slot])
+                      ? "visible"
+                      : "hidden",
+                }}
+              >
+                {checkedSlots[slot] &&
+                Boolean(guestNames[slot]?.trim()) !==
+                  Boolean(guestBirthDates[slot]) ? (
+                  <>
+                    {guestNames[slot]?.trim()
+                      ? "Sünniaeg on lisamata."
+                      : "Ööbija nimi on lisamata."}
+                  </>
+                ) : null}
+              </p>
+            </div>
           );
         })}
       </div>
@@ -62,7 +204,7 @@ export function LodgingRoomForm({
             defaultValue={info}
             disabled={!editable}
             name="info"
-            rows={3}
+            rows={1}
           />
         ) : (
           <input defaultValue={info} disabled={!editable} name="info" />
@@ -74,16 +216,16 @@ export function LodgingRoomForm({
           disabled={!editable}
           name="wantsThursday"
           type="checkbox"
+          onChange={() => void save()}
         />
         {expanded ? "Saabumine neljapäeval" : "Soovin tulla neljapäeval"}
       </label>
-      {editable ? (
+      {editable && state.error ? (
         <button className="secondary-button" disabled={pending} type="submit">
-          {pending ? "Salvestan…" : "Salvesta tuba"}
+          {pending ? "Salvestan…" : "Proovi uuesti"}
         </button>
       ) : null}
       {state.error ? <p className="form-error">{state.error}</p> : null}
-      {state.success ? <p className="form-success">{state.success}</p> : null}
     </form>
   );
 }

@@ -3,10 +3,6 @@ import { getDatabase } from "@/db/client";
 import { auditLogs, institutions, participants } from "@/db/schema";
 import { parseParticipantWorkbook } from "@/domain/participant-import";
 
-function normalizeInstitutionName(name: string): string {
-  return name.trim().toLocaleLowerCase("et-EE").replace(/\s+/g, " ");
-}
-
 type ImportSummary = {
   imported: number;
   valid: number;
@@ -17,10 +13,22 @@ type ImportSummary = {
 
 export async function importParticipants(input: {
   eventId: string;
+  institutionId: string;
   actorUserId: string;
   file: ArrayBuffer;
 }): Promise<ImportSummary> {
   const db = getDatabase();
+  const [school] = await db
+    .select({ id: institutions.id, name: institutions.name })
+    .from(institutions)
+    .where(
+      and(
+        eq(institutions.id, input.institutionId),
+        eq(institutions.eventId, input.eventId),
+      ),
+    )
+    .limit(1);
+  if (!school) throw new Error("Valitud kõrgkooli ei leitud ürituselt.");
   const existing = await db
     .select({ externalId: participants.externalId })
     .from(participants)
@@ -33,7 +41,11 @@ export async function importParticipants(input: {
   const existingIds = new Set(
     existing.flatMap((row) => (row.externalId ? [row.externalId] : [])),
   );
-  const parsed = await parseParticipantWorkbook(input.file, existingIds);
+  const parsed = await parseParticipantWorkbook(
+    input.file,
+    existingIds,
+    school.name,
+  );
   if (parsed.headerErrors.length > 0) {
     return {
       imported: 0,
@@ -43,38 +55,31 @@ export async function importParticipants(input: {
       rowErrors: [],
     };
   }
+  const duplicateRows = parsed.rows.filter((row) =>
+    row.errors.some(
+      (error) => error.includes("ID kordub") || error.includes("ID on juba"),
+    ),
+  );
+  if (duplicateRows.length)
+    return {
+      imported: 0,
+      valid: 0,
+      invalid: duplicateRows.length,
+      headerErrors: [],
+      rowErrors: duplicateRows.map((row) => ({
+        rowNumber: row.rowNumber,
+        errors: row.errors,
+      })),
+    };
 
   await db.transaction(async (tx) => {
-    const schoolNames = [
-      ...new Set(
-        parsed.rows.flatMap((row) =>
-          row.institutionName ? [row.institutionName] : [],
-        ),
-      ),
-    ];
-    const schoolIds = new Map<string, string>();
-    for (const name of schoolNames) {
-      const normalizedName = normalizeInstitutionName(name);
-      const [school] = await tx
-        .insert(institutions)
-        .values({ eventId: input.eventId, name, normalizedName })
-        .onConflictDoUpdate({
-          target: [institutions.eventId, institutions.normalizedName],
-          set: { name, updatedAt: new Date() },
-        })
-        .returning({ id: institutions.id });
-      schoolIds.set(normalizedName, school.id);
-    }
-
     for (const row of parsed.rows) {
       await tx.insert(participants).values({
         eventId: input.eventId,
         externalId: row.externalId,
         fullName: row.fullName,
         sex: row.sex,
-        institutionId: row.institutionName
-          ? schoolIds.get(normalizeInstitutionName(row.institutionName))
-          : null,
+        institutionId: school.id,
         comment: row.comment,
         sourceRow: row.rowNumber,
         hasImportError: row.errors.length > 0,

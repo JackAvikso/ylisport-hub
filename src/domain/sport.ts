@@ -15,6 +15,12 @@ export const sportInputSchema = z
     startsAt: z.coerce.date(),
     sexMode: z.enum(["mixed", "separate"]),
     form: z.enum(["individual", "team"]),
+    hasFinalRound: optionalBoolean.default(false),
+    allowMixedInstitutions: optionalBoolean.default(false),
+    teamMinWomen: z.preprocess(
+      (value) => (value === "" || value == null ? undefined : value),
+      z.coerce.number().int().min(0).max(50).optional(),
+    ),
     teamMinSize: z.coerce.number().int().min(2).max(50).optional(),
     teamMaxSize: z.coerce.number().int().min(2).max(50).optional(),
     pointsSegmentsCount: z.coerce.number().int().min(2).max(30).optional(),
@@ -32,6 +38,16 @@ export const sportInputSchema = z
     openToRepresentatives: optionalBoolean.default(false),
   })
   .superRefine((value, context) => {
+    if (
+      value.form === "team" &&
+      (value.teamMinWomen ?? 0) > (value.teamMaxSize ?? 0)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["teamMinWomen"],
+        message:
+          "Minimaalne naisosalejate arv ei tohi ületada võistkonna maksimumi.",
+      });
     if (value.resultType === "non_stop" && value.form !== "individual") {
       context.addIssue({
         code: "custom",
@@ -94,6 +110,9 @@ export const sportInputSchema = z
   })
   .transform((value) => ({
     ...value,
+    allowMixedInstitutions:
+      value.form === "team" && value.allowMixedInstitutions,
+    teamMinWomen: value.form === "team" ? (value.teamMinWomen ?? null) : null,
     teamMaxSize: value.form === "individual" ? null : value.teamMaxSize!,
     teamMinSize: value.form === "individual" ? null : value.teamMinSize!,
     pointsSegmentsCount:

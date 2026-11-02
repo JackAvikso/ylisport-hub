@@ -1,3 +1,4 @@
+import { displayBirthDate } from "@/lodging/guest";
 import ExcelJS from "exceljs";
 import { lodgingRoomName } from "@/lodging/room-name";
 
@@ -12,6 +13,7 @@ export type LodgingExportRoom = {
   capacity: number;
   extraBed: boolean;
   guests: Record<number, string>;
+  birthDates?: Record<number, string>;
 };
 
 const navy = "FF082744";
@@ -51,15 +53,16 @@ export async function createLodgingXlsx(input: {
       { width: 24 },
       { width: 14 },
       { width: 28 },
+      { width: 16 },
       { width: 28 },
       { width: 24 },
       { width: 40 },
     ];
     sheet.addRow([group.title]);
-    sheet.mergeCells("A1:F1");
+    sheet.mergeCells("A1:G1");
     sheet.getCell("A1").font = { bold: true, size: 16, color: { argb: navy } };
     sheet.addRow([`${input.eventName} · Reedest pühapäevani`]);
-    sheet.mergeCells("A2:F2");
+    sheet.mergeCells("A2:G2");
     sheet.getCell("A2").font = { italic: true, color: { argb: "FF607487" } };
     const categoryRooms = input.rooms.filter(
       (room) => room.category === group.category,
@@ -69,11 +72,15 @@ export async function createLodgingXlsx(input: {
       0,
     );
     const filled = categoryRooms.reduce(
-      (sum, room) => sum + Object.values(room.guests).filter(Boolean).length,
+      (sum, room) =>
+        sum +
+        Object.entries(room.guests).filter(
+          ([slot, name]) => name.trim() && room.birthDates?.[Number(slot)],
+        ).length,
       0,
     );
     sheet.addRow([`Täidetud ${filled}/${totalBeds} kohta`]);
-    sheet.mergeCells("A3:F3");
+    sheet.mergeCells("A3:G3");
     sheet.getCell("A3").fill = {
       type: "pattern",
       pattern: "solid",
@@ -85,6 +92,7 @@ export async function createLodgingXlsx(input: {
       "Maja/toa number",
       "Koht",
       "Ööbija nimi",
+      "Sünniaeg",
       "Majutuse saaja",
       "Periood",
       "Info",
@@ -102,7 +110,7 @@ export async function createLodgingXlsx(input: {
     for (const room of categoryRooms) {
       if (group.category !== "hotel" && room.unitName !== previousUnit) {
         const section = sheet.addRow([room.unitName]);
-        sheet.mergeCells(section.number, 1, section.number, 6);
+        sheet.mergeCells(section.number, 1, section.number, 7);
         section.fill = {
           type: "pattern",
           pattern: "solid",
@@ -118,6 +126,7 @@ export async function createLodgingXlsx(input: {
           lodgingRoomName(room),
           index > room.capacity ? "Lisavoodi" : `Koht ${index}`,
           room.guests[index] ?? "",
+          displayBirthDate(room.birthDates?.[index]),
           room.schoolName,
           room.period,
           room.info,
@@ -128,7 +137,7 @@ export async function createLodgingXlsx(input: {
           fgColor: { argb: roomIndex % 2 ? paleBlue : "FFFFFFFF" },
         };
         if (room.period === "Neljapäev–pühapäev")
-          row.getCell(5).fill = {
+          row.getCell(6).fill = {
             type: "pattern",
             pattern: "solid",
             fgColor: { argb: yellow },
@@ -148,7 +157,7 @@ export async function createLodgingXlsx(input: {
         }
       }
       const last = sheet.rowCount;
-      for (const column of [1, 4, 5, 6]) {
+      for (const column of [1, 5, 6, 7]) {
         if (last > first) sheet.mergeCells(first, column, last, column);
         sheet.getCell(first, column).alignment = {
           vertical: "middle",
@@ -161,12 +170,12 @@ export async function createLodgingXlsx(input: {
     sheet.eachRow((row) => {
       row.height = row.number === 5 ? 28 : 24;
     });
-    sheet.autoFilter = { from: "A5", to: "F5" };
+    sheet.autoFilter = { from: "A5", to: "G5" };
     sheet.addRow([]);
     const note = sheet.addRow([
-      "Kollasega on märgitud neljapäevast saabujad. Tühi nimeväli tähendab täitmata voodikohta.",
+      "Kollasega on märgitud neljapäevast saabujad. Täidetud kohal on olemas nii nimi kui ka sünniaeg.",
     ]);
-    sheet.mergeCells(note.number, 1, note.number, 6);
+    sheet.mergeCells(note.number, 1, note.number, 7);
     note.font = { italic: true, color: { argb: "FF607487" } };
   }
   return workbook.xlsx.writeBuffer();

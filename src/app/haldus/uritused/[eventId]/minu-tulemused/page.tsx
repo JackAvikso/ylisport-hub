@@ -30,18 +30,32 @@ export default async function RepresentativeResultsPage({
       </header>
       {sports.length ? (
         sports.map((sportId) => (
-          <section className="data-panel" key={sportId}>
-            <h2>
-              {data.rows.find((row) => row.sportId === sportId)?.sportName}
-            </h2>
+          <details
+            className="data-panel representative-results-accordion"
+            key={sportId}
+          >
+            <summary>
+              <strong>
+                {data.rows.find((row) => row.sportId === sportId)?.sportName}
+              </strong>
+              <span className="representative-results-count">
+                {data.rows.filter((row) => row.sportId === sportId).length}{" "}
+                tulemust
+              </span>
+            </summary>
             <div className="public-table-scroll">
               <table className="public-results-table">
                 <thead>
                   <tr>
-                    <th>Arvestus</th>
-                    <th>Võistkond / osaleja</th>
-                    <th>Tulemus</th>
                     <th>Koht</th>
+                    <th>Arvestus</th>
+                    <th>
+                      {data.rows.find((row) => row.sportId === sportId)
+                        ?.sportForm === "individual"
+                        ? "Osaleja"
+                        : "Võistkond / osaleja"}
+                    </th>
+                    <th>Tulemus</th>
                     <th>Olek</th>
                   </tr>
                 </thead>
@@ -50,6 +64,7 @@ export default async function RepresentativeResultsPage({
                     .filter((row) => row.sportId === sportId)
                     .map((row, index) => (
                       <tr key={index}>
+                        <td>{row.place}</td>
                         <td>{row.category}</td>
                         <td>
                           {row.teamName ? (
@@ -78,14 +93,13 @@ export default async function RepresentativeResultsPage({
                           ) : null}
                           {row.result}
                         </td>
-                        <td>{row.place}</td>
                         <td>{row.publication}</td>
                       </tr>
                     ))}
                 </tbody>
               </table>
             </div>
-          </section>
+          </details>
         ))
       ) : (
         <p className="data-panel empty-state">
