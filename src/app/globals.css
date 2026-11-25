@@ -2158,6 +2158,64 @@ select:focus {
   container-type: inline-size;
 }
 
+.public-event-dashboard {
+  color-scheme: dark;
+  --ink: #f2f4f7;
+  --muted: #a7b0ba;
+  --surface: #16181b;
+  --background: #0b0d0f;
+  --line: color-mix(in srgb, var(--green) 14%, #32383e);
+  min-height: 100dvh;
+  padding: clamp(16px, 4vw, 44px);
+  color: var(--ink);
+  background: var(--background);
+  font-family: Archivo, Arial, sans-serif;
+}
+
+.public-event-dashboard-content {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.public-event-dashboard .page-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.public-event-dashboard .page-header h1 {
+  color: var(--ink);
+  font:
+    400 clamp(3rem, 6vw, 4rem) / 0.98 "Bebas Neue",
+    Impact,
+    sans-serif;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.public-event-dashboard .eyebrow,
+.public-event-dashboard .event-overview-standings-score {
+  color: color-mix(in srgb, var(--green) 60%, white);
+}
+
+.public-event-dashboard .state {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.public-event-dashboard .state-active {
+  color: #9de6bd;
+  background: #173629;
+  border-color: #36694e;
+}
+
+.public-event-dashboard .state-finished {
+  color: var(--ink);
+  background: var(--surface);
+}
+
 .event-stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2225,7 +2283,7 @@ select:focus {
   grid-template-columns: minmax(0, 140px) minmax(0, 1fr) minmax(32px, auto);
   align-items: center;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: 0.87rem;
 }
 
 .event-overview-sport-bars strong {
@@ -2268,11 +2326,6 @@ select:focus {
   background: #e8ae63;
 }
 
-.event-overview-status-track .is-registration,
-.event-overview-status-list .is-registration {
-  background: #78b6ec;
-}
-
 .event-overview-status-track .is-empty,
 .event-overview-status-list .is-empty {
   background: #8793a0;
@@ -2283,7 +2336,7 @@ select:focus {
   display: grid;
   gap: 8px;
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.87rem;
 }
 
 .event-overview-status-list > div,
@@ -2319,6 +2372,59 @@ select:focus {
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+
+.event-overview-standings-scroll {
+  overflow-x: auto;
+}
+
+.event-overview-chart
+  > :is(.event-overview-standings-scroll, .event-overview-standings) {
+  margin-top: 10px;
+}
+
+.event-overview-standings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-overview-standings-activity {
+  min-width: 390px;
+}
+
+.event-overview-standings :is(th, td) {
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.event-overview-standings :is(th, td):nth-child(-n + 2) {
+  text-align: left;
+}
+
+.event-overview-standings td:first-child {
+  white-space: nowrap;
+}
+
+.event-overview-standings thead th {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--line) 35%, transparent);
+  font-size: 0.75rem;
+}
+
+.event-overview-standings tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.event-overview-standings-score {
+  color: var(--green);
+  font-weight: 800;
+}
+
+.event-overview-chart .event-overview-standings-note {
+  margin-top: 12px;
 }
 
 @container (max-width: 640px) {

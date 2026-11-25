@@ -34,6 +34,12 @@ body:has(.management-shell[data-appearance="dark"]) {
   background: var(--background);
 }
 
+.management-shell[data-appearance="dark"] .event-settings-page .qr-panel code {
+  color: var(--ink);
+  background: var(--dark-field-background);
+  border: 1px solid var(--dark-field-border);
+}
+
 .management-shell[data-appearance="dark"] .award-print-dialog {
   color: var(--ink);
   background: var(--surface);

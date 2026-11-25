@@ -1,28 +1,16 @@
 import Link from "next/link";
-import Image from "next/image";
-import { and, count, countDistinct, eq, gt, inArray } from "drizzle-orm";
+import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { requireEventAccess } from "@/auth/session";
+import { getAwardSummaryData } from "@/awards/summary-service";
 import { getDatabase } from "@/db/client";
-import {
-  entries,
-  entryMembers,
-  events,
-  participants,
-  publications,
-  registrationLimits,
-  results,
-  sports,
-} from "@/db/schema";
+import { entries, events, registrationLimits, sports } from "@/db/schema";
 import { registrationDeadline } from "@/domain/sport";
-import { visibleResultStatus } from "@/domain/result-workflow-status";
 import { getRepresentativeDashboard } from "@/representatives/dashboard";
-import { EventStatisticsSummary } from "./event-statistics-summary";
+import { getEventOverviewData } from "@/reports/event-overview-service";
+import { EventOverviewHeading } from "@/components/event-overview-heading";
+import { EventOverviewPanels } from "@/components/event-overview-panels";
 import { SportStatistics } from "./sport-statistics";
-
-function registrationIsBeforeDeadline(startsAt: Date, deadlineMinutes: number) {
-  return registrationDeadline(startsAt, deadlineMinutes).getTime() > Date.now();
-}
 
 export default async function EventPage({
   params,
@@ -136,146 +124,20 @@ export default async function EventPage({
         a.name.localeCompare(b.name, "et"),
     );
 
-  const staffStatistics =
+  const staffOverview =
     access.role === "representative"
       ? null
       : await Promise.all([
-          db
-            .select({ total: count() })
-            .from(participants)
-            .where(eq(participants.eventId, eventId)),
-          db
-            .select({
-              participantId: entryMembers.participantId,
-              sportId: sports.id,
-            })
-            .from(entryMembers)
-            .innerJoin(entries, eq(entries.id, entryMembers.entryId))
-            .innerJoin(sports, eq(sports.id, entries.sportId))
-            .innerJoin(
-              participants,
-              eq(participants.id, entryMembers.participantId),
-            )
-            .innerJoin(results, eq(results.entryId, entries.id))
-            .innerJoin(
-              publications,
-              and(
-                eq(publications.sportId, sports.id),
-                eq(publications.kind, "sport"),
-              ),
-            )
-            .where(
-              and(
-                eq(sports.eventId, eventId),
-                eq(participants.eventId, eventId),
-                eq(publications.eventId, eventId),
-                eq(entries.status, "registered"),
-                inArray(results.status, ["valid", "dsq", "dns"]),
-                inArray(publications.state, ["preliminary", "final"]),
-              ),
-            ),
-          db
-            .select({
-              id: sports.id,
-              name: sports.name,
-              displayOrder: sports.displayOrder,
-              startsAt: sports.startsAt,
-              openToRepresentatives: sports.openToRepresentatives,
-              registrationPaused: sports.registrationPaused,
-              registrationDeadlineMinutes: sports.registrationDeadlineMinutes,
-              resultLifecycle: sports.resultLifecycle,
-            })
-            .from(sports)
-            .where(eq(sports.eventId, eventId))
-            .orderBy(sports.displayOrder, sports.name),
-          db
-            .select({
-              sportId: publications.sportId,
-              state: publications.state,
-            })
-            .from(publications)
-            .where(
-              and(
-                eq(publications.eventId, eventId),
-                eq(publications.kind, "sport"),
-              ),
-            ),
-          db
-            .select({
-              sportId: entries.sportId,
-              participantCount: countDistinct(entryMembers.participantId),
-            })
-            .from(entries)
-            .innerJoin(entryMembers, eq(entryMembers.entryId, entries.id))
-            .innerJoin(sports, eq(sports.id, entries.sportId))
-            .where(
-              and(
-                eq(sports.eventId, eventId),
-                eq(entries.status, "registered"),
-              ),
-            )
-            .groupBy(entries.sportId),
+          getEventOverviewData(eventId),
+          getAwardSummaryData(eventId),
         ]);
-  const publicationStateBySport = new Map(
-    staffStatistics?.[3]
-      .filter((publication) => publication.sportId !== null)
-      .map((publication) => [publication.sportId, publication.state]),
-  );
-  const participantCountBySport = new Map(
-    staffStatistics?.[4].map((row) => [row.sportId, row.participantCount]),
-  );
-  const staffStats = staffStatistics
-    ? {
-        participantCount: staffStatistics[0][0]?.total ?? 0,
-        completedParticipationCount: new Set(
-          staffStatistics[1].map(
-            (row) => `${row.participantId}:${row.sportId}`,
-          ),
-        ).size,
-        preliminaryCount: staffStatistics[2].filter((sport) =>
-          ["preliminary", "final"].includes(
-            publicationStateBySport.get(sport.id) ?? "hidden",
-          ),
-        ).length,
-        finalCount: staffStatistics[2].filter(
-          (sport) => sport.resultLifecycle === "final",
-        ).length,
-      }
-    : null;
 
   return (
     <>
-      <header className="page-header">
-        <div className="event-overview-heading">
-          {event.logoPath ? (
-            <Image
-              alt={`${event.name} logo`}
-              className="event-overview-logo"
-              height={96}
-              src={event.logoPath}
-              unoptimized
-              width={96}
-            />
-          ) : null}
-          <div>
-            <span className="eyebrow">
-              {access.role === "representative" ? "MINU KÕRGKOOL" : "ÜRITUS"}
-            </span>
-            <h1>
-              {access.role === "representative" ? "Ülevaade" : event.name}
-            </h1>
-          </div>
-        </div>
-        {access.role !== "representative" || event.status !== "active" ? (
-          <span className={`state state-${event.status}`}>
-            {event.status === "draft"
-              ? "Ettevalmistamisel"
-              : event.status === "active"
-                ? "Aktiivne"
-                : "Lõpetatud"}
-          </span>
-        ) : null}
-      </header>
+      <EventOverviewHeading
+        event={event}
+        representative={access.role === "representative"}
+      />
       {access.role === "representative" ? (
         representativeDashboard ? (
           <section
@@ -408,47 +270,13 @@ export default async function EventPage({
           )}
         </section>
       ) : null}
-      {staffStats ? (
-        <section
-          className="event-statistics"
-          aria-label="Ürituse üldstatistika"
+      {staffOverview ? (
+        <EventOverviewPanels
+          statistics={staffOverview[0]}
+          standings={staffOverview[1]}
         >
-          <EventStatisticsSummary
-            participantCount={staffStats.participantCount}
-            participationCount={staffStats.completedParticipationCount}
-            publishedCount={staffStats.preliminaryCount}
-            confirmedCount={staffStats.finalCount}
-            sports={(staffStatistics?.[2] ?? []).map((sport) => ({
-              id: sport.id,
-              name: sport.name,
-              participantCount: participantCountBySport.get(sport.id) ?? 0,
-              status: visibleResultStatus(
-                sport.resultLifecycle,
-                publicationStateBySport.get(sport.id) ?? null,
-              ),
-              registrationOpen:
-                event.status === "active" &&
-                event.representativeRegistrationOpen &&
-                sport.openToRepresentatives &&
-                !sport.registrationPaused &&
-                registrationIsBeforeDeadline(
-                  sport.startsAt,
-                  sport.registrationDeadlineMinutes,
-                ),
-            }))}
-          />
-          <SportStatistics
-            sports={(staffStatistics?.[2] ?? []).map((sport) => ({
-              displayOrder: sport.displayOrder,
-              id: sport.id,
-              name: sport.name,
-              participantCount: participantCountBySport.get(sport.id) ?? 0,
-              resultLifecycle: sport.resultLifecycle,
-              publicationState:
-                publicationStateBySport.get(sport.id) ?? "hidden",
-            }))}
-          />
-        </section>
+          <SportStatistics sports={staffOverview[0].sports} />
+        </EventOverviewPanels>
       ) : null}
     </>
   );

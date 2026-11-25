@@ -9,7 +9,7 @@ import { PublicResultHeader } from "@/components/public-result-header";
 import { FestivalPublicLayout } from "@/components/festival-public-layout";
 import { PublicResultsNavigation } from "@/components/public-results-navigation";
 import { getDatabase } from "@/db/client";
-import { events, publications } from "@/db/schema";
+import { events, publications, sports } from "@/db/schema";
 import { getActivityReport } from "@/reports/service";
 import { buildSchoolActivityRanking } from "@/reports/school-activity-ranking";
 
@@ -42,19 +42,30 @@ export default async function PublicActivityPage({
       ),
     )
     .limit(1);
-  const sportPubs = await db
-    .select({ sportId: publications.sportId })
-    .from(publications)
-    .where(
+  const sportStates = await db
+    .select({ sportId: sports.id, state: publications.state })
+    .from(sports)
+    .leftJoin(
+      publications,
       and(
         eq(publications.eventId, event.id),
+        eq(publications.sportId, sports.id),
         eq(publications.kind, "sport"),
-        ne(publications.state, "hidden"),
       ),
-    );
+    )
+    .where(eq(sports.eventId, event.id));
+  const allSportsFinal =
+    sportStates.length > 0 &&
+    sportStates.every(({ state }) => state === "final");
+  const rankingState =
+    publication?.state === "final" || allSportsFinal ? "final" : "preliminary";
   const report = await getActivityReport(
     event.id,
-    new Set(sportPubs.flatMap((row) => (row.sportId ? [row.sportId] : []))),
+    new Set(
+      sportStates
+        .filter(({ state }) => state === "preliminary" || state === "final")
+        .map(({ sportId }) => sportId),
+    ),
   );
   const view =
     query.view === "top" ||
@@ -117,8 +128,8 @@ export default async function PublicActivityPage({
       <section className="data-panel public-activity-panel">
         {view === "ranking" && publication ? (
           <div className="public-result-state-row">
-            <span className={`public-status ${publication.state}`}>
-              {publication.state === "final"
+            <span className={`public-status ${rankingState}`}>
+              {rankingState === "final"
                 ? "Lõplikud tulemused"
                 : "Esialgsed tulemused"}
             </span>
