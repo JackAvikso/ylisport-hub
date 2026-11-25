@@ -42,4 +42,5 @@ Esindaja oma kõrgkooli tulemused on spordialade kaupa avatavates akkordionides.
 Ööbijate vorm salvestab nimed ja lisainfo lahtrist lahkumisel ning neljapäeva valiku kohe muutmisel. Edukat salvestamist eraldi teatega ei näidata. Salvestusvea korral jäävad väärtused vormi ja kuvatakse uuesti proovimise nupp.
 
 ### Ööbija sünniaeg
+
 Iga ööbija kohta sisestatakse nimi ja sünniaeg. Mõlemad väljad salvestuvad lahtrist lahkudes. Poolik kirje säilib, kuid täidetud koht ja roheline tuba nõuavad nime ning sünniaega kõigil kohtadel. Puuduv sünniaeg kuvatakse hoiatusena. Sünniaja kalender toetab kuupäeva valimist; tulevikukuupäev pole lubatud. Lisainfo on töölaual 50% laiune, mobiilis täislaiune. Hotellilingil ja Exceli majutusnimekirjas on sünniaeg eraldi veerus.

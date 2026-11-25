@@ -166,16 +166,14 @@ export async function updateUserAction(
       .update(users)
       .set({ displayName: parsed.data.displayName, updatedAt: new Date() })
       .where(eq(users.id, userId));
-    await tx
-      .insert(auditLogs)
-      .values({
-        actorUserId: actor.id,
-        action: "user.updated",
-        entityType: "user",
-        entityId: userId,
-        previousValue: { displayName: target.displayName },
-        nextValue: { displayName: parsed.data.displayName },
-      });
+    await tx.insert(auditLogs).values({
+      actorUserId: actor.id,
+      action: "user.updated",
+      entityType: "user",
+      entityId: userId,
+      previousValue: { displayName: target.displayName },
+      nextValue: { displayName: parsed.data.displayName },
+    });
   });
   revalidatePath("/haldus/kasutajad");
   return { success: "Nimi salvestatud." };

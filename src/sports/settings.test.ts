@@ -92,14 +92,12 @@ describe.skipIf(process.env.RUN_LOCAL_SETTINGS_TESTS !== "1")(
             memberOrder: i + 1,
           })),
         );
-      await db()
-        .insert(results)
-        .values({
-          entryId,
-          status: "valid",
-          finishCentiseconds: 500,
-          elapsedCentiseconds: 500,
-        });
+      await db().insert(results).values({
+        entryId,
+        status: "valid",
+        finishCentiseconds: 500,
+        elapsedCentiseconds: 500,
+      });
     });
     afterAll(async () => {
       if (eventId) {

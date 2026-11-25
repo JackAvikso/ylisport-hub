@@ -75,13 +75,13 @@ Need on veel läbiviidavad vastuvõtukontrollid; loend ei tõenda nende läbimis
 - Teise ürituse ala ID või administraatori õiguseta päring ei tohi anda linkide eksporti.
 
 ## E-postiga kasutajad ja paroolitaastamine
+
 - Loo adminina nime ja e-postiga konto; määra kutselingiga parool ja logi e-postiga sisse.
 - Telli taastamislink, määra uus parool; varasemad seansid peavad lõppema.
 - Kontrolli aegunud ja juba kasutatud linki ning uue kutse järel vana lingi kehtetust.
 - Puuduva ja blokeeritud konto taastamisvormi vastus peab olema sama mis aktiivsel kontol.
 - Lisa vanale kontole e-post; õigused peavad säilima ja sisselogimine toimima e-postiga.
 - SMTP saatmist kontrolli eraldi enne avaldamist; kohalik testpostkast ei saada päris e-kirju.
-
 
 ## Olemasoleva ala seadistuse muutmine
 

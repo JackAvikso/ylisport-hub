@@ -538,8 +538,7 @@ body:has(.management-shell[data-appearance="dark"]) {
   background: var(--green-soft);
 }
 
-.management-shell[data-appearance="dark"]
-  .event-sport-statistics-list {
+.management-shell[data-appearance="dark"] .event-sport-statistics-list {
   color: var(--ink);
   background: var(--surface);
   border-color: var(--line);

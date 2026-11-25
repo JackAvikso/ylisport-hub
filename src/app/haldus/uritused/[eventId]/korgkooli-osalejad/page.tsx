@@ -42,7 +42,10 @@ export default async function SchoolParticipantsPage({
         </Link>
       </header>
       <section className="data-panel">
-        <form className="inline-form representative-participant-search" method="get">
+        <form
+          className="inline-form representative-participant-search"
+          method="get"
+        >
           <label>
             Otsi nime või ID järgi
             <input

@@ -38,14 +38,12 @@ it.skipIf(!enabled)(
       )
       .returning();
     identity.sessionId = active[0].id;
-    await db
-      .insert(passwordTokens)
-      .values({
-        userId: user.id,
-        tokenHash: randomUUID(),
-        email: "test@example.test",
-        expiresAt: new Date(Date.now() + 60000),
-      });
+    await db.insert(passwordTokens).values({
+      userId: user.id,
+      tokenHash: randomUUID(),
+      email: "test@example.test",
+      expiresAt: new Date(Date.now() + 60000),
+    });
     const form = new FormData();
     form.set("currentPassword", "wrong");
     form.set("password", "NewPassword123!");

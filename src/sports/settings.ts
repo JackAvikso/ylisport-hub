@@ -226,17 +226,15 @@ export async function changeSportSettings(input: {
           or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId)),
         ),
       );
-    await tx
-      .insert(auditLogs)
-      .values({
-        eventId,
-        actorUserId: input.actorId,
-        action: "sport.settings_updated",
-        entityType: "sport",
-        entityId: sportId,
-        previousValue: { sport, results: oldResults, entries: registrations },
-        nextValue: { sport: updated, affectedResults, problems },
-      });
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: input.actorId,
+      action: "sport.settings_updated",
+      entityType: "sport",
+      entityId: sportId,
+      previousValue: { sport, results: oldResults, entries: registrations },
+      nextValue: { sport: updated, affectedResults, problems },
+    });
     return {
       success: `Seaded salvestatud. ${registrations.length} registreeringut säilis. Järjestus ja punktid arvutati uuesti.${problems.length ? ` ${problems.length} registreeringut vajab parandamist.` : ""}`,
     };

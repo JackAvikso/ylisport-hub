@@ -1,4 +1,3 @@
-
 ## Esindaja põhinuppude ääris
 
 Esindaja vaate põhinuppude must ääris asendatud nupu aktsendivärviga. See ühtlustab ka oma kõrgkooli tulemuste allalaadimise nupu ülejäänud kujundusega. Brauseris kontrollitud, et äärise ja tausta värv kattuvad ning puudub lisavari. Ainult lokaalselt.
@@ -49,15 +48,18 @@ Esindaja majutusvaates kuvatakse majutuskohtade valikuriba paremal Majutus kokku
 - Kontroll: kuupäeva/täituvuse ja Exceli testid; brauseris nime ning sünniaja automaatsalvestus, tulevikukuupäeva tõrjumine, lehe uuendamise järel säilimine, hotellilingi kuupäev ja lisainfo 50% laius.
 
 ### Majutuse poolikud ööbijakirjed
+
 - Ainult nime või ainult sünniajaga kirje on lubatud ja salvestub lahtrist lahkudes. Teiste kohtade tühjaks jätmine ei takista salvestamist.
 - Iga pooliku ööbija väljade all on kollane hoiatus puuduva nime või sünniaja kohta; hoiatus kaob kohe mõlema välja täitmisel. Täiesti tühja koha juures hoiatust pole.
 - Brauseris kontrollitud mõlemat sisestamisjärjekorda, pooliku kirje säilimist pärast lehe uuendamist ning hoiatuse ilmumist ja kadumist.
 
 ### Parooli taastamise nupu kujundus
+
 - Sisselogimise ja paroolivaadete kõrvaltegevuste nupud kasutavad keskele joondatud rasvast teksti ilma lingi allajoonimiseta ning ühtset tumedat tausta ja hover/fookuse olekut.
 - Brauseris kontrollitud kujundus ja „Unustasid parooli?” lingi navigeerimine taastamislehele. Ainult lokaalne muudatus.
 
 ### Esindaja kõrgkooli osalejad
+
 - Esindaja menüüs on üldvaate järel esimene valik „Kõrgkooli osalejad”.
 - Leht näitab ainult sellele kasutajale sellel üritusel määratud kõrgkooli osalejaid koos ID, nime, soo ja kommentaariga. Lehel pole muutmisnuppe.
 - Exceli allalaadimine kasutab sama kõrgkooli määrangut; ligipääsu kontrollitakse serveris uuesti. Faili nimi sisaldab kõrgkooli nime.

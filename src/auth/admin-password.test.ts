@@ -71,14 +71,12 @@ describe.skipIf(!enabled)("administraatori paroolihaldus", () => {
     const actorSession = await session(actor.id);
     await session(target.id);
     await session(target.id);
-    await db
-      .insert(passwordTokens)
-      .values({
-        userId: target.id,
-        email: "legacy@example.test",
-        tokenHash: randomUUID(),
-        expiresAt: new Date(Date.now() + 60000),
-      });
+    await db.insert(passwordTokens).values({
+      userId: target.id,
+      email: "legacy@example.test",
+      tokenHash: randomUUID(),
+      expiresAt: new Date(Date.now() + 60000),
+    });
     const input = {
       actorId: actor.id,
       actorSessionId: actorSession.id,
