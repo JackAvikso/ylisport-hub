@@ -13,14 +13,17 @@ test.describe("majutuse põhitöövoog", () => {
   }) => {
     await page.goto("/login");
     await page.getByLabel("Kasutajanimi").fill("demo-admin");
-    await page.getByLabel("Parool").fill(password!);
-    await page.getByRole("button", { name: "Logi sisse" }).click();
+    await page.getByLabel("Parool", { exact: true }).fill(password!);
+    await page.getByRole("button", { name: "Asju ajama" }).click();
     await expect(page.getByRole("heading", { name: "Üritused" })).toBeVisible();
 
-    const eventLink = page.getByRole("link", { name: /Ylisport Hubi demo/ });
+    const eventLink = page
+      .getByRole("main")
+      .getByRole("link", { name: /Ylisport Hubi demo/ })
+      .first();
     await eventLink.click();
     await page
-      .locator(".event-modules")
+      .locator(".event-nav-links")
       .getByRole("link", { name: /^Majutus/ })
       .click();
 
@@ -30,9 +33,9 @@ test.describe("majutuse põhitöövoog", () => {
     await expect(page.getByText("107", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Määramata majutusüksust")).toBeVisible();
     const quickCards = page.locator(".lodging-admin-quick-grid > .data-panel");
-    await expect(quickCards).toHaveCount(3);
+    await expect(quickCards).toHaveCount(2);
     const cardBoxes = await Promise.all(
-      [0, 1, 2].map((index) => quickCards.nth(index).boundingBox()),
+      [0, 1].map((index) => quickCards.nth(index).boundingBox()),
     );
     expect(cardBoxes.every(Boolean)).toBe(true);
     expect(
@@ -57,7 +60,7 @@ test.describe("majutuse põhitöövoog", () => {
       .getByRole("link", { name: "Hostel" })
       .click();
     await expect(
-      page.getByText("Majutusmaja 1", { exact: true }).first(),
+      page.getByRole("heading", { name: "Hostel 1", exact: true }),
     ).toBeVisible();
     await page
       .getByRole("navigation", { name: "Majutuskoha tüübid" })
@@ -68,18 +71,18 @@ test.describe("majutuse põhitöövoog", () => {
     ).toBeVisible();
 
     const views = page.getByRole("navigation", { name: "Majutuse vaated" });
-    await views.getByRole("link", { name: "Kõrgkoolide kokkuvõte" }).click();
+    await views.getByRole("link", { name: "Kokkuvõte", exact: true }).click();
     await expect(
       page.getByRole("heading", { name: "Esindajate sisestus" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Hotellile jagatav link" }),
+      page.getByRole("link", { name: "Muuda ürituse kõrgkoole" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Majutuse kõrgkoolid" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Kõrgkoolide kokkuvõte" }),
+      page.getByRole("heading", { name: "Kokkuvõte", exact: true }),
     ).toBeVisible();
     await views.getByRole("link", { name: "Majutujate nimekiri" }).click();
     await expect(
