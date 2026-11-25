@@ -50,6 +50,7 @@ Kohaliku tööpuu migratsioonid ulatuvad failini `0030_graceful_spirit.sql`. Mig
 - Finaaliandmete varundus hõlmab `sports.has_final_round`, `results.final_qualified` ja `results.final_result` veerge koos tavapäraste eelvoorutulemuste ja osalustega.
 
 ## E-post ja parooli taastamine (28.10.2026)
+
 Migratsioon 0031 lisab e-postiga kontod ja ühekordsed paroolilingid. Kohalik MAIL_MODE=local ei saada päris kirju. SMTP, vanade kontode ülemineku ja testpostkasti juhend: [KASUTAJAD-JA-PAROOLID.md](KASUTAJAD-JA-PAROOLID.md).
 
 ### Ürituse lugemis- ja autasustamisrollid

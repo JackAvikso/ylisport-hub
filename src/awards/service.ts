@@ -64,6 +64,8 @@ export type AwardsData = {
     location: string | null;
     startsAt: Date | null;
     representativeAwardsLockedAt: Date | null;
+    individualActivityTopEnabled?: boolean;
+    allowValuableParticipant?: boolean;
   };
   sports: AwardSport[];
   publishedSportCount: number;
@@ -137,6 +139,8 @@ export async function getAwardsData(
           location: events.location,
           startsAt: events.startsAt,
           representativeAwardsLockedAt: events.representativeAwardsLockedAt,
+          individualActivityTopEnabled: events.individualActivityTopEnabled,
+          allowValuableParticipant: events.allowValuableParticipant,
         })
         .from(events)
         .where(eq(events.id, eventId))
@@ -256,7 +260,10 @@ export async function getAwardsData(
   const valuableParticipants: ValuableParticipant[] = valuableParticipantRows
     .filter(
       (row) =>
-        row.externalId && row.fullName && (row.sex === "M" || row.sex === "N"),
+        event.allowValuableParticipant !== false &&
+        row.externalId &&
+        row.fullName &&
+        (row.sex === "M" || row.sex === "N"),
     )
     .map((row) => ({
       institutionId: row.institutionId,
@@ -271,15 +278,24 @@ export async function getAwardsData(
     publishedSportCount: publishedSportIds.size,
     activityPublicationState,
     activityWinners: {
-      M: activity ? rankActivityWinners(activity.participantRows, "M") : [],
-      N: activity ? rankActivityWinners(activity.participantRows, "N") : [],
+      M:
+        activity && event.individualActivityTopEnabled
+          ? rankActivityWinners(activity.participantRows, "M")
+          : [],
+      N:
+        activity && event.individualActivityTopEnabled
+          ? rankActivityWinners(activity.participantRows, "N")
+          : [],
     },
     valuableParticipants,
-    valuableParticipantInstitutionCount: institutionRows.length,
+    valuableParticipantInstitutionCount:
+      event.allowValuableParticipant === false ? 0 : institutionRows.length,
     valuableParticipantMissingInstitutions:
-      missingValuableParticipantInstitutions(
-        institutionRows,
-        valuableParticipantRows.map((row) => row.institutionId),
-      ),
+      event.allowValuableParticipant === false
+        ? []
+        : missingValuableParticipantInstitutions(
+            institutionRows,
+            valuableParticipantRows.map((row) => row.institutionId),
+          ),
   };
 }

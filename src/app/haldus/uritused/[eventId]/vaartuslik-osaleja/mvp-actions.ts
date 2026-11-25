@@ -27,6 +27,7 @@ export async function saveMvpSelectionAction(
   const [[event], [assignment]] = await Promise.all([
     db
       .select({
+        allowValuableParticipant: events.allowValuableParticipant,
         status: events.status,
         lockedAt: events.representativeAwardsLockedAt,
       })
@@ -45,6 +46,8 @@ export async function saveMvpSelectionAction(
       .limit(1),
   ]);
   if (!event || !assignment) return { error: "Kõrgkooli määrang puudub." };
+  if (!event.allowValuableParticipant)
+    return { error: "Üritusel ei ole lubatud väärtusliku valimine" };
   if (event.status === "finished" || event.lockedAt)
     return { error: "Väärtuslikema osaleja valik on lukustatud." };
 

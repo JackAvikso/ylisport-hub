@@ -1,4 +1,5 @@
 import { checkSportRegistration } from "@/domain/sport-registration-check";
+import { effectiveRegistrationWarnings } from "@/registration/effective-warnings";
 import { asc, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import {
@@ -108,9 +109,10 @@ export async function getSportResultData(eventId: string, sportId: string) {
     .where(eq(sports.id, sportId))
     .limit(1);
   if (!sport || sport.eventId !== eventId) return null;
-  const rows = await db
+  const rawRows = await db
     .select({
       entry: entries,
+      warnings: effectiveRegistrationWarnings(),
       result: results,
       representedInstitutionName: institutions.name,
       representedInstitutionShortName: institutions.shortName,
@@ -123,6 +125,10 @@ export async function getSportResultData(eventId: string, sportId: string) {
     )
     .where(eq(entries.sportId, sportId))
     .orderBy(asc(entries.createdAt));
+  const rows = rawRows.map(({ warnings, ...row }) => ({
+    ...row,
+    entry: { ...row.entry, registrationWarningCodes: warnings },
+  }));
   const entryIds = rows.map((row) => row.entry.id);
   const members = entryIds.length
     ? await db

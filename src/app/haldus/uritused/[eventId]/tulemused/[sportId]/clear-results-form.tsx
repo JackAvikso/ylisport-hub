@@ -1,19 +1,26 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useActionState, useId, useRef } from "react";
+import { deleteSportAction } from "../../spordialad/actions";
 import { clearSportResultsAction } from "../actions";
 
 export function ClearResultsForm({
   eventId,
   sportId,
+  sportName,
+  canDeleteSport,
 }: {
   eventId: string;
   sportId: string;
+  sportName: string;
+  canDeleteSport: boolean;
 }) {
   const [state, action, pending] = useActionState(clearSportResultsAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   const modeRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const id = useId();
   function confirm(mode: "all" | "results") {
     if (!modeRef.current) return;
@@ -23,7 +30,7 @@ export function ClearResultsForm({
   }
   return (
     <>
-      <form action={action} ref={formRef}>
+      <form action={action} ref={formRef} className="clear-results-form">
         <input name="eventId" type="hidden" value={eventId} />
         <input name="sportId" type="hidden" value={sportId} />
         <input
@@ -40,16 +47,20 @@ export function ClearResultsForm({
         >
           {pending ? "Kustutan…" : "Kustuta"}
         </button>
-        {state.error && (
-          <p className="form-error" role="alert">
-            {state.error}
-          </p>
-        )}
-        {state.success && (
-          <p className="form-success" role="status">
-            {state.success}
-          </p>
-        )}
+        {state.error &&
+          createPortal(
+            <p className="form-error result-toolbar-feedback" role="alert">
+              {state.error}
+            </p>,
+            document.body,
+          )}
+        {state.success &&
+          createPortal(
+            <p className="form-success result-toolbar-feedback" role="status">
+              {state.success}
+            </p>,
+            document.body,
+          )}
       </form>
       <dialog
         ref={dialogRef}
@@ -82,6 +93,19 @@ export function ClearResultsForm({
             >
               Kustuta ainult sisestatud tulemused
             </button>
+            {canDeleteSport ? (
+              <button
+                type="button"
+                className="danger-button"
+                disabled={pending}
+                onClick={() => {
+                  dialogRef.current?.close();
+                  deleteDialogRef.current?.showModal();
+                }}
+              >
+                Kustuta kogu spordiala
+              </button>
+            ) : null}
           </div>
           <p className="muted">
             Ainult tulemuste kustutamisel jäävad selle spordiala ID-d ja
@@ -99,6 +123,43 @@ export function ClearResultsForm({
           </div>
         </div>
       </dialog>
+      {canDeleteSport ? (
+        <dialog
+          ref={deleteDialogRef}
+          className="event-delete-dialog app-confirm-dialog"
+          aria-labelledby={id + "-delete-title"}
+        >
+          <form action={deleteSportAction} data-no-unsaved-warning>
+            <input name="eventId" type="hidden" value={eventId} />
+            <input name="sportId" type="hidden" value={sportId} />
+            <h2 id={id + "-delete-title"}>
+              Kustuta kogu spordiala „{sportName}”
+            </h2>
+            <p>
+              See eemaldab spordiala koos kõigi selle registreeringute,
+              võistkondade, eelvooru ja finaali tulemuste ning avaldatud
+              tulemustega. Ürituse osalejate alusnimekiri ja teised spordialad
+              säilivad. Kustutamist ei saa tagasi võtta.
+            </p>
+            <label>
+              Kinnituseks sisesta täpselt „{sportName}”
+              <input name="confirmation" required autoComplete="off" />
+            </label>
+            <div className="event-delete-dialog-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => deleteDialogRef.current?.close()}
+              >
+                Loobu
+              </button>
+              <button type="submit" className="danger-button">
+                Kustuta kogu spordiala
+              </button>
+            </div>
+          </form>
+        </dialog>
+      ) : null}
     </>
   );
 }

@@ -6,11 +6,14 @@ import { logoutAction } from "@/app/login/actions";
 import { ReportErrorForm } from "@/app/v/[slug]/report-error-form";
 import { can } from "@/auth/permissions";
 import { setAppearanceAction } from "./appearance-actions";
+import { PasswordDialog } from "./password-dialog";
 
 type EventContext = {
   id: string;
   name: string;
   publicSlug: string;
+  allowValuableParticipant: boolean;
+  lodgingEnabled: boolean;
   status: "draft" | "active" | "finished";
   role: "admin" | "entrant" | "representative" | "awarder" | "director";
 };
@@ -49,8 +52,10 @@ export function ManagementSidebar({
         ? [
             item(`${base}/korgkooli-osalejad`, "Kõrgkooli osalejad"),
             item(`${base}/registreerimine`, "Võistkondade registreerimine"),
-            item(`${base}/vaartuslik-osaleja`, "Väärtuslik osaleja"),
-            ...(can(current.role, "lodging:view")
+            ...(current.allowValuableParticipant
+              ? [item(`${base}/vaartuslik-osaleja`, "Väärtuslik osaleja")]
+              : []),
+            ...(current.lodgingEnabled && can(current.role, "lodging:view")
               ? [item(`${base}/majutus`, "Majutus")]
               : []),
             item(`${base}/minu-tulemused`, "Kõrgkooli tulemused"),
@@ -189,7 +194,7 @@ export function ManagementSidebar({
         ) : null}
       </nav>
       <div className="sidebar-user">
-        <span>{username}</span>
+        <PasswordDialog username={username} />
         <form action={setAppearanceAction}>
           <input
             name="appearance"

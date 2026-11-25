@@ -267,28 +267,24 @@ export async function createOrganizerLinksPdf(data: OrganizerLinksExport) {
         thickness: 0.5,
         color: rgb(0.82, 0.87, 0.89),
       });
-      name
-        .slice(offset, offset + lines)
-        .forEach((text, j) =>
-          page.drawText(text, {
-            x: 44,
-            y: y - 19 - j * 14,
-            size: 10,
-            font,
-            color: ink,
-          }),
-        );
-      link
-        .slice(offset, offset + lines)
-        .forEach((text, j) =>
-          page.drawText(text, {
-            x: 204,
-            y: y - 19 - j * 14,
-            size: 10,
-            font,
-            color: rgb(0, 0.45, 0.49),
-          }),
-        );
+      name.slice(offset, offset + lines).forEach((text, j) =>
+        page.drawText(text, {
+          x: 44,
+          y: y - 19 - j * 14,
+          size: 10,
+          font,
+          color: ink,
+        }),
+      );
+      link.slice(offset, offset + lines).forEach((text, j) =>
+        page.drawText(text, {
+          x: 204,
+          y: y - 19 - j * 14,
+          size: 10,
+          font,
+          color: rgb(0, 0.45, 0.49),
+        }),
+      );
       const annotation = doc.context.register(
         doc.context.obj({
           Type: "Annot",
@@ -303,17 +299,15 @@ export async function createOrganizerLinksPdf(data: OrganizerLinksExport) {
       offset += lines;
     }
   }
-  doc
-    .getPages()
-    .forEach((p, i, pages) =>
-      p.drawText(`${i + 1} / ${pages.length}`, {
-        x: 520,
-        y: 26,
-        size: 9,
-        font,
-        color: ink,
-      }),
-    );
+  doc.getPages().forEach((p, i, pages) =>
+    p.drawText(`${i + 1} / ${pages.length}`, {
+      x: 520,
+      y: 26,
+      size: 9,
+      font,
+      color: ink,
+    }),
+  );
   doc.setTitle(`${data.eventName} - lingid ala korraldajale`);
   return doc.save();
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { AppSelect } from "@/components/app-select";
-import { preventNumberExponent } from "@/components/prevent-number-exponent";
+import { preventResultNumberStepping } from "@/components/prevent-number-exponent";
 import { useState } from "react";
 import { saveResultAction } from "../actions";
 import { useResultBlurSave } from "@/components/use-result-blur-save";
@@ -42,7 +42,7 @@ export function TimeFields({
 }) {
   const parts = timeParts(value);
   return (
-    <fieldset className="time-fields">
+    <fieldset className="time-fields" data-result-time-fields>
       <legend>{label}</legend>
       <label>
         Tund
@@ -50,7 +50,7 @@ export function TimeFields({
           name={`${prefix}Hour`}
           type="number"
           min="0"
-          onKeyDown={preventNumberExponent}
+          onKeyDown={preventResultNumberStepping}
           defaultValue={parts.hour}
         />
       </label>
@@ -61,7 +61,7 @@ export function TimeFields({
           type="number"
           min="0"
           max="59"
-          onKeyDown={preventNumberExponent}
+          onKeyDown={preventResultNumberStepping}
           defaultValue={parts.minute}
         />
       </label>
@@ -73,7 +73,7 @@ export function TimeFields({
           min="0"
           max="59"
           step="1"
-          onKeyDown={preventNumberExponent}
+          onKeyDown={preventResultNumberStepping}
           defaultValue={parts.second}
         />
       </label>
@@ -85,7 +85,7 @@ export function TimeFields({
           min="0"
           max="99"
           step="1"
-          onKeyDown={preventNumberExponent}
+          onKeyDown={preventResultNumberStepping}
           defaultValue={parts.hundredth}
         />
       </label>
@@ -203,7 +203,7 @@ export function ResultRow({
                   name={`pointSegment_${index}`}
                   type="number"
                   step="0.0001"
-                  onKeyDown={preventNumberExponent}
+                  onKeyDown={preventResultNumberStepping}
                   value={value}
                   onChange={(event) =>
                     setSegments((current) =>
@@ -233,7 +233,7 @@ export function ResultRow({
               name="points"
               type="number"
               step="0.0001"
-              onKeyDown={preventNumberExponent}
+              onKeyDown={preventResultNumberStepping}
               defaultValue={result.points ?? ""}
             />
           </label>
@@ -246,7 +246,7 @@ export function ResultRow({
               type="number"
               min="1"
               step="1"
-              onKeyDown={preventNumberExponent}
+              onKeyDown={preventResultNumberStepping}
               defaultValue={result.manualPlace ?? ""}
             />
           </label>

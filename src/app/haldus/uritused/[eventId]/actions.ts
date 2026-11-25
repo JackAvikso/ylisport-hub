@@ -56,7 +56,10 @@ export async function finishEventAction(
   const access = await requireEventAdmin(eventId);
   const db = getDatabase();
   const [event] = await db
-    .select({ status: events.status })
+    .select({
+      status: events.status,
+      allowValuableParticipant: events.allowValuableParticipant,
+    })
     .from(events)
     .where(eq(events.id, eventId))
     .limit(1);
@@ -88,9 +91,10 @@ export async function finishEventAction(
       .where(eq(institutionMvpSelections.eventId, eventId)),
   ]);
   const selectedSchools = new Set(selections.map((row) => row.institutionId));
-  const missingMvpCount = assignedSchools.filter(
-    (row) => !selectedSchools.has(row.institutionId),
-  ).length;
+  const missingMvpCount = !event.allowValuableParticipant
+    ? 0
+    : assignedSchools.filter((row) => !selectedSchools.has(row.institutionId))
+        .length;
   await db.transaction(async (tx) => {
     await tx
       .update(events)

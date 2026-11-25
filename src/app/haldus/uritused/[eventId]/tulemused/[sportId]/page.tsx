@@ -16,7 +16,7 @@ import { formatCentiseconds } from "@/domain/results-ranking";
 import { nonStopPoints } from "@/domain/non-stop";
 import { formatPlace } from "@/domain/scoring";
 import { getSportResultData } from "@/results/service";
-import { LockHeartbeat } from "../../registreerimine/[sportId]/lock-heartbeat";
+import { LockHeartbeat } from "./lock-heartbeat";
 import { LiveResultRefresh } from "./live-result-refresh";
 import { ClearResultsForm } from "./clear-results-form";
 import {
@@ -327,7 +327,12 @@ export default async function ResultSportPage({
               </button>
             </form>
 
-            <ClearResultsForm eventId={eventId} sportId={sportId} />
+            <ClearResultsForm
+              eventId={eventId}
+              sportId={sportId}
+              sportName={data.sport.name}
+              canDeleteSport={access.role === "admin"}
+            />
           </>
         ) : data.sport.resultLifecycle === "locked" ? (
           <>

@@ -4,6 +4,7 @@ export async function createInstitutionParticipantsXlsx(input: {
   eventName: string;
   institutionName: string;
   participants: Array<{
+    institutionName?: string | null;
     externalId: string | null;
     fullName: string | null;
     sex: "M" | "N" | null;
@@ -25,7 +26,9 @@ export async function createInstitutionParticipantsXlsx(input: {
       participant.externalId ?? "",
       participant.fullName ?? "",
       participant.sex ?? "",
-      input.institutionName,
+      participant.institutionName === undefined
+        ? input.institutionName
+        : (participant.institutionName ?? ""),
       participant.comment ?? "",
       participant.hasImportError
         ? participant.importErrors.join(", ") || "Vigane"

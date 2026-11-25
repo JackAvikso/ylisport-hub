@@ -18,7 +18,7 @@ describe("majutuse alusnimekiri", () => {
 
   it("määrab hosteli toa 34 kuuekohaliseks", () => {
     const hostel = defaultLodgingCatalog.find(
-      (unit) => unit.name === "Majutusmaja 2",
+      (unit) => unit.name === "Hostel 2",
     )!;
     expect(hostel.rooms.find((room) => room.roomNumber === "34")).toMatchObject(
       {

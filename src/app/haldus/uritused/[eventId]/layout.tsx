@@ -43,7 +43,9 @@ export default async function EventLayout({
       : [undefined];
   return (
     <div className="event-theme" data-theme={event.themeColor}>
-      {access.role === "director" && <p className="form-note">Direktori vaade · ainult vaatamine</p>}
+      {access.role === "director" && (
+        <p className="form-note">Direktori vaade · ainult vaatamine</p>
+      )}
       {access.role === "representative" ? (
         <div className="representative-portal">
           <div className="representative-portal-stripe" aria-hidden="true" />

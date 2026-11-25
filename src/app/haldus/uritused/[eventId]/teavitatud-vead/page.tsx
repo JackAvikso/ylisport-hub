@@ -270,6 +270,7 @@ export default async function ReportedErrorsPage({
   const reports = await db
     .select({
       id: resultErrorReports.id,
+      sportId: resultErrorReports.sportId,
       sportName: sports.name,
       participantExternalId: resultErrorReports.participantExternalId,
       problem: resultErrorReports.problem,
@@ -286,8 +287,19 @@ export default async function ReportedErrorsPage({
       ),
       desc(resultErrorReports.createdAt),
     );
-  const openReports = reports.filter((report) => !report.resolvedAt);
-  const resolvedReports = reports.filter((report) => report.resolvedAt);
+  const topics = [
+    ...new Map(
+      reports.map((report) => [
+        report.sportId ?? "general",
+        report.sportName ?? "Üldine",
+      ]),
+    ).entries(),
+  ];
+  const filteredReports = reports.filter(
+    (report) => !spordiala || (report.sportId ?? "general") === spordiala,
+  );
+  const openReports = filteredReports.filter((report) => !report.resolvedAt);
+  const resolvedReports = filteredReports.filter((report) => report.resolvedAt);
   const numberById = new Map(
     [...reports]
       .sort(
@@ -369,6 +381,22 @@ export default async function ReportedErrorsPage({
         <p>{openReports.length} lahendamata teadet</p>
       </header>
       {tabs}
+      <form className="system-issue-filters" method="get">
+        <label>
+          Teema
+          <AppSelect name="spordiala" defaultValue={spordiala ?? ""}>
+            <option value="">Kõik teemad</option>
+            {topics.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </AppSelect>
+        </label>
+        <button className="secondary-button" type="submit">
+          Filtreeri
+        </button>
+      </form>
       {openReports.length === 0 ? (
         <section className="data-panel">
           <p>Lahendamata veateateid ei ole.</p>

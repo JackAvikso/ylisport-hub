@@ -17,7 +17,13 @@ export async function GET(
     .where(eq(events.publicSlug, slug))
     .limit(1);
   if (!event) notFound();
-  const publicUrl = `${new URL(request.url).origin}/v/${event.publicSlug}`;
+  const url = new URL(request.url);
+  const useResultsLink = url.searchParams.get("target") === "results";
+  const publicDomain = process.env.RAILWAY_PUBLIC_DOMAIN;
+  const publicUrl = new URL(
+    useResultsLink ? "/tulemused" : `/v/${event.publicSlug}`,
+    publicDomain ? `https://${publicDomain}` : url.origin,
+  ).toString();
   const png = await QRCode.toBuffer(publicUrl, {
     type: "png",
     width: 900,
@@ -36,7 +42,8 @@ export async function GET(
   const page = document.addPage([595.28, 841.89]);
   const image = await document.embedPng(png);
   const font = await document.embedFont(StandardFonts.HelveticaBold);
-  page.drawText(event.name.replace(/[^ -~]/g, ""), {
+  const title = useResultsLink ? "Avalikud tulemused" : event.name;
+  page.drawText(title.replace(/[^ -~]/g, ""), {
     x: 55,
     y: 760,
     size: 22,

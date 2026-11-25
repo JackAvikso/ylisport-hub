@@ -30,6 +30,8 @@ export default async function ManagementLayout({
             name: events.name,
             status: events.status,
             publicSlug: events.publicSlug,
+            allowValuableParticipant: events.allowValuableParticipant,
+            lodgingEnabled: events.lodgingEnabled,
           })
           .from(events)
           .orderBy(asc(events.name))
@@ -40,6 +42,8 @@ export default async function ManagementLayout({
           name: events.name,
           status: events.status,
           publicSlug: events.publicSlug,
+          allowValuableParticipant: events.allowValuableParticipant,
+          lodgingEnabled: events.lodgingEnabled,
           role: eventUsers.role,
         })
         .from(eventUsers)
@@ -92,7 +96,9 @@ export default async function ManagementLayout({
     });
   }
   const staffEventIds = eventContexts
-    .filter((event) => event.role !== "representative" && event.role !== "awarder")
+    .filter(
+      (event) => event.role !== "representative" && event.role !== "awarder",
+    )
     .map((event) => event.id);
   if (staffEventIds.length) {
     const [systemIssues, archived] = await Promise.all([

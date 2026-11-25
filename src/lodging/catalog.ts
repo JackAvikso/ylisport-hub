@@ -106,13 +106,13 @@ export const defaultLodgingCatalog: CatalogUnit[] = [
     rooms: hotelRooms,
   },
   {
-    name: "Majutusmaja 1",
+    name: "Hostel 1",
     kind: "hostel",
     displayOrder: 2,
     rooms: hostelRooms([...numberRange(1, 10), ...numberRange(21, 30)], 21),
   },
   {
-    name: "Majutusmaja 2",
+    name: "Hostel 2",
     kind: "hostel",
     displayOrder: 3,
     rooms: hostelRooms([...numberRange(11, 20), ...numberRange(31, 41)], 31),

@@ -68,7 +68,6 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
         actorId: admin.id,
         userId: admin.id,
         displayName: admin.displayName!,
-        email: admin.email,
       }),
     ).rejects.toThrow("Enda kontot");
     await expect(
@@ -76,7 +75,6 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
         actorId: target.id,
         userId: admin.id,
         displayName: admin.displayName!,
-        email: admin.email,
       }),
     ).rejects.toThrow("süsteemi administraator");
     await expect(
@@ -84,7 +82,6 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
         actorId: admin.id,
         userId: target.id,
         displayName: "Stale name",
-        email: target.email,
       }),
     ).rejects.toThrow("vahepeal muutunud");
     expect(
@@ -99,13 +96,11 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
         actorId: a.id,
         userId: b.id,
         displayName: b.displayName!,
-        email: b.email,
       }),
       deleteAccount({
         actorId: b.id,
         userId: a.id,
         displayName: a.displayName!,
-        email: a.email,
       }),
     ]);
     expect(outcomes.filter((r) => r.status === "fulfilled")).toHaveLength(1);
@@ -135,14 +130,12 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
         expiresAt: new Date(Date.now() + 60000),
       })
       .returning();
-    await db
-      .insert(passwordTokens)
-      .values({
-        email: target.email!,
-        userId: target.id,
-        tokenHash: randomUUID(),
-        expiresAt: new Date(Date.now() + 60000),
-      });
+    await db.insert(passwordTokens).values({
+      email: target.email!,
+      userId: target.id,
+      tokenHash: randomUUID(),
+      expiresAt: new Date(Date.now() + 60000),
+    });
     const [sport] = await db
       .insert(sports)
       .values({
@@ -156,14 +149,12 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
         resultType: "manual_place",
       })
       .returning();
-    await db
-      .insert(sportLocks)
-      .values({
-        sportId: sport.id,
-        ownerUserId: target.id,
-        sessionId: session.id,
-        expiresAt: new Date(Date.now() + 60000),
-      });
+    await db.insert(sportLocks).values({
+      sportId: sport.id,
+      ownerUserId: target.id,
+      sessionId: session.id,
+      expiresAt: new Date(Date.now() + 60000),
+    });
     const [entry] = await db
       .insert(entries)
       .values({
@@ -191,7 +182,6 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
       actorId: admin.id,
       userId: target.id,
       displayName: target.displayName!,
-      email: target.email,
     });
     expect(
       await db.select().from(users).where(eq(users.id, target.id)),
@@ -237,7 +227,6 @@ describe.skipIf(!enabled)("konto kustutamise kohalikud tehingud", () => {
       deletedActor: {
         id: target.id,
         displayName: target.displayName,
-        email: target.email,
       },
     });
   });

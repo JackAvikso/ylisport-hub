@@ -1,8 +1,9 @@
 "use client";
 
+import { preventResultNumberStepping } from "@/components/prevent-number-exponent";
 import { TimeFields } from "./result-row";
 import { TeamSchoolChoice } from "@/components/team-school-choice";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   ParticipantPicker,
   type ParticipantOption,
@@ -50,14 +51,27 @@ export function ManualParticipantForm({
     initialEntry?.institutionId ?? "",
   );
   const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [lastAdded, setLastAdded] = useState("");
   const [state, action, pending] = useActionState(
     async (previous: ResultActionState, data: FormData) => {
+      const addedName =
+        form === "team"
+          ? String(data.get("teamName") ?? "")
+          : members.map((member) => member.fullName).join(", ");
       const next = await addResultParticipantAction(previous, data);
       if (next.success) {
-        setOpen(false);
+        setLastAdded(`${addedName} ${initialEntry ? "uuendatud" : "lisatud"}.`);
         if (!initialEntry) {
           setMembers([]);
           setChosenSchool("");
+          formRef.current?.reset();
+          panelRef.current
+            ?.querySelector<HTMLInputElement>(
+              ".participant-picker input:not([type=hidden])",
+            )
+            ?.focus();
         }
       }
       return next;
@@ -65,8 +79,23 @@ export function ManualParticipantForm({
     {},
   );
   const onSubmit = usePersistentFormSubmit(action);
+  useEffect(() => {
+    if (!open) return;
+    function outside(event: PointerEvent) {
+      if (pending) return;
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        !panelRef.current?.contains(target) &&
+        !(target instanceof Element && target.closest(".form-dropdown-options"))
+      )
+        setOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open, pending]);
   return (
-    <>
+    <div className="manual-participant-panel" ref={panelRef}>
       <button
         className="secondary-button"
         type="button"
@@ -84,6 +113,7 @@ export function ManualParticipantForm({
       </button>
       {open ? (
         <form
+          ref={formRef}
           action={action}
           onSubmit={onSubmit}
           className="form-card registration-form inline-result-registration"
@@ -120,6 +150,7 @@ export function ManualParticipantForm({
               </p>
             ) : null}
             <ParticipantPicker
+              compact
               value={members}
               onSelectionChange={setMembers}
 
@@ -130,15 +161,13 @@ export function ManualParticipantForm({
             />
             {!initialEntry && (
               <div className="result-entry-fields">
-                <p className="muted-text">
-                  Tulemus (vabatahtlik) — võid lisada ka hiljem.
-                </p>
                 {resultType === "manual_place" && (
                   <label>
                     Koht
                     <input
                       name="manualPlace"
                       type="number"
+                      onKeyDown={preventResultNumberStepping}
                       min="1"
                       step="1"
                       style={{ maxWidth: 120 }}
@@ -154,6 +183,7 @@ export function ManualParticipantForm({
                         <input
                           name={`pointSegment_${i}`}
                           type="number"
+                          onKeyDown={preventResultNumberStepping}
                           step="0.0001"
                         />
                       </label>
@@ -161,7 +191,12 @@ export function ManualParticipantForm({
                   ) : (
                     <label>
                       Punktid
-                      <input name="points" type="number" step="0.0001" />
+                      <input
+                        name="points"
+                        type="number"
+                        onKeyDown={preventResultNumberStepping}
+                        step="0.0001"
+                      />
                     </label>
                   ))}
                 {(resultType === "time" ||
@@ -186,13 +221,20 @@ export function ManualParticipantForm({
                     <TimeFields prefix="net" label="Jooksu aeg" value={null} />
                     <label>
                       Kuulitõuge (m)
-                      <input name="shotPut" type="number" min="0" step="0.01" />
+                      <input
+                        name="shotPut"
+                        type="number"
+                        onKeyDown={preventResultNumberStepping}
+                        min="0"
+                        step="0.01"
+                      />
                     </label>
                     <label>
                       Kaugushüpe (m)
                       <input
                         name="longJump"
                         type="number"
+                        onKeyDown={preventResultNumberStepping}
                         min="0"
                         step="0.01"
                       />
@@ -222,6 +264,13 @@ export function ManualParticipantForm({
                       : "Lisa osaleja"}
               </button>
             </div>
+            <p
+              className="manual-participant-feedback"
+              role="status"
+              aria-live="polite"
+            >
+              {lastAdded}
+            </p>
           </fieldset>
           {state.error ? (
             <p className="form-error" role="alert">
@@ -230,6 +279,6 @@ export function ManualParticipantForm({
           ) : null}
         </form>
       ) : null}
-    </>
+    </div>
   );
 }

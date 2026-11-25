@@ -1,7 +1,7 @@
 "use client";
 
 import { TeamSchoolChoice } from "@/components/team-school-choice";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { createRegistrationAction, updateRegistrationAction } from "../actions";
 import {
   ParticipantPicker,
@@ -11,6 +11,7 @@ import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit
 
 type InitialEntry = {
   id: string;
+  updatedAt: string;
   teamName: string | null;
   representedInstitutionId: string | null;
   members: Array<{
@@ -50,6 +51,8 @@ export function RegistrationForm({
   initialEntry?: InitialEntry;
   deadlineIso: string;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [pickerVersion, setPickerVersion] = useState(0);
   const [members, setMembers] = useState<ParticipantOption[]>(
     initialEntry?.members ?? [],
   );
@@ -57,7 +60,21 @@ export function RegistrationForm({
     initialEntry?.representedInstitutionId ?? "",
   );
   const [state, action, pending] = useActionState(
-    initialEntry ? updateRegistrationAction : createRegistrationAction,
+    async (
+      previous: import("../actions").RegistrationActionState,
+      data: FormData,
+    ) => {
+      const next = await (
+        initialEntry ? updateRegistrationAction : createRegistrationAction
+      )(previous, data);
+      if (next.success && !initialEntry) {
+        setMembers([]);
+        setChosenSchool("");
+        setPickerVersion((value) => value + 1);
+        formRef.current?.reset();
+      }
+      return next;
+    },
     {},
   );
   const onSubmit = usePersistentFormSubmit(action);
@@ -71,6 +88,7 @@ export function RegistrationForm({
   const deadlinePassed = role === "representative" && remainingMs <= 0;
   return (
     <form
+      ref={formRef}
       action={action}
       onSubmit={onSubmit}
       className="form-card registration-form"
@@ -79,7 +97,14 @@ export function RegistrationForm({
         <input name="eventId" type="hidden" value={eventId} />
         <input name="sportId" type="hidden" value={sportId} />
         {initialEntry ? (
-          <input name="entryId" type="hidden" value={initialEntry.id} />
+          <>
+            <input name="entryId" type="hidden" value={initialEntry.id} />
+            <input
+              name="expectedUpdatedAt"
+              type="hidden"
+              value={initialEntry.updatedAt}
+            />
+          </>
         ) : null}
         <TeamSchoolChoice
           members={members}
@@ -114,6 +139,7 @@ export function RegistrationForm({
           <p>Võistkonnas peab olema vähemalt {teamMinWomen} naisosalejat.</p>
         ) : null}
         <ParticipantPicker
+          key={pickerVersion}
           value={members}
           onSelectionChange={setMembers}
 
@@ -156,6 +182,11 @@ export function RegistrationForm({
       {state.error ? (
         <p className="form-error" role="alert">
           {state.error}
+        </p>
+      ) : null}
+      {state.warning ? (
+        <p className="row-warning" role="status">
+          {state.warning}
         </p>
       ) : null}
       {state.success ? (

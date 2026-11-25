@@ -50,6 +50,7 @@ import {
 import { validateManualPlaces } from "@/domain/scoring";
 import { normalizeSportName } from "@/domain/sport";
 import {
+  renewSportLock,
   acquireSportLock,
   releaseSportLock,
   SportLockError,
@@ -646,7 +647,19 @@ export async function saveResultAction(
         version: sql`${results.version} + 1`,
         updatedAt: new Date(),
       })
-      .where(and(eq(results.entryId, entryId), eq(results.version, version)))
+      .where(
+        and(
+          eq(results.entryId, entryId),
+          eq(results.version, version),
+          inArray(
+            results.entryId,
+            tx
+              .select({ id: entries.id })
+              .from(entries)
+              .where(eq(entries.sportId, sportId)),
+          ),
+        ),
+      )
       .returning({ id: results.id });
     if (updated.length === 0) {
       conflict = true;
@@ -1827,7 +1840,11 @@ export async function takeDownAndEditAction(formData: FormData): Promise<void> {
         updatedAt: new Date(),
       })
       .where(
-        and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
+        and(
+          eq(publications.eventId, eventId),
+          eq(publications.sportId, sportId),
+          eq(publications.kind, "sport"),
+        ),
       );
     await tx
       .update(sports)
@@ -1955,4 +1972,22 @@ export async function finalizeResultsAction(formData: FormData): Promise<void> {
   });
   revalidatePath(`/tulemused`);
   redirect(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
+}
+
+export async function heartbeatSportLockAction(
+  eventId: string,
+  sportId: string,
+): Promise<boolean> {
+  const access = await requireEventEditor(eventId);
+  const [sport] = await getDatabase()
+    .select({ id: sports.id })
+    .from(sports)
+    .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+    .limit(1);
+  if (!sport) return false;
+  return renewSportLock({
+    sportId,
+    userId: access.user.id,
+    sessionId: access.user.sessionId,
+  });
 }

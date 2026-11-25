@@ -5,13 +5,16 @@ const password = process.env.E2E_DEMO_PASSWORD;
 async function login(page: import("@playwright/test").Page, username: string) {
   await page.goto("/login");
   await page.getByLabel("Kasutajanimi").fill(username);
-  await page.getByLabel("Parool").fill(password!);
-  await page.getByRole("button", { name: "Logi sisse" }).click();
+  await page.getByLabel("Parool", { exact: true }).fill(password!);
+  await page.getByRole("button", { name: "Asju ajama" }).click();
   await expect(page.getByRole("heading", { name: "Üritused" })).toBeVisible();
 }
 
 async function openDemoEvent(page: import("@playwright/test").Page) {
-  const eventLink = page.getByRole("link", { name: /Ylisport Hubi demo/ });
+  const eventLink = page
+    .getByRole("main")
+    .getByRole("link", { name: /Ylisport Hubi demo/ })
+    .first();
   const eventPath = await eventLink.getAttribute("href");
   expect(eventPath).toBeTruthy();
 
@@ -36,7 +39,7 @@ test.describe("demo rollide ligipääs", () => {
   }) => {
     await login(page, "demo-admin");
     await openDemoEvent(page);
-    const modules = page.locator(".event-modules");
+    const modules = page.locator(".event-nav-links");
 
     await expect(
       modules.getByRole("link", { name: /Osalejate haldus/ }),
@@ -45,7 +48,7 @@ test.describe("demo rollide ligipääs", () => {
       modules.getByRole("link", { name: /Spordialade lisamine/ }),
     ).toBeVisible();
     await expect(
-      modules.getByRole("link", { name: /Tulemuste lisamine/ }),
+      modules.getByRole("link", { name: /Tulemuste sisestamine/ }),
     ).toBeVisible();
     await expect(
       modules.getByRole("link", { name: /Üldtulemused/ }),
@@ -63,13 +66,13 @@ test.describe("demo rollide ligipääs", () => {
   }) => {
     await login(page, "demo-sisestaja");
     await openDemoEvent(page);
-    const modules = page.locator(".event-modules");
+    const modules = page.locator(".event-nav-links");
 
     await expect(
       modules.getByRole("link", { name: /Spordialade lisamine/ }),
     ).toBeVisible();
     await expect(
-      modules.getByRole("link", { name: /Tulemuste lisamine/ }),
+      modules.getByRole("link", { name: /Tulemuste sisestamine/ }),
     ).toBeVisible();
     await expect(
       modules.getByRole("link", { name: /Üldtulemused/ }),
@@ -78,9 +81,11 @@ test.describe("demo rollide ligipääs", () => {
       modules.getByRole("link", { name: /Autasustamine/ }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Üldandmed ja QR-kood/ }),
+      page.getByRole("link", { name: /Ürituse seaded/ }),
     ).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Auditilogi/ })).toHaveCount(0);
+    await expect(
+      modules.getByRole("link", { name: /Auditilogi/ }),
+    ).toBeVisible();
   });
 
   test("esindaja näeb registreerimist ja väärtusliku osaleja lehte", async ({
@@ -88,22 +93,22 @@ test.describe("demo rollide ligipääs", () => {
   }) => {
     await login(page, "demo-esindaja");
     const eventPath = await openDemoEvent(page);
-    const modules = page.locator(".event-modules");
+    const modules = page.locator(".event-nav-links");
 
     await expect(
-      modules.getByRole("link", { name: /Minu registreeringud/ }),
+      modules.getByRole("link", { name: /Võistkondade registreerimine/ }),
     ).toBeVisible();
     await expect(
       modules.getByRole("link", { name: /Osalejate haldus/ }),
     ).toHaveCount(0);
     await expect(
-      modules.getByRole("link", { name: /Tulemuste lisamine/ }),
+      modules.getByRole("link", { name: /Tulemuste sisestamine/ }),
     ).toHaveCount(0);
     await expect(
       modules.getByRole("link", { name: /Autasustamine/ }),
     ).toHaveCount(0);
     const registrationLink = modules.getByRole("link", {
-      name: /Minu registreeringud/,
+      name: /Võistkondade registreerimine/,
     });
     const registrationPath = await registrationLink.getAttribute("href");
     expect(registrationPath).toBeTruthy();

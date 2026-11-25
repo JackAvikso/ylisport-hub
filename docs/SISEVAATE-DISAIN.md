@@ -58,4 +58,5 @@ Tumedas haldusvaates on kõrgkoolide logodel ühtlane murdvalge (#fafaf8) alus, 
 Kontrollitud brauseris arvutatud stiile, üldaruande logokonteineri keskpunkti, koolilühendi joondust ja kirjapaksust ning spordialatabeli eraldi vasakjoondust. Muudatused on ainult lokaalsed. See kokkuvõte täpsustab eespool kirjeldatud üldist logode vasakjoondust.
 
 ### Majutuse ööbijate andmed
+
 Administraatori, sponsorite ja korraldajate majutuse vorm kasutab sama nime ja sünniaja sisestust kui esindaja. Täituvusarvestus nõuab mõlemat väärtust. Andmed salvestuvad lahtrist lahkudes; sünniaja kehtivust kontrollib ka server. Kuupäev on nähtav hotellilingil ja Exceli ekspordis. Lisainfo välja töölaualaius on 50%.

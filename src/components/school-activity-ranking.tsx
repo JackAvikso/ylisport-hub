@@ -1,3 +1,4 @@
+import { formatSchoolActivityPlace } from "@/reports/school-activity-ranking";
 import { SchoolName } from "@/components/school-name";
 import type { SchoolActivityRankingRow } from "@/reports/school-activity-ranking";
 
@@ -30,7 +31,7 @@ function RankingTable({
         <tbody>
           {rows.map((row) => (
             <tr key={row.institutionId}>
-              <td>{row.place}.</td>
+              <td>{formatSchoolActivityPlace(row)}</td>
               <th scope="row">
                 <SchoolName name={row.institutionName} />
               </th>
@@ -54,16 +55,20 @@ export function SchoolActivityRanking({
   included,
   outside,
   minimumParticipants,
+  showMinimumNote = true,
 }: {
   included: SchoolActivityRankingRow[];
   outside: SchoolActivityRankingRow[];
   minimumParticipants: number;
+  showMinimumNote?: boolean;
 }) {
   return (
     <div className="activity-ranking">
       <p className="form-note">
-        Aktiivsus = osaluskorrad ÷ kõrgkooli osalejate arv. Arvestusse pääseb
-        vähemalt {minimumParticipants} osalejaga kõrgkool.
+        Aktiivsus = osaluskorrad ÷ kõrgkooli osalejate arv.
+        {showMinimumNote
+          ? ` Arvestusse pääseb vähemalt ${minimumParticipants} osalejaga kõrgkool.`
+          : null}
       </p>
       <section className="public-result-category activity-ranking-section">
         <div className="panel-heading-row">
@@ -75,21 +80,23 @@ export function SchoolActivityRanking({
           rows={included}
         />
       </section>
-      <section className="public-result-category activity-ranking-section">
-        <div className="panel-heading-row">
-          <div>
-            <h2>Väljaspool arvestust</h2>
-            <p>
-              Osalejaid on vähem kui määratud alampiir {minimumParticipants}.
-            </p>
+      {outside.length > 0 ? (
+        <section className="public-result-category activity-ranking-section">
+          <div className="panel-heading-row">
+            <div>
+              <h2>Väljaspool arvestust</h2>
+              <p>
+                Osalejaid on vähem kui määratud alampiir {minimumParticipants}.
+              </p>
+            </div>
+            <span>{outside.length} kõrgkooli</span>
           </div>
-          <span>{outside.length} kõrgkooli</span>
-        </div>
-        <RankingTable
-          emptyMessage="Kõik kõrgkoolid on arvestuses."
-          rows={outside}
-        />
-      </section>
+          <RankingTable
+            emptyMessage="Kõik kõrgkoolid on arvestuses."
+            rows={outside}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

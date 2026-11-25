@@ -616,9 +616,27 @@
 }
 
 /* Participant editing stays with its result card. */
-.staff-results-page .result-row-actions { flex-wrap: wrap; }
-.staff-results-page .result-row-actions > .inline-result-registration { flex: 1 1 100%; order: 1; min-width: 0; }
-.staff-results-page .inline-result-registration > fieldset { min-width: 0; }
-.staff-results-page .inline-result-registration .result-entry-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
-.staff-results-page .inline-result-registration .result-entry-fields > p { flex-basis: 100%; }
-.staff-results-page .inline-result-registration .result-entry-fields > label { flex: 0 1 140px; min-width: 0; }
+.staff-results-page .result-row-actions {
+  flex-wrap: wrap;
+}
+.staff-results-page .result-row-actions > .inline-result-registration {
+  flex: 1 1 100%;
+  order: 1;
+  min-width: 0;
+}
+.staff-results-page .inline-result-registration > fieldset {
+  min-width: 0;
+}
+.staff-results-page .inline-result-registration .result-entry-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.staff-results-page .inline-result-registration .result-entry-fields > p {
+  flex-basis: 100%;
+}
+.staff-results-page .inline-result-registration .result-entry-fields > label {
+  flex: 0 1 140px;
+  min-width: 0;
+}

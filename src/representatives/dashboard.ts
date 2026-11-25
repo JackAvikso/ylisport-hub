@@ -1,4 +1,5 @@
 import { and, count, eq, inArray } from "drizzle-orm";
+import { isEventLodgingEnabled } from "@/lodging/service";
 import { getDatabase } from "@/db/client";
 import {
   entries,
@@ -22,6 +23,8 @@ async function getRepresentativeLodgingRoomCounts(
   eventId: string,
   userId: string,
 ) {
+  if (!(await isEventLodgingEnabled(eventId)))
+    return { assignedRooms: 0, roomsWithGuests: 0 };
   const db = getDatabase();
   const [assignment] = await db
     .select({ schoolId: lodgingRepresentativeAssignments.lodgingSchoolId })

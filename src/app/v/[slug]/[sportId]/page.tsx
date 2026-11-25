@@ -85,6 +85,16 @@ export default async function PublicSportPage({
       <PublicResultHeader
         actions={
           <div className="public-export-actions">
+            {data.sport.tournamentUrl ? (
+              <a
+                className="secondary-button"
+                href={data.sport.tournamentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Turniiritabel
+              </a>
+            ) : null}
             <ReportErrorForm
               selectedSportId={sportId}
               slug={slug}

@@ -31,7 +31,7 @@ export function AwardOverview({
     {
       key: "activity",
       number: "–",
-      name: "Kõige aktiivsemad osalejad",
+      name: "Individuaalse aktiivsuse TOP",
       state: data.activityPublicationState,
     },
     {
@@ -52,7 +52,9 @@ export function AwardOverview({
       name: "Aktiivsusarvestus",
       state: summaries.activityState,
     },
-  ];
+  ].filter(
+    (row) => row.key !== "activity" || data.event.individualActivityTopEnabled,
+  );
   const readyCount = rows.filter(
     (row) => (statuses[row.key] ?? "working") === "ready",
   ).length;

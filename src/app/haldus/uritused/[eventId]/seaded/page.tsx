@@ -5,6 +5,8 @@ import { requireEventAdminView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   events,
+  lodgingCatalogs,
+  lodgingGuests,
   institutions,
   lodgingBookings,
   lodgingSchools,
@@ -35,6 +37,17 @@ export default async function EventSettingsPage({
     .where(eq(events.id, eventId))
     .limit(1);
   if (!event) notFound();
+  const dashboardPath = `/dashboard/${encodeURIComponent(event.publicSlug)}`;
+  const qrPath = `/api/public/${encodeURIComponent(event.publicSlug)}/qr`;
+  const [assignedGuest] = await getDatabase()
+    .select({ roomId: lodgingGuests.roomId })
+    .from(lodgingGuests)
+    .where(eq(lodgingGuests.eventId, eventId))
+    .limit(1);
+  const catalogs = await getDatabase()
+    .select({ id: lodgingCatalogs.id, name: lodgingCatalogs.name })
+    .from(lodgingCatalogs)
+    .orderBy(asc(lodgingCatalogs.name));
   const [
     schools,
     selectedSchools,
@@ -123,7 +136,11 @@ export default async function EventSettingsPage({
           Üritus on lõpetatud. Üldandmete muutmiseks ava üritus uuesti.
         </p>
       ) : (
-        <EventSettingsForm event={event} />
+        <EventSettingsForm
+          event={event}
+          lodgingCatalogs={catalogs}
+          hasLodgingGuests={Boolean(assignedGuest)}
+        />
       )}
       <section className="data-panel">
         <h2>Ürituse kõrgkoolid</h2>
@@ -183,7 +200,7 @@ export default async function EventSettingsPage({
         </p>
         {access.role === "director" || event.status === "finished" ? (
           <p>
-            Minimaalne osalejate arv:{" "}
+            Aktiivsusarvestuse minimaalne osalejate arv:{" "}
             <strong>{event.activityMinimumParticipants}</strong>
           </p>
         ) : (
@@ -201,28 +218,32 @@ export default async function EventSettingsPage({
             <CopyPublicLink path="/tulemused" />
           </div>
           <p>
-            See aadress avab aktiivse ürituse; kui aktiivset pole, viimati
-            alanud avatud või lõpetatud ürituse. Selle ürituse püsiv link ja
-            QR-kood:
+            <strong>Avalik dashboard</strong>
           </p>
-          {event.status === "draft" ? (
-            <p>Püsiv link hakkab toimima pärast ürituse avamist.</p>
-          ) : null}
           <div className="organizer-link-cell">
-            <code>/v/{event.publicSlug}</code>
-            <CopyPublicLink path={`/v/${event.publicSlug}`} />
+            {event.status === "draft" ? (
+              <code>{dashboardPath}</code>
+            ) : (
+              <a href={dashboardPath} aria-label="Ava avalik dashboard">
+                <code>{dashboardPath}</code>
+              </a>
+            )}
+            <CopyPublicLink path={dashboardPath} />
           </div>
+          {event.status === "draft" ? (
+            <p>Avalik dashboard avaneb pärast ürituse avamist.</p>
+          ) : null}
           <div className="report-actions">
             <a
               className="primary-button"
-              href={`/api/public/${event.publicSlug}/qr/png`}
+              href={`${qrPath}/png?target=results&v=2`}
               download
             >
               Laadi QR-kood PNG-na
             </a>
             <a
               className="secondary-button"
-              href={`/api/public/${event.publicSlug}/qr/pdf`}
+              href={`${qrPath}/pdf?target=results&v=2`}
               download
             >
               Laadi QR-kood PDF-ina
@@ -230,8 +251,8 @@ export default async function EventSettingsPage({
           </div>
         </div>
         <Image
-          src={`/api/public/${event.publicSlug}/qr/png`}
-          alt="Ürituse avaliku aadressi QR-kood"
+          src={`${qrPath}/png?target=results&v=2`}
+          alt="Avalike tulemuste QR-kood"
           width={240}
           height={240}
           unoptimized

@@ -124,9 +124,12 @@ export default async function ResultsPage({
                     {resultStatusLabels[status]}
                   </span>
                   <div>
-                    {access.role !== "director" && lock && lock.ownerUserId !== access.user.id ? (
+                    {access.role !== "director" &&
+                    lock &&
+                    lock.ownerUserId !== access.user.id ? (
                       <span className="lock-owner">Kasutusel</span>
-                    ) : access.role === "director" || sport.resultLifecycle === "final" ||
+                    ) : access.role === "director" ||
+                      sport.resultLifecycle === "final" ||
                       publication?.state === "preliminary" ||
                       publication?.state === "final" ? (
                       <Link

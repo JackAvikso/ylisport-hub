@@ -222,6 +222,15 @@ export function SportForm({
           <input name="openToRepresentatives" type="checkbox" />
           Ava kõrgkooli esindajatele registreerimiseks
         </label>
+        <label className="span-two">
+          Turniiritabel
+          <input
+            type="url"
+            name="tournamentUrl"
+            defaultValue={state.fields?.tournamentUrl}
+            placeholder="https://"
+          />
+        </label>
       </div>
       {state.error ? (
         <p className="form-error" role="alert">

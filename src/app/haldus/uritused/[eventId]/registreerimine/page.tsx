@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, ne } from "drizzle-orm";
+import { and, asc, count, eq, ne } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventRegistrationView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
@@ -8,13 +8,13 @@ import {
   institutions,
   registrationLimits,
   representativeAssignments,
-  sportLocks,
   sports,
-  users,
 } from "@/db/schema";
 import { registrationDeadline } from "@/domain/sport";
 import { toggleEventRegistrationAction } from "../spordialad/actions";
-import { openRegistrationEditorAction } from "./actions";
+
+import { TeamImportForm } from "./team-import-form";
+import { effectiveRegistrationWarnings } from "@/registration/effective-warnings";
 
 const stateLabel = {
   master_closed: "Registreerimine pole veel avatud",
@@ -121,19 +121,10 @@ export default async function RegistrationPage({
     .select({
       sportId: entries.sportId,
       institutionId: entries.representedInstitutionId,
-      warnings: entries.registrationWarningCodes,
+      warnings: effectiveRegistrationWarnings(),
     })
     .from(entries)
     .where(ne(entries.status, "withdrawn"));
-  const activeLocks = await db
-    .select({
-      sportId: sportLocks.sportId,
-      ownerUserId: sportLocks.ownerUserId,
-      username: users.username,
-    })
-    .from(sportLocks)
-    .innerJoin(users, eq(users.id, sportLocks.ownerUserId))
-    .where(gt(sportLocks.expiresAt, new Date()));
   const institutionId = assignment?.institutionId;
 
   return (
@@ -217,6 +208,9 @@ export default async function RegistrationPage({
         ) : null}
       </header>
       {error ? <p className="form-error">{error}</p> : null}
+      {access.role === "admin" && event.status !== "finished" ? (
+        <TeamImportForm eventId={eventId} />
+      ) : null}
       <section className="data-panel">
         {sportRows.length === 0 ? (
           <p className="empty-state">
@@ -310,11 +304,6 @@ export default async function RegistrationPage({
                   const minutesLeft = Math.ceil(
                     (deadline.getTime() - now.getTime()) / 60_000,
                   );
-                  const lock = activeLocks.find(
-                    (item) => item.sportId === sport.id,
-                  );
-                  const lockedByOther =
-                    lock && lock.ownerUserId !== access.user.id;
                   const representativeEditable =
                     access.role !== "director" &&
                     (access.role !== "representative" || baseState === "open");
@@ -436,26 +425,13 @@ export default async function RegistrationPage({
                         </span>
                       </td>
                       <td className="registration-overview-action">
-                        {lockedByOther ? (
-                          <span className="lock-owner">
-                            Muudab {lock.username}
-                          </span>
-                        ) : representativeEditable ? (
-                          <form action={openRegistrationEditorAction}>
-                            <input
-                              name="eventId"
-                              type="hidden"
-                              value={eventId}
-                            />
-                            <input
-                              name="sportId"
-                              type="hidden"
-                              value={sport.id}
-                            />
-                            <button className="primary-button" type="submit">
-                              Vaata ja muuda
-                            </button>
-                          </form>
+                        {representativeEditable ? (
+                          <Link
+                            className="primary-button"
+                            href={`/haldus/uritused/${eventId}/registreerimine/${sport.id}`}
+                          >
+                            Vaata ja muuda
+                          </Link>
                         ) : (
                           <Link
                             className="secondary-button"

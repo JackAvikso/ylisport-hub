@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { getPublicReportVisibility } from "@/reports/public-navigation";
 
-export function PublicResultsNavigation({
+export async function PublicResultsNavigation({
   slug,
   active,
 }: {
@@ -8,6 +9,7 @@ export function PublicResultsNavigation({
   active: "sports" | "performance" | "activity";
 }) {
   const base = `/v/${slug}`;
+  const visible = await getPublicReportVisibility(slug);
   return (
     <nav
       className="festival-report-links"
@@ -16,18 +18,22 @@ export function PublicResultsNavigation({
       <Link aria-current={active === "sports" ? "page" : undefined} href={base}>
         Spordialade tulemused
       </Link>
-      <Link
-        aria-current={active === "performance" ? "page" : undefined}
-        href={`${base}/paremus`}
-      >
-        Tulemusarvestus
-      </Link>
-      <Link
-        aria-current={active === "activity" ? "page" : undefined}
-        href={`${base}/aktiivsus`}
-      >
-        Aktiivsusarvestus
-      </Link>
+      {visible.performance ? (
+        <Link
+          aria-current={active === "performance" ? "page" : undefined}
+          href={`${base}/paremus`}
+        >
+          Tulemusarvestus
+        </Link>
+      ) : null}
+      {visible.activity ? (
+        <Link
+          aria-current={active === "activity" ? "page" : undefined}
+          href={`${base}/aktiivsus`}
+        >
+          Aktiivsusarvestus
+        </Link>
+      ) : null}
     </nav>
   );
 }

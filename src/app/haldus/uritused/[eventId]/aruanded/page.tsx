@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { SchoolLogos } from "@/components/school-name";
 import {
   MedalLeaderboard,
@@ -8,7 +9,7 @@ import { rankMedalLeaders } from "@/reports/medal-ranking";
 import { getPublishedMedalFinishes } from "@/reports/medal-ranking-service";
 import { AppSelect } from "@/components/app-select";
 import { EventParticipantNameInput } from "@/components/event-participant-name-input";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
 import { can } from "@/auth/permissions";
@@ -18,17 +19,24 @@ import {
   SchoolReportTable,
 } from "@/components/report-tables";
 import { getDatabase } from "@/db/client";
-import { events, publications, institutions, schoolCatalog } from "@/db/schema";
+import {
+  events,
+  publications,
+  institutions,
+  schoolCatalog,
+  sports,
+} from "@/db/schema";
 import { getActivityReport, getPerformanceReport } from "@/reports/service";
 import { buildSchoolActivityRanking } from "@/reports/school-activity-ranking";
 import { toggleReportPublicationAction } from "./actions";
 import { matchesParticipantSearch } from "@/participants/search";
+import { ResultsPrintDialog } from "./results-print-dialog";
 
 const reportTitles = {
   performance: "Kõrgkoolide tulemusarvestus",
   medals: "Enim medaleid võitnud",
-  "activity-top": "Aktiivsemad osalejad",
-  "activity-schools": "Kõrgkoolide kaupa",
+  "activity-top": "Individuaalse aktiivsuse TOP",
+  "activity-schools": "Kõrgkoolide osalused",
   "activity-ranking": "Kõrgkoolide aktiivsusarvestus",
   "activity-participants": "Osalejate detailvaade",
 } as const;
@@ -57,21 +65,35 @@ export default async function ReportsPage({
     query.view === "activity-ranking"
       ? query.view
       : "performance";
-  const [performance, activity, publicationRows, [event]] = await Promise.all([
-    getPerformanceReport(eventId),
-    getActivityReport(eventId),
-    getDatabase()
-      .select()
-      .from(publications)
-      .where(eq(publications.eventId, eventId)),
-    getDatabase()
-      .select({
-        activityMinimumParticipants: events.activityMinimumParticipants,
-      })
-      .from(events)
-      .where(eq(events.id, eventId))
-      .limit(1),
-  ]);
+  const [performance, activity, publicationRows, [event], printSports] =
+    await Promise.all([
+      getPerformanceReport(eventId),
+      getActivityReport(eventId),
+      getDatabase()
+        .select()
+        .from(publications)
+        .where(eq(publications.eventId, eventId)),
+      getDatabase()
+        .select({
+          activityCoefficient: events.activityCoefficient,
+          individualActivityTopEnabled: events.individualActivityTopEnabled,
+          individualPodiumTopEnabled: events.individualPodiumTopEnabled,
+          activityMinimumParticipants: events.activityMinimumParticipants,
+        })
+        .from(events)
+        .where(eq(events.id, eventId))
+        .limit(1),
+      getDatabase()
+        .select({ id: sports.id, name: sports.name })
+        .from(sports)
+        .where(eq(sports.eventId, eventId))
+        .orderBy(asc(sports.displayOrder), asc(sports.name)),
+    ]);
+  if (
+    (view === "activity-top" && !event?.individualActivityTopEnabled) ||
+    (view === "medals" && !event?.individualPodiumTopEnabled)
+  )
+    notFound();
   const logoRows = await getDatabase()
     .select({
       name: institutions.name,
@@ -106,6 +128,7 @@ export default async function ReportsPage({
     activity.schoolRows,
     activity.participantCountBySchool,
     event?.activityMinimumParticipants ?? 0,
+    event?.activityCoefficient ?? 24,
   );
   const search = query.q?.trim().toLocaleLowerCase("et-EE") ?? "";
   const selectedColumn = activity.columns.find(
@@ -188,22 +211,11 @@ export default async function ReportsPage({
                   </form>
                 );
               })}
-            {!isTop ? (
-              <>
-                <Link
-                  className="secondary-button"
-                  href={`/api/events/${eventId}/reports/${view}/xlsx`}
-                >
-                  Excel
-                </Link>
-                <Link
-                  className="secondary-button"
-                  href={`/api/events/${eventId}/reports/${view}/pdf`}
-                >
-                  PDF
-                </Link>
-              </>
-            ) : null}
+            <ResultsPrintDialog
+              eventId={eventId}
+              sports={printSports}
+              view={view}
+            />
           </div>
         </header>
         <nav aria-label="Üldtulemuste vaated" className="report-tabs">
@@ -234,24 +246,31 @@ export default async function ReportsPage({
           {(isActivity
             ? [
                 ["activity-ranking", "Kõrgkoolide aktiivsusarvestus"],
-                ["activity-schools", "Kõrgkoolide kaupa"],
-                ["activity-top", "Aktiivsemad osalejad"],
+                ["activity-schools", "Kõrgkoolide osalused"],
+                ["activity-top", "Individuaalse aktiivsuse TOP"],
                 ["activity-participants", "Osalejate detailvaade"],
               ]
             : [
                 ["performance", "Kõrgkoolide tulemusarvestus"],
-                ["medals", "Poodiumite TOP"],
+                ["medals", "Individuaalse Poodiumite TOP"],
               ]
-          ).map(([key, label]) => (
-            <Link
-              key={key}
-              href={`?view=${key}`}
-              className={view === key ? "active" : ""}
-              aria-current={view === key ? "page" : undefined}
-            >
-              {label}
-            </Link>
-          ))}
+          )
+            .filter(
+              ([key]) =>
+                (key !== "activity-top" ||
+                  event?.individualActivityTopEnabled) &&
+                (key !== "medals" || event?.individualPodiumTopEnabled),
+            )
+            .map(([key, label]) => (
+              <Link
+                key={key}
+                href={`?view=${key}`}
+                className={view === key ? "active" : ""}
+                aria-current={view === key ? "page" : undefined}
+              >
+                {label}
+              </Link>
+            ))}
         </nav>
         {view === "medals" ? (
           <MedalLeaderboard

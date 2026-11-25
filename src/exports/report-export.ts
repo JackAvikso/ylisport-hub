@@ -13,7 +13,7 @@ type ReportData = {
   participantRows?: ParticipantActivityRow[];
 };
 
-export async function createReportXlsx(data: ReportData): Promise<ArrayBuffer> {
+export function createReportWorkbook(data: ReportData): ExcelJS.Workbook {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Ylisport Hub";
   const sheet = workbook.addWorksheet("Koond", {
@@ -63,7 +63,11 @@ export async function createReportXlsx(data: ReportData): Promise<ArrayBuffer> {
     from: { row: 2, column: 1 },
     to: { row: 2, column: baseHeaders.length + data.columns.length },
   };
-  return workbook.xlsx.writeBuffer();
+  return workbook;
+}
+
+export async function createReportXlsx(data: ReportData): Promise<ArrayBuffer> {
+  return createReportWorkbook(data).xlsx.writeBuffer();
 }
 
 function safe(text: string): string {

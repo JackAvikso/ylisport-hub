@@ -177,7 +177,7 @@ export function ReportErrorForm({
             </div>
           </div>
           <label>
-            {representativeMode ? "Mis nuss on?" : "Mis probleem?"}
+            {representativeMode ? "Kirjelda muret" : "Mis probleem?"}
             <textarea maxLength={2000} name="problem" required rows={4} />
             <small>
               Kirjelda lühidalt, kas sinu tulemus puudu, aeg vale vms
@@ -195,7 +195,7 @@ export function ReportErrorForm({
             disabled={pending || !sportId}
             type="submit"
           >
-            {pending ? "Saadan…" : representativeMode ? "Kaeba" : "Saada teade"}
+            {pending ? "Saadan…" : representativeMode ? "Saada" : "Saada teade"}
           </button>
         </form>
       </dialog>

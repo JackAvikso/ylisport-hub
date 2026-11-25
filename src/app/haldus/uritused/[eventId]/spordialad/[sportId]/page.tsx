@@ -179,6 +179,7 @@ export default async function SportPage({
               sportId={sportId}
               disabled={false}
               sport={{
+                tournamentUrl: sport.tournamentUrl,
                 name: sport.name,
                 startsAt: formatEstonianDateTimeLocal(sport.startsAt),
                 sexMode: sport.sexMode,

@@ -1,4 +1,8 @@
-import { asc, eq } from "drizzle-orm";
+import {
+  getEventLodgingInventory,
+  isEventLodgingEnabled,
+} from "@/lodging/service";
+import { eq } from "drizzle-orm";
 import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
@@ -6,9 +10,7 @@ import {
   lodgingBookings,
   lodgingGuests,
   lodgingRoomDetails,
-  lodgingRooms,
   lodgingSchools,
-  lodgingUnits,
 } from "@/db/schema";
 import { createLodgingXlsx } from "@/exports/lodging-export";
 import { ensureEventLodging } from "@/lodging/service";
@@ -24,8 +26,11 @@ export async function GET(
     return new Response("Sul puudub majutusnimekirja eksportimise õigus.", {
       status: 403,
     });
+  if (!(await isEventLodgingEnabled(eventId)))
+    return new Response("Üritusel ei pakuta majutust.", { status: 403 });
   await ensureEventLodging(eventId);
   const db = getDatabase();
+  const inventory = await getEventLodgingInventory(eventId);
   const [[event], units, rooms, bookings, schools, details, guests] =
     await Promise.all([
       db
@@ -33,12 +38,8 @@ export async function GET(
         .from(events)
         .where(eq(events.id, eventId))
         .limit(1),
-      db
-        .select()
-        .from(lodgingUnits)
-        .where(eq(lodgingUnits.active, true))
-        .orderBy(asc(lodgingUnits.displayOrder)),
-      db.select().from(lodgingRooms).where(eq(lodgingRooms.active, true)),
+      Promise.resolve(inventory.units),
+      Promise.resolve(inventory.rooms),
       db
         .select()
         .from(lodgingBookings)

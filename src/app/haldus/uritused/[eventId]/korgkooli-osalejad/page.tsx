@@ -5,14 +5,25 @@ import { getRepresentativeParticipants } from "@/representatives/participants";
 
 export default async function SchoolParticipantsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const { eventId } = await params;
   const access = await requireEventAccess(eventId);
   if (access.role !== "representative") notFound();
   const data = await getRepresentativeParticipants(eventId, access.user.id);
   if (!data) notFound();
+  const { q = "" } = await searchParams;
+  const query = q.trim().toLocaleLowerCase("et");
+  const visibleRows = data.rows.filter(
+    (row) =>
+      !query ||
+      `${row.externalId ?? ""} ${row.fullName ?? ""}`
+        .toLocaleLowerCase("et")
+        .includes(query),
+  );
   return (
     <>
       <header className="page-header">
@@ -31,6 +42,23 @@ export default async function SchoolParticipantsPage({
         </Link>
       </header>
       <section className="data-panel">
+        <form
+          className="inline-form representative-participant-search"
+          method="get"
+        >
+          <label>
+            Otsi nime või ID järgi
+            <input
+              name="q"
+              type="search"
+              defaultValue={q}
+              placeholder="Nimi või ID"
+            />
+          </label>
+          <button className="secondary-button" type="submit">
+            Otsi
+          </button>
+        </form>
         <div className="public-table-scroll">
           <table className="public-results-table school-participants-table">
             <colgroup>
@@ -46,7 +74,7 @@ export default async function SchoolParticipantsPage({
               </tr>
             </thead>
             <tbody>
-              {data.rows.map((row, index) => (
+              {visibleRows.map((row, index) => (
                 <tr key={`${row.externalId ?? ""}-${index}`}>
                   <td>{row.externalId ?? ""}</td>
                   <td>{row.fullName ?? ""}</td>
@@ -56,7 +84,13 @@ export default async function SchoolParticipantsPage({
             </tbody>
           </table>
         </div>
-        {!data.rows.length ? <p>Osalejaid ei ole veel lisatud.</p> : null}
+        {!visibleRows.length ? (
+          <p>
+            {query
+              ? "Otsingule vastavaid osalejaid ei ole."
+              : "Osalejaid ei ole veel lisatud."}
+          </p>
+        ) : null}
       </section>
     </>
   );

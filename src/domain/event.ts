@@ -23,6 +23,19 @@ export const eventInputSchema = z
     description: z.string().trim().max(5000).optional(),
     location: z.string().trim().max(240).optional(),
     themeColor: eventThemeColorSchema.optional(),
+    individualActivityTopEnabled: z.boolean().optional(),
+    individualPodiumTopEnabled: z.boolean().optional(),
+    activityCoefficient: z.coerce
+      .number()
+      .refine((v) => [12, 24, 36].includes(v))
+      .default(24),
+    activityMinimumParticipants: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(100000)
+      .default(0),
+    allowValuableParticipant: z.boolean().optional(),
     startsAt: z.coerce.date(),
     endsAt: z.coerce.date(),
   })

@@ -43,62 +43,80 @@ export default async function RepresentativeResultsPage({
                 tulemust
               </span>
             </summary>
-            <div className="public-table-scroll">
-              <table className="public-results-table">
-                <thead>
-                  <tr>
-                    <th>Koht</th>
-                    <th>Arvestus</th>
-                    <th>
-                      {data.rows.find((row) => row.sportId === sportId)
-                        ?.sportForm === "individual"
-                        ? "Osaleja"
-                        : "Võistkond / osaleja"}
-                    </th>
-                    <th>Tulemus</th>
-                    <th>Olek</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rows
-                    .filter((row) => row.sportId === sportId)
-                    .map((row, index) => (
-                      <tr key={index}>
-                        <td>{row.place}</td>
-                        <td>{row.category}</td>
-                        <td>
-                          {row.teamName ? (
-                            <>
-                              <strong>{row.teamName}</strong>
-                              <br />
-                              {row.participants}
-                            </>
-                          ) : (
-                            row.participants
-                          )}
-                        </td>
-                        <td>
-                          {row.pointSegments.length ? (
-                            <>
-                              <small>
-                                {row.pointSegments
-                                  .map(
-                                    (value, segmentIndex) =>
-                                      `${segmentIndex + 1}: ${value ?? "–"}`,
-                                  )
-                                  .join(" · ")}
-                              </small>
-                              <br />
-                            </>
-                          ) : null}
-                          {row.result}
-                        </td>
-                        <td>{row.publication}</td>
+            {[
+              ...new Set(
+                data.rows
+                  .filter((row) => row.sportId === sportId)
+                  .map((row) => row.category),
+              ),
+            ].map((category) => (
+              <section
+                className="representative-result-category"
+                key={category}
+              >
+                <h2>{category}</h2>
+                <div className="public-table-scroll">
+                  <table className="public-results-table">
+                    <thead>
+                      <tr>
+                        <th>Koht</th>
+                        <th>Arvestus</th>
+                        <th>
+                          {data.rows.find((row) => row.sportId === sportId)
+                            ?.sportForm === "individual"
+                            ? "Osaleja"
+                            : "Võistkond / osaleja"}
+                        </th>
+                        <th>Tulemus</th>
+                        <th>Olek</th>
                       </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+                    </thead>
+                    <tbody>
+                      {data.rows
+                        .filter(
+                          (row) =>
+                            row.sportId === sportId &&
+                            row.category === category,
+                        )
+                        .map((row, index) => (
+                          <tr key={index}>
+                            <td>{row.place}</td>
+                            <td>{row.category}</td>
+                            <td>
+                              {row.teamName ? (
+                                <>
+                                  <strong>{row.teamName}</strong>
+                                  <br />
+                                  {row.participants}
+                                </>
+                              ) : (
+                                row.participants
+                              )}
+                            </td>
+                            <td>
+                              {row.pointSegments.length ? (
+                                <>
+                                  <small>
+                                    {row.pointSegments
+                                      .map(
+                                        (value, segmentIndex) =>
+                                          `${segmentIndex + 1}: ${value ?? "–"}`,
+                                      )
+                                      .join(" · ")}
+                                  </small>
+                                  <br />
+                                </>
+                              ) : null}
+                              {row.result}
+                            </td>
+                            <td>{row.publication}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ))}
           </details>
         ))
       ) : (

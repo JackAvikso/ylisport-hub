@@ -13,6 +13,7 @@ export function PasswordForm() {
           name="password"
           type="password"
           minLength={12}
+          maxLength={256}
           autoComplete="new-password"
           required
         />
@@ -23,6 +24,7 @@ export function PasswordForm() {
           name="confirmation"
           type="password"
           minLength={12}
+          maxLength={256}
           autoComplete="new-password"
           required
         />

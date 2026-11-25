@@ -3,6 +3,7 @@ import Link from "next/link";
 type Sport = {
   id: string;
   name: string;
+  tournamentUrl?: string | null;
   displayOrder: number;
   state: "hidden" | "preliminary" | "final";
 };
@@ -30,13 +31,25 @@ export function PublicSportList({
             >
               {String(sport.displayOrder).padStart(2, "0")}
             </span>
-            <strong>{sport.name}</strong>
+            <strong>
+              {sport.name}
+              {sport.tournamentUrl ? (
+                <a
+                  className="secondary-button"
+                  href={sport.tournamentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Turniiritabel
+                </a>
+              ) : null}
+            </strong>
             <span className={`festival-status ${sport.state}`}>
               {sport.state === "final"
                 ? "Lõplikud"
                 : sport.state === "preliminary"
                   ? "Esialgsed"
-                  : "Tulemused puuduvad"}
+                  : null}
             </span>
             {sport.state === "hidden" ? (
               <span className="festival-unavailable">Pole avatud</span>

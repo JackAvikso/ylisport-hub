@@ -15,7 +15,13 @@ import {
   users,
 } from "@/db/schema";
 
-const allowedRoles = new Set(["admin", "entrant", "representative", "awarder", "director"]);
+const allowedRoles = new Set([
+  "admin",
+  "entrant",
+  "representative",
+  "awarder",
+  "director",
+]);
 
 export type AssignUserState = { error?: string; success?: string };
 
@@ -39,7 +45,7 @@ export async function assignEventUserAction(
 
   const db = getDatabase();
   const [event] = await db
-    .select({ status: events.status })
+    .select({ status: events.status, lodgingEnabled: events.lodgingEnabled })
     .from(events)
     .where(eq(events.id, eventId))
     .limit(1);
@@ -68,6 +74,8 @@ export async function assignEventUserAction(
       if (!institution)
         return { error: "Kõrgkool ei kuulu sellele üritusele." };
     }
+    if (lodgingSchoolId && !event.lodgingEnabled)
+      return { error: "Üritusel ei pakuta majutust." };
     if (lodgingSchoolId) {
       const [lodgingSchool] = await db
         .select({ id: lodgingSchools.id })
@@ -90,11 +98,15 @@ export async function assignEventUserAction(
       .values({
         eventId,
         userId,
-        role: role as "admin" | "entrant" | "representative" | "awarder" | "director",
+        role: role as
+          "admin" | "entrant" | "representative" | "awarder" | "director",
       })
       .onConflictDoUpdate({
         target: [eventUsers.eventId, eventUsers.userId],
-        set: { role: role as "admin" | "entrant" | "representative" | "awarder" | "director" },
+        set: {
+          role: role as
+            "admin" | "entrant" | "representative" | "awarder" | "director",
+        },
       });
 
     if (role === "representative") {

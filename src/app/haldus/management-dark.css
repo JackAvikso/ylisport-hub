@@ -34,6 +34,12 @@ body:has(.management-shell[data-appearance="dark"]) {
   background: var(--background);
 }
 
+.management-shell[data-appearance="dark"] .event-settings-page .qr-panel code {
+  color: var(--ink);
+  background: var(--dark-field-background);
+  border: 1px solid var(--dark-field-border);
+}
+
 .management-shell[data-appearance="dark"] .award-print-dialog {
   color: var(--ink);
   background: var(--surface);
@@ -538,8 +544,7 @@ body:has(.management-shell[data-appearance="dark"]) {
   background: var(--green-soft);
 }
 
-.management-shell[data-appearance="dark"]
-  :is(.event-overview-progress-card, .event-sport-statistics-list) {
+.management-shell[data-appearance="dark"] .event-sport-statistics-list {
   color: var(--ink);
   background: var(--surface);
   border-color: var(--line);
@@ -547,12 +552,9 @@ body:has(.management-shell[data-appearance="dark"]) {
 
 .management-shell[data-appearance="dark"]
   :is(
-    .event-overview-progress-heading h2,
-    .event-overview-progress-heading strong,
     .event-sport-statistics h2,
     .event-sport-statistics-row > strong,
-    .event-sport-statistics-controls label,
-    .event-stat-card > strong
+    .event-sport-statistics-controls label
   ) {
   color: var(--ink);
 }
@@ -984,7 +986,8 @@ body:has(.management-shell[data-appearance="dark"]) {
   color: #f5e5b0;
   background: #292414;
 }
-.management-shell[data-appearance="dark"] .school-name-with-logo.school-logo-only {
+.management-shell[data-appearance="dark"]
+  .school-name-with-logo.school-logo-only {
   display: flex;
   justify-content: flex-start;
   margin-inline: 0 auto;
@@ -994,7 +997,9 @@ body:has(.management-shell[data-appearance="dark"]) {
   background: #fafaf8;
 }
 
-.management-shell[data-appearance="dark"] .school-logo-only .school-result-logo {
+.management-shell[data-appearance="dark"]
+  .school-logo-only
+  .school-result-logo {
   object-position: left center;
 }
 
@@ -1017,15 +1022,89 @@ body:has(.management-shell[data-appearance="dark"]) {
   color: var(--ink);
 }
 
-.management-shell[data-appearance="dark"] .selected-participants .remove-button {
+.management-shell[data-appearance="dark"]
+  .selected-participants
+  .remove-button {
   color: #ffb4b4;
   background: #382022;
   border-color: #825052;
 }
 
-.management-shell[data-appearance="dark"] .selected-participants .remove-button:hover,
-.management-shell[data-appearance="dark"] .selected-participants .remove-button:focus-visible {
+.management-shell[data-appearance="dark"]
+  .selected-participants
+  .remove-button:hover,
+.management-shell[data-appearance="dark"]
+  .selected-participants
+  .remove-button:focus-visible {
   color: #fff;
   background: #562b2e;
 }
 
+.management-shell[data-appearance="dark"]
+  .representative-portal
+  .registration-overview-state {
+  color: #d7e1e6;
+  background: #242b2f;
+  border-color: #46535b;
+}
+.management-shell[data-appearance="dark"]
+  .representative-portal
+  .registration-overview-state.state-draft {
+  color: #ffe59a;
+  background: #382d12;
+  border-color: #80672b;
+}
+.management-shell[data-appearance="dark"]
+  .representative-portal
+  .registration-overview-state.state-active {
+  color: #b6f4cf;
+  background: #153526;
+  border-color: #397354;
+}
+.management-shell[data-appearance="dark"]
+  .representative-portal
+  .registration-overview-state.state-deadline {
+  color: #ffb4b4;
+  background: #382022;
+  border-color: #825052;
+}
+.management-shell[data-appearance="dark"]
+  .representative-portal
+  :is(.warning-count, .deadline-warning) {
+  color: #ffe59a;
+  background: #382d12;
+  border: 1px solid #80672b;
+}
+
+.management-shell[data-appearance="dark"] .representative-portal .form-success,
+.management-shell[data-appearance="dark"]
+  .representative-portal
+  .mvp-selection-form
+  .form-success {
+  color: #b6f4cf;
+  background: #153526;
+  border: 1px solid #397354;
+  box-shadow: none;
+}
+
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-rooms-panel.data-panel {
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-rooms-panel
+  > .panel-heading-row {
+  background: transparent;
+}
+.management-shell[data-appearance="dark"]
+  .representative-lodging-content
+  .lodging-rooms-panel
+  > .panel-heading-row
+  p {
+  color: var(--muted);
+}

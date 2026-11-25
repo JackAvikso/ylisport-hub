@@ -1,10 +1,13 @@
 "use server";
 
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireSystemAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
+  defaultLodgingCatalogId,
+  lodgingCatalogs,
   lodgingPriceGroup,
   lodgingRooms,
   lodgingUnitKind,
@@ -14,6 +17,17 @@ import {
 export async function createLodgingUnitAction(formData: FormData) {
   await requireSystemAdmin();
   const name = String(formData.get("name") ?? "").trim();
+  const catalogId = String(
+    formData.get("catalogId") ?? defaultLodgingCatalogId,
+  );
+  const [catalog] = /^[0-9a-f-]{36}$/i.test(catalogId)
+    ? await getDatabase()
+        .select({ id: lodgingCatalogs.id })
+        .from(lodgingCatalogs)
+        .where(eq(lodgingCatalogs.id, catalogId))
+        .limit(1)
+    : [];
+  if (!catalog) return;
   const kind = String(formData.get("kind") ?? "");
   const displayOrder = Number(formData.get("displayOrder"));
   if (
@@ -25,6 +39,7 @@ export async function createLodgingUnitAction(formData: FormData) {
   await getDatabase()
     .insert(lodgingUnits)
     .values({
+      catalogId,
       name,
       kind: kind as (typeof lodgingUnitKind.enumValues)[number],
       displayOrder,
@@ -36,6 +51,19 @@ export async function createLodgingUnitAction(formData: FormData) {
 export async function createLodgingRoomAction(formData: FormData) {
   await requireSystemAdmin();
   const unitId = String(formData.get("unitId") ?? "");
+  const catalogId = String(
+    formData.get("catalogId") ?? defaultLodgingCatalogId,
+  );
+  if (!/^[0-9a-f-]{36}$/i.test(unitId) || !/^[0-9a-f-]{36}$/i.test(catalogId))
+    return;
+  const [unit] = await getDatabase()
+    .select({ id: lodgingUnits.id })
+    .from(lodgingUnits)
+    .where(
+      and(eq(lodgingUnits.id, unitId), eq(lodgingUnits.catalogId, catalogId)),
+    )
+    .limit(1);
+  if (!unit) return;
   const roomNumber = String(formData.get("roomNumber") ?? "").trim();
   const floor = String(formData.get("floor") ?? "").trim() || null;
   const roomType = String(formData.get("roomType") ?? "").trim();
@@ -134,4 +162,34 @@ export async function autosaveCatalogRoomAction(
   }
   revalidatePath("/haldus/majutuskohad");
   return {};
+}
+
+export async function createLodgingCatalogAction(
+  _previous: { error?: string },
+  formData: FormData,
+): Promise<{ error?: string }> {
+  await requireSystemAdmin();
+  const name = String(formData.get("name") ?? "")
+    .trim()
+    .replace(/\s+/g, " ");
+  if (!name || name.length > 160)
+    return { error: "Sisesta alusnimekirja nimi (kuni 160 märki)." };
+  let id: string;
+  try {
+    const [created] = await getDatabase()
+      .insert(lodgingCatalogs)
+      .values({
+        name,
+        normalizedName: name.normalize("NFKC").toLocaleLowerCase("et"),
+      })
+      .onConflictDoNothing()
+      .returning({ id: lodgingCatalogs.id });
+    if (!created) return { error: "Selle nimega alusnimekiri on juba olemas." };
+    id = created.id;
+  } catch {
+    return { error: "Alusnimekirja loomine ebaõnnestus. Proovi uuesti." };
+  }
+  revalidatePath("/haldus/majutuskohad");
+  revalidatePath("/haldus/uritused/uus");
+  redirect(`/haldus/majutuskohad?catalogId=${id}`);
 }

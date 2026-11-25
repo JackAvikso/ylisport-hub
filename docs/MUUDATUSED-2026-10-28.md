@@ -139,7 +139,6 @@ Kontroll: TypeScript ja sihitud ESLint läbitud; põhitestides 173 läbitud test
 
 Kasutus- ja SMTP juhend: [KASUTAJAD-JA-PAROOLID.md](KASUTAJAD-JA-PAROOLID.md). Railway juurutust ei tehtud.
 
-
 ## Ala põhiseadete parandamine pärast registreeringuid
 
 Esimene registreering ei lukusta enam põhiseadete vormi. Registreeringud, nende ID-d, liikmed ja esindatav kõrgkool säilivad tulemuse tüübi, sooarvestuse, tiiminõuete, punktisuuna, arvestuses osalemise ja voorude muutmisel. Individuaal-/võistkonna vormi saab olemasolevate registreeringute puudumisel muuta; olemasolevate kirjete puhul vajab see eraldi jaotusotsust ja automaatset teisendamist ei tehta.

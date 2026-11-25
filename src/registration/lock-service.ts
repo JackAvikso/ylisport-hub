@@ -1,6 +1,6 @@
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
-import { auditLogs, sportLocks, users } from "@/db/schema";
+import { auditLogs, events, sportLocks, sports, users } from "@/db/schema";
 
 const LOCK_DURATION_MS = 2 * 60 * 1000;
 
@@ -27,6 +27,24 @@ export async function acquireSportLock(input: {
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`sport:${input.sportId}`}, 0))`,
       );
+      // Bind the requested sport to its event before creating any lock side effects.
+      const [sport] = await tx
+        .select({ id: sports.id })
+        .from(sports)
+        .innerJoin(events, eq(events.id, sports.eventId))
+        .where(
+          and(
+            eq(sports.id, input.sportId),
+            eq(sports.eventId, input.eventId),
+            ne(events.status, "finished"),
+          ),
+        )
+        .limit(1)
+        .for("share");
+      if (!sport)
+        throw new SportLockError(
+          "Spordiala ei kuulu sellele üritusele või üritus on lõpetatud.",
+        );
       await tx.delete(sportLocks).where(lt(sportLocks.expiresAt, now));
       const [existing] = await tx
         .select({

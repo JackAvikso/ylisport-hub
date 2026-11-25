@@ -9,16 +9,32 @@ describe("kasutaja loomine ilma e-postita", () => {
       }),
     ).toEqual({ username: "mari.tamm", displayName: "Mari Tamm" });
   });
-  it("nõuab nime ja korrektset kasutajanime", () => {
+  it.each(["Jüri Õun", "mari@kool.ee", "kasutaja+üks", "学校 kasutaja"])(
+    "lubab kasutajanimes eri märke: %s",
+    (username) => {
+      expect(
+        createUserSchema.parse({ username, displayName: "Kasutaja" }).username,
+      ).toBe(username.toLowerCase());
+    },
+  );
+  it("nõuab kasutaja nime", () => {
     expect(
       createUserSchema.safeParse({ username: "vigane@nimi", displayName: "" })
         .success,
     ).toBe(false);
   });
-  it("lubab olemasoleva konto e-posti eemaldada", () => {
-    expect(updateUserSchema.parse({ displayName: "Mari", email: "" })).toEqual({
+  it.each(["", "  ", "a", "a".repeat(81)])(
+    "kontrollib kasutajanime pikkust: %s",
+    (username) => {
+      expect(
+        createUserSchema.safeParse({ username, displayName: "Kasutaja" })
+          .success,
+      ).toBe(false);
+    },
+  );
+  it("muudab konto nime", () => {
+    expect(updateUserSchema.parse({ displayName: "Mari" })).toEqual({
       displayName: "Mari",
-      email: null,
     });
   });
 });

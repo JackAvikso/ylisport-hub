@@ -43,7 +43,10 @@ export async function GET(
             ? await Promise.all([
                 getActivityReport(eventId),
                 getDatabase()
-                  .select({ minimum: events.activityMinimumParticipants })
+                  .select({
+                    coefficient: events.activityCoefficient,
+                    minimum: events.activityMinimumParticipants,
+                  })
                   .from(events)
                   .where(eq(events.id, eventId))
                   .limit(1),
@@ -54,6 +57,7 @@ export async function GET(
                     report.schoolRows,
                     report.participantCountBySchool,
                     event.minimum,
+                    event.coefficient,
                   ),
                   event.minimum,
                 );

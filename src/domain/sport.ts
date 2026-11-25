@@ -7,6 +7,13 @@ const optionalBoolean = z.preprocess(
 
 export const sportInputSchema = z
   .object({
+    tournamentUrl: z
+      .string()
+      .trim()
+      .url()
+      .refine((v) => /^https?:\/\//i.test(v), "Kasuta http või https linki.")
+      .or(z.literal(""))
+      .nullish(),
     name: z
       .string()
       .trim()

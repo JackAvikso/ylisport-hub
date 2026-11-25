@@ -66,27 +66,28 @@ export default async function PublicEventPage({
   const reportableSports = sportRows
     .filter((sport) => publishedSportIds.includes(sport.id))
     .map((sport) => ({ id: sport.id, name: sport.name }));
-  const valuableParticipants = event.representativeAwardsLockedAt
-    ? await db
-        .select({
-          institutionId: institutions.id,
-          institutionName: institutions.name,
-          externalId: participants.externalId,
-          fullName: participants.fullName,
-          sex: participants.sex,
-        })
-        .from(institutionMvpSelections)
-        .innerJoin(
-          institutions,
-          eq(institutionMvpSelections.institutionId, institutions.id),
-        )
-        .innerJoin(
-          participants,
-          eq(institutionMvpSelections.participantId, participants.id),
-        )
-        .where(eq(institutionMvpSelections.eventId, event.id))
-        .orderBy(asc(institutions.name))
-    : [];
+  const valuableParticipants =
+    event.allowValuableParticipant && event.representativeAwardsLockedAt
+      ? await db
+          .select({
+            institutionId: institutions.id,
+            institutionName: institutions.name,
+            externalId: participants.externalId,
+            fullName: participants.fullName,
+            sex: participants.sex,
+          })
+          .from(institutionMvpSelections)
+          .innerJoin(
+            institutions,
+            eq(institutionMvpSelections.institutionId, institutions.id),
+          )
+          .innerJoin(
+            participants,
+            eq(institutionMvpSelections.participantId, participants.id),
+          )
+          .where(eq(institutionMvpSelections.eventId, event.id))
+          .orderBy(asc(institutions.name))
+      : [];
   let matches: Array<{
     sportId: string;
     sportName: string;
@@ -278,6 +279,7 @@ export default async function PublicEventPage({
           sports={sportRows.map((sport) => ({
             id: sport.id,
             name: sport.name,
+            tournamentUrl: sport.tournamentUrl,
             displayOrder: sport.displayOrder,
             state:
               publicationRows.find((item) => item.sportId === sport.id)
