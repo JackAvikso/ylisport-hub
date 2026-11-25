@@ -48,6 +48,7 @@ export async function createSportAction(
   const eventId = String(formData.get("eventId") ?? "");
   const access = await requireEventEditor(eventId);
   const raw = {
+    tournamentUrl: String(formData.get("tournamentUrl") ?? ""),
     name: String(formData.get("name") ?? ""),
     startsAt: parseEstonianDateTimeLocal(
       String(formData.get("startsAt") ?? ""),
@@ -101,6 +102,7 @@ export async function createSportAction(
         .insert(sports)
         .values({
           eventId,
+          tournamentUrl: parsed.data.tournamentUrl || null,
           name: parsed.data.name,
           normalizedName: normalizeSportName(parsed.data.name),
           displayOrder: (lastOrder ?? 0) + 1,
@@ -142,6 +144,7 @@ export type SportActionState = { error?: string; success?: string };
 
 function sportRaw(formData: FormData) {
   return {
+    tournamentUrl: String(formData.get("tournamentUrl") ?? ""),
     name: String(formData.get("name") ?? ""),
     startsAt: parseEstonianDateTimeLocal(
       String(formData.get("startsAt") ?? ""),

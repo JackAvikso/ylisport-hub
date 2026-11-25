@@ -5,6 +5,8 @@ import { requireEventAdminView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
 import {
   events,
+  lodgingCatalogs,
+  lodgingGuests,
   institutions,
   lodgingBookings,
   lodgingSchools,
@@ -35,6 +37,15 @@ export default async function EventSettingsPage({
     .where(eq(events.id, eventId))
     .limit(1);
   if (!event) notFound();
+  const [assignedGuest] = await getDatabase()
+    .select({ roomId: lodgingGuests.roomId })
+    .from(lodgingGuests)
+    .where(eq(lodgingGuests.eventId, eventId))
+    .limit(1);
+  const catalogs = await getDatabase()
+    .select({ id: lodgingCatalogs.id, name: lodgingCatalogs.name })
+    .from(lodgingCatalogs)
+    .orderBy(asc(lodgingCatalogs.name));
   const [
     schools,
     selectedSchools,
@@ -123,7 +134,11 @@ export default async function EventSettingsPage({
           Üritus on lõpetatud. Üldandmete muutmiseks ava üritus uuesti.
         </p>
       ) : (
-        <EventSettingsForm event={event} />
+        <EventSettingsForm
+          event={event}
+          lodgingCatalogs={catalogs}
+          hasLodgingGuests={Boolean(assignedGuest)}
+        />
       )}
       <section className="data-panel">
         <h2>Ürituse kõrgkoolid</h2>
@@ -183,7 +198,7 @@ export default async function EventSettingsPage({
         </p>
         {access.role === "director" || event.status === "finished" ? (
           <p>
-            Minimaalne osalejate arv:{" "}
+            Aktiivsusarvestuse minimaalne osalejate arv:{" "}
             <strong>{event.activityMinimumParticipants}</strong>
           </p>
         ) : (

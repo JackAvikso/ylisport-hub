@@ -1,11 +1,18 @@
 import { requireSystemAdmin } from "@/auth/session";
 import { EventForm } from "./event-form";
 import { getDatabase } from "@/db/client";
-import { schoolCatalog } from "@/db/schema";
+import { lodgingCatalogs, schoolCatalog } from "@/db/schema";
 import { asc } from "drizzle-orm";
+
+import { ensureLodgingCatalog } from "@/lodging/service";
 
 export default async function NewEventPage() {
   await requireSystemAdmin();
+  await ensureLodgingCatalog();
+  const catalogs = await getDatabase()
+    .select({ id: lodgingCatalogs.id, name: lodgingCatalogs.name })
+    .from(lodgingCatalogs)
+    .orderBy(asc(lodgingCatalogs.name));
   const schools = await getDatabase()
     .select({
       id: schoolCatalog.id,
@@ -25,7 +32,7 @@ export default async function NewEventPage() {
           </p>
         </div>
       </header>
-      <EventForm schools={schools} />
+      <EventForm schools={schools} lodgingCatalogs={catalogs} />
     </>
   );
 }

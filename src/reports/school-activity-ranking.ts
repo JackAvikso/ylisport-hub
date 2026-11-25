@@ -1,5 +1,5 @@
 import type { SchoolReportRow } from "./service";
-import { assignPlaceRanges } from "@/domain/scoring";
+import { assignPlaceRanges, formatPlace } from "@/domain/scoring";
 
 const PLACE_POINTS = [24, 20, 16, 14, 12, 10, 8, 6, 4, 2];
 
@@ -7,6 +7,7 @@ export type SchoolActivityRankingRow = {
   institutionId: string;
   institutionName: string;
   place: number;
+  placeTo?: number;
   participationCount: number;
   participantCount: number;
   activity: number;
@@ -17,6 +18,7 @@ export function buildSchoolActivityRanking(
   schoolRows: SchoolReportRow[],
   participantCountBySchool: Record<string, number>,
   minimumParticipants: number,
+  coefficient: number = 24,
 ): {
   included: SchoolActivityRankingRow[];
   outside: SchoolActivityRankingRow[];
@@ -49,9 +51,19 @@ export function buildSchoolActivityRanking(
       return {
         ...row,
         place,
+        placeTo: places[index].to,
         points: outside
-          ? 2
-          : PLACE_POINTS[Math.min(place - 1, PLACE_POINTS.length - 1)],
+          ? coefficient / 12
+          : Array.from(
+              { length: places[index].to - place + 1 },
+              (_, offset) =>
+                (PLACE_POINTS[
+                  Math.min(place + offset - 1, PLACE_POINTS.length - 1)
+                ] /
+                  24) *
+                coefficient,
+            ).reduce((sum, points) => sum + points, 0) /
+            (places[index].to - place + 1),
       };
     });
   };
@@ -65,4 +77,10 @@ export function buildSchoolActivityRanking(
       true,
     ),
   };
+}
+
+export function formatSchoolActivityPlace(
+  row: Pick<SchoolActivityRankingRow, "place" | "placeTo">,
+): string {
+  return formatPlace({ from: row.place, to: row.placeTo ?? row.place });
 }

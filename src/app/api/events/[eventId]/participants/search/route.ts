@@ -59,6 +59,6 @@ export async function GET(
       sql<number>`case when ${participants.externalId} = ${query} then 0 else 1 end`,
       asc(participants.fullName),
     )
-    .limit(12);
+    .limit(50);
   return NextResponse.json({ participants: rows });
 }

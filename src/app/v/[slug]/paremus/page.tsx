@@ -21,7 +21,7 @@ export default async function PublicPerformancePage({
 }) {
   const { slug } = await params;
   const query = await searchParams;
-  const view = query.view === "medals" ? "medals" : "schools";
+
   const db = getDatabase();
   const [event] = await db
     .select()
@@ -29,6 +29,7 @@ export default async function PublicPerformancePage({
     .where(eq(events.publicSlug, slug))
     .limit(1);
   if (!event) notFound();
+  if (query.view === "medals" && !event.individualPodiumTopEnabled) notFound();
   const [publication] = await db
     .select()
     .from(publications)
@@ -41,6 +42,11 @@ export default async function PublicPerformancePage({
       ),
     )
     .limit(1);
+  const view =
+    query.view === "medals" ||
+    (!publication && event.individualPodiumTopEnabled)
+      ? "medals"
+      : "schools";
   const sportPubs = await db
     .select({ sportId: publications.sportId })
     .from(publications)
@@ -77,20 +83,24 @@ export default async function PublicPerformancePage({
         }
       />
       <nav className="report-tabs" aria-label="Tulemusarvestuse vaated">
-        <Link
-          aria-current={view === "schools" ? "page" : undefined}
-          className={view === "schools" ? "active" : ""}
-          href="?view=schools"
-        >
-          Kõrgkoolide tulemusarvestus
-        </Link>
-        <Link
-          aria-current={view === "medals" ? "page" : undefined}
-          className={view === "medals" ? "active" : ""}
-          href="?view=medals"
-        >
-          Poodiumite TOP
-        </Link>
+        {publication ? (
+          <Link
+            aria-current={view === "schools" ? "page" : undefined}
+            className={view === "schools" ? "active" : ""}
+            href="?view=schools"
+          >
+            Kõrgkoolide tulemusarvestus
+          </Link>
+        ) : null}
+        {event.individualPodiumTopEnabled ? (
+          <Link
+            aria-current={view === "medals" ? "page" : undefined}
+            className={view === "medals" ? "active" : ""}
+            href="?view=medals"
+          >
+            Individuaalse Poodiumite TOP
+          </Link>
+        ) : null}
       </nav>
       <section
         className={`data-panel public-report-panel performance-report-panel${view === "medals" ? " medal-report-panel" : ""}`}

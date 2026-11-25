@@ -9,6 +9,8 @@ export function DeleteRegistrationForm({
   sportId,
   entryId,
   label,
+  expectedUpdatedAt,
+  resultEditor = false,
   team = false,
   neutral = false,
 }: {
@@ -16,6 +18,8 @@ export function DeleteRegistrationForm({
   sportId: string;
   entryId: string;
   label: string;
+  expectedUpdatedAt?: string;
+  resultEditor?: boolean;
   team?: boolean;
   neutral?: boolean;
 }) {
@@ -27,6 +31,14 @@ export function DeleteRegistrationForm({
         <input name="eventId" type="hidden" value={eventId} />
         <input name="sportId" type="hidden" value={sportId} />
         <input name="entryId" type="hidden" value={entryId} />
+        <input name="resultEditor" type="hidden" value={String(resultEditor)} />
+        {expectedUpdatedAt ? (
+          <input
+            name="expectedUpdatedAt"
+            type="hidden"
+            value={expectedUpdatedAt}
+          />
+        ) : null}
         <button
           className={team || neutral ? "secondary-button" : "danger-button"}
           onClick={() => dialogRef.current?.showModal()}

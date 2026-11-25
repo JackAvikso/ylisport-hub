@@ -96,6 +96,13 @@ export default async function ParticipantsPage({
       .leftJoin(institutions, eq(institutions.id, participants.institutionId))
       .where(where)
       .orderBy(...rowOrder);
+  const usedNumbers = await db
+    .select({ value: participants.externalId })
+    .from(participants)
+    .where(eq(participants.eventId, eventId));
+  const occupied = new Set(usedNumbers.map((row) => Number(row.value)));
+  let suggestedNumber = 1;
+  while (occupied.has(suggestedNumber)) suggestedNumber++;
   const [schoolList, [{ total }], rows] = await Promise.all([
     db
       .select({ id: institutions.id, name: institutions.name })
@@ -121,6 +128,20 @@ export default async function ParticipantsPage({
             Alusandmed, mida kasutatakse registreeringutes, tulemustes ja
             arvestustes.
           </p>
+        </div>
+        <div className="header-actions">
+          <a
+            className="secondary-button"
+            href={`/api/events/${eventId}/participants/xlsx`}
+          >
+            Ekspordi kõik osalejad
+          </a>
+          <a
+            className="secondary-button"
+            href={`/api/events/${eventId}/participants/template`}
+          >
+            Laadi näidisfail
+          </a>
         </div>
       </header>
       {editable ? (
@@ -154,7 +175,11 @@ export default async function ParticipantsPage({
         <section className="data-panel participant-create-panel">
           <h2>Lisa osaleja</h2>
           <p>Sisesta osaleja andmed ja vali vaba ID number.</p>
-          <ParticipantCreateForm eventId={eventId} schools={schoolList} />
+          <ParticipantCreateForm
+            eventId={eventId}
+            schools={schoolList}
+            suggestedNumber={suggestedNumber}
+          />
         </section>
       ) : null}
       {selectedForm === "import" ? (

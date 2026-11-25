@@ -42,6 +42,12 @@ export default async function RepresentativeMvpPage({
       .limit(1),
   ]);
   if (!event) notFound();
+  if (!event.allowValuableParticipant) {
+    if (access.role === "representative") notFound();
+    return (
+      <p className="data-panel">Üritusel ei ole lubatud väärtusliku valimine</p>
+    );
+  }
 
   const [mvpSelection] = assignment
     ? await db

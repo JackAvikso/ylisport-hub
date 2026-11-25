@@ -6,7 +6,7 @@ export function validGuestBirthDate(
 ) {
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-    value < "0001-01-01" ||
+    value < "1950-01-01" ||
     value > today
   )
     return false;

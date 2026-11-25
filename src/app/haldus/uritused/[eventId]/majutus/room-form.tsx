@@ -40,7 +40,7 @@ export function LodgingRoomForm({
   const saved = useRef("");
   const busy = useRef(false);
   const queued = useRef<FormData | null>(null);
-  const [state, setState] = useState<{ error?: string }>({});
+  const [state, setState] = useState<{ error?: string; success?: string }>({});
   const [pending, setPending] = useState(false);
   const fingerprint = (data: FormData) => JSON.stringify([...data.entries()]);
 
@@ -67,7 +67,9 @@ export function LodgingRoomForm({
       formRef.current.querySelectorAll<HTMLInputElement>('input[type="date"]'),
     ).find((input) => !input.validity.valid);
     if (invalidDate) {
-      setState({ error: "Sisesta korrektne sünniaeg, mis ei ole tulevikus." });
+      setState({
+        error: "Sisesta korrektne sünniaeg alates 1950. aastast kuni tänaseni.",
+      });
       return;
     }
     queued.current = new FormData(formRef.current);
@@ -79,7 +81,10 @@ export function LodgingRoomForm({
         const data = queued.current;
         queued.current = null;
         const snapshot = fingerprint(data);
-        if (snapshot === saved.current) continue;
+        if (snapshot === saved.current) {
+          setState({ success: "Tuba salvestatud." });
+          continue;
+        }
         const result = await saveLodgingRoomAction({}, data);
         if (result.error) {
           setState(result);
@@ -87,7 +92,7 @@ export function LodgingRoomForm({
           break;
         }
         saved.current = snapshot;
-        setState({});
+        setState({ success: "Tuba salvestatud." });
       }
     } catch {
       setState({
@@ -152,6 +157,7 @@ export function LodgingRoomForm({
                 Sünniaeg
                 <input
                   type="date"
+                  min="1950-01-01"
                   lang="et-EE"
                   name={`birthDate_${slot}`}
                   defaultValue={birthDates[slot] ?? ""}
@@ -220,12 +226,21 @@ export function LodgingRoomForm({
         />
         {expanded ? "Saabumine neljapäeval" : "Soovin tulla neljapäeval"}
       </label>
-      {editable && state.error ? (
+      {editable ? (
         <button className="secondary-button" disabled={pending} type="submit">
-          {pending ? "Salvestan…" : "Proovi uuesti"}
+          {pending ? "Salvestan…" : state.error ? "Proovi uuesti" : "Salvesta"}
         </button>
       ) : null}
-      {state.error ? <p className="form-error">{state.error}</p> : null}
+      {state.error ? (
+        <p className="form-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p className="form-success" role="status">
+          {state.success}
+        </p>
+      ) : null}
     </form>
   );
 }

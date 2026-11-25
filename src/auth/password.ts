@@ -14,6 +14,8 @@ export async function hashPassword(password: string): Promise<string> {
   if (password.length < 12) {
     throw new Error("Parool peab olema vähemalt 12 märki pikk.");
   }
+  if (password.length > 256)
+    throw new Error("Parool võib olla kuni 256 märki pikk.");
   return hash(password, PASSWORD_OPTIONS);
 }
 

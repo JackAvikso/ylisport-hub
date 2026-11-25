@@ -1,3 +1,4 @@
+import { formatSchoolActivityPlace } from "@/reports/school-activity-ranking";
 import { Document, HeadingLevel, Packer, Paragraph } from "docx";
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
@@ -127,9 +128,9 @@ export async function createAwardsXlsx(
     sportsSheet.autoFilter = { from: "A2", to: "M2" };
   }
 
-  if (options.includeActivity) {
+  if (options.includeActivity && data.event.individualActivityTopEnabled) {
     const activitySheet = workbook.addWorksheet("Aktiivsus");
-    activitySheet.addRow(["Kõige aktiivsemad osalejad"]);
+    activitySheet.addRow(["Individuaalse aktiivsuse TOP"]);
     activitySheet.addRow([
       "Olek",
       "Arvestus",
@@ -166,7 +167,10 @@ export async function createAwardsXlsx(
     ];
   }
 
-  if (options.includeValuable) {
+  if (
+    options.includeValuable &&
+    data.event.allowValuableParticipant !== false
+  ) {
     const valuableSheet = workbook.addWorksheet("Väärtuslikemad");
     valuableSheet.addRow(["Kõrgkoolide väärtuslikemad osalejad"]);
     valuableSheet.addRow(["Kõrgkool", "ID", "Nimi", "Sugu"]);
@@ -212,7 +216,9 @@ export async function createAwardsXlsx(
     styleHeader(sheet.getRow(1));
     for (const row of summaries.activityRanking.included)
       sheet.addRow([
-        row.place,
+        row.placeTo && row.placeTo > row.place
+          ? formatSchoolActivityPlace(row)
+          : row.place,
         row.institutionName,
         row.activity,
         row.participationCount,
@@ -223,7 +229,9 @@ export async function createAwardsXlsx(
     sheet.getRow(sheet.rowCount).font = { bold: true };
     for (const row of summaries.activityRanking.outside)
       sheet.addRow([
-        row.place,
+        row.placeTo && row.placeTo > row.place
+          ? formatSchoolActivityPlace(row)
+          : row.place,
         row.institutionName,
         row.activity,
         row.participationCount,
@@ -302,10 +310,10 @@ export async function createAwardsDocx(
     }
   }
 
-  if (options.includeActivity) {
+  if (options.includeActivity && data.event.individualActivityTopEnabled) {
     paragraphs.push(
       new Paragraph({
-        text: "Kõige aktiivsemad osalejad",
+        text: "Individuaalse aktiivsuse TOP",
         heading: HeadingLevel.HEADING_2,
       }),
       new Paragraph(stateLabel(data.activityPublicationState)),
@@ -332,7 +340,10 @@ export async function createAwardsDocx(
     }
   }
 
-  if (options.includeValuable) {
+  if (
+    options.includeValuable &&
+    data.event.allowValuableParticipant !== false
+  ) {
     paragraphs.push(
       new Paragraph({
         text: "Kõrgkoolide väärtuslikemad osalejad",
@@ -378,7 +389,7 @@ export async function createAwardsDocx(
     for (const row of summaries.activityRanking.included)
       paragraphs.push(
         new Paragraph(
-          `${row.place}. | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+          `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
         ),
       );
     paragraphs.push(
@@ -390,7 +401,7 @@ export async function createAwardsDocx(
     for (const row of summaries.activityRanking.outside)
       paragraphs.push(
         new Paragraph(
-          `${row.place}. | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+          `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
         ),
       );
   }
@@ -515,8 +526,8 @@ export async function createAwardsPdf(
     }
     y -= 7;
   }
-  if (options.includeActivity) {
-    line("Kõige aktiivsemad osalejad", { size: 13, strong: true });
+  if (options.includeActivity && data.event.individualActivityTopEnabled) {
+    line("Individuaalse aktiivsuse TOP", { size: 13, strong: true });
     line(stateLabel(data.activityPublicationState), {
       size: 8,
       strong: true,
@@ -537,7 +548,10 @@ export async function createAwardsPdf(
     y -= 8;
   }
 
-  if (options.includeValuable) {
+  if (
+    options.includeValuable &&
+    data.event.allowValuableParticipant !== false
+  ) {
     line("Kõrgkoolide väärtuslikemad osalejad", { size: 13, strong: true });
     if (!data.valuableParticipants.length)
       line("Ükski kõrgkool ei ole valikut teinud");
@@ -569,13 +583,13 @@ export async function createAwardsPdf(
     });
     for (const row of summaries.activityRanking.included)
       line(
-        `${row.place}. | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+        `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
         { x: 52, size: 8 },
       );
     line("Valjaspool arvestust", { size: 10, strong: true });
     for (const row of summaries.activityRanking.outside)
       line(
-        `${row.place}. | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+        `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
         { x: 52, size: 8 },
       );
     y -= 8;

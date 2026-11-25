@@ -16,7 +16,10 @@ export async function getAwardSummaryData(eventId: string) {
         and(eq(publications.eventId, eventId), isNull(publications.sportId)),
       ),
     getDatabase()
-      .select({ minimum: events.activityMinimumParticipants })
+      .select({
+        coefficient: events.activityCoefficient,
+        minimum: events.activityMinimumParticipants,
+      })
       .from(events)
       .where(eq(events.id, eventId))
       .limit(1),
@@ -39,6 +42,7 @@ export async function getAwardSummaryData(eventId: string) {
       activity.schoolRows,
       activity.participantCountBySchool,
       minimumParticipants,
+      event?.coefficient ?? 24,
     ),
     activityState: publicationState("activity"),
     minimumParticipants,

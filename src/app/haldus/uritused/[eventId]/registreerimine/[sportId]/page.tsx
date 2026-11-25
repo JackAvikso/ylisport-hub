@@ -1,3 +1,4 @@
+import { openRegistrationEditorAction } from "../actions";
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,22 +13,20 @@ import {
   registrationLimits,
   representativeAssignments,
   results,
-  sportLocks,
   sports,
-  users,
 } from "@/db/schema";
 import { registrationDeadline } from "@/domain/sport";
-import {
-  forceReleaseSportLockAction,
-  openRegistrationEditorAction,
-} from "../actions";
+
 import { CloseRegistrationEditorForm } from "./close-registration-editor-form";
 import { DeleteRegistrationForm } from "./delete-registration-form";
-import { LockHeartbeat } from "./lock-heartbeat";
 import { RegistrationForm } from "./registration-form";
+import { effectiveRegistrationWarnings } from "@/registration/effective-warnings";
 
 const warningLabels: Record<string, string> = {
-  SPORT_SETTINGS_CONFLICT: "Registreering ei vasta muudetud ala seadetele. Kontrolli liikmete arvu, sugu ja kõrgkoole.",
+  TEAM_NAME_REPLACED:
+    "Võistkonna nimi oli kasutusel ja asendati. Muuda nime vajaduse korral.",
+  SPORT_SETTINGS_CONFLICT:
+    "Registreering ei vasta muudetud ala seadetele. Kontrolli liikmete arvu, sugu ja kõrgkoole.",
   MEMBER_FROM_OTHER_INSTITUTION: "Võistkonnas on teise kõrgkooli liige",
   PARTICIPANT_ALREADY_REGISTERED: "Osaleja on samal alal juba teises kirjes",
   REGISTRATION_LIMIT_EXCEEDED: "Registreerimislimiit on ületatud",
@@ -39,10 +38,10 @@ export default async function RegistrationSportPage({
   searchParams,
 }: {
   params: Promise<{ eventId: string; sportId: string }>;
-  searchParams: Promise<{ edit?: string; entryId?: string }>;
+  searchParams: Promise<{ edit?: string; entryId?: string; error?: string }>;
 }) {
   const { eventId, sportId } = await params;
-  const { edit, entryId: editingEntryId } = await searchParams;
+  const { edit, entryId: editingEntryId, error } = await searchParams;
   const access = await requireEventRegistrationView(eventId);
   const db = getDatabase();
   const [[sport], [event], institutionRows] = await Promise.all([
@@ -97,28 +96,10 @@ export default async function RegistrationSportPage({
     ...new Map(representativeSportTabs.map((row) => [row.id, row])).values(),
   ];
 
-  const [lock] = await db
-    .select({
-      ownerUserId: sportLocks.ownerUserId,
-      sessionId: sportLocks.sessionId,
-      expiresAt: sportLocks.expiresAt,
-      username: users.username,
-    })
-    .from(sportLocks)
-    .innerJoin(users, eq(users.id, sportLocks.ownerUserId))
-    .where(
-      and(
-        eq(sportLocks.sportId, sportId),
-        gt(sportLocks.expiresAt, new Date()),
-      ),
-    )
-    .limit(1);
-  const ownLock = Boolean(
+  const ownLock =
     access.role !== "director" &&
-    lock &&
-    lock.ownerUserId === access.user.id &&
-    lock.sessionId === access.user.sessionId,
-  );
+    access.role !== "representative" &&
+    edit === "1";
   const deadline = registrationDeadline(
     sport.startsAt,
     sport.registrationDeadlineMinutes,
@@ -130,13 +111,13 @@ export default async function RegistrationSportPage({
     deadline > new Date();
   const editing =
     access.role !== "director" &&
-    edit === "1" &&
-    ownLock &&
+    (access.role === "representative" || (edit === "1" && ownLock)) &&
     (access.role !== "representative" || representativeCanEdit);
 
-  const entryRows = await db
+  const rawEntryRows = await db
     .select({
       entry: entries,
+      warnings: effectiveRegistrationWarnings(),
       institutionName: institutions.name,
       resultStatus: results.status,
     })
@@ -156,6 +137,10 @@ export default async function RegistrationSportPage({
       ),
     )
     .orderBy(asc(entries.createdAt));
+  const entryRows = rawEntryRows.map(({ warnings, ...row }) => ({
+    ...row,
+    entry: { ...row.entry, registrationWarningCodes: warnings },
+  }));
   const entryIds = entryRows.map((row) => row.entry.id);
   const members = entryIds.length
     ? await db
@@ -178,6 +163,45 @@ export default async function RegistrationSportPage({
         .where(inArray(entryMembers.entryId, entryIds))
         .orderBy(asc(entryMembers.memberOrder))
     : [];
+  const knownMemberIds = [
+    ...new Set(members.map((member) => member.participantId)),
+  ];
+  const duplicateMemberships = knownMemberIds.length
+    ? await db
+        .select({
+          participantId: entryMembers.participantId,
+          entryId: entries.id,
+          teamName: entries.teamName,
+        })
+        .from(entryMembers)
+        .innerJoin(entries, eq(entries.id, entryMembers.entryId))
+        .where(
+          and(
+            eq(entries.sportId, sportId),
+            ne(entries.status, "withdrawn"),
+            inArray(entryMembers.participantId, knownMemberIds),
+          ),
+        )
+    : [];
+  function duplicateMessage(entryId: string) {
+    return (
+      members
+        .filter((member) => member.entryId === entryId)
+        .flatMap((member) =>
+          duplicateMemberships
+            .filter(
+              (other) =>
+                other.participantId === member.participantId &&
+                other.entryId !== entryId,
+            )
+            .map(
+              (other) =>
+                `ID ${member.externalId} · ${member.fullName} on juba kirjas${other.teamName ? ` võistkonnas „${other.teamName}“` : " individuaalosalejana"}.`,
+            ),
+        )
+        .join(" ") || warningLabels.PARTICIPANT_ALREADY_REGISTERED
+    );
+  }
   const editingEntry = editingEntryId
     ? entryRows.find((row) => row.entry.id === editingEntryId)
     : undefined;
@@ -222,6 +246,7 @@ export default async function RegistrationSportPage({
           ? {
               id: editingEntry.entry.id,
               teamName: editingEntry.entry.teamName,
+              updatedAt: editingEntry.entry.updatedAt.toISOString(),
               representedInstitutionId:
                 editingEntry.entry.representedInstitutionId,
               members: editingMembers,
@@ -269,9 +294,8 @@ export default async function RegistrationSportPage({
               Expordi võistkonnad Excelisse
             </a>
           ) : null}
-          {access.role === "representative" &&
-          representativeCanEdit &&
-          !lock ? (
+          {(access.role === "admin" || access.role === "entrant") &&
+          !editing ? (
             <form action={openRegistrationEditorAction}>
               <input name="eventId" type="hidden" value={eventId} />
               <input name="sportId" type="hidden" value={sportId} />
@@ -318,17 +342,19 @@ export default async function RegistrationSportPage({
           )}
         </nav>
       ) : null}
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {edit === "1" && !editing ? (
         <p className="form-error">
           Muutmisrežiim ei ole saadaval.{" "}
-          {lock && !ownLock
-            ? `Ala muudab ${lock.username}.`
-            : access.role === "representative" && !representativeCanEdit
-              ? "Registreerimine on suletud, peatatud või tähtaeg on möödunud."
-              : "Ava ala ülevaatest uuesti muutmiseks."}
+          {access.role === "representative" && !representativeCanEdit
+            ? "Registreerimine on suletud, peatatud või tähtaeg on möödunud."
+            : "Ava ala ülevaatest uuesti muutmiseks."}
         </p>
       ) : null}
-      {editing ? <LockHeartbeat eventId={eventId} sportId={sportId} /> : null}
       {editing && representativeTeamView && !editingEntry ? (
         <details className="registration-add-accordion" open>
           <summary className="registration-team-summary">
@@ -453,7 +479,9 @@ export default async function RegistrationSportPage({
                       </div>
                       {entry.registrationWarningCodes.map((warning) => (
                         <p className="row-warning" role="status" key={warning}>
-                          {warningLabels[warning] ?? warning}
+                          {warning === "PARTICIPANT_ALREADY_REGISTERED"
+                            ? duplicateMessage(entry.id)
+                            : (warningLabels[warning] ?? warning)}
                         </p>
                       ))}
                       {canChange ? (
@@ -474,6 +502,7 @@ export default async function RegistrationSportPage({
                             eventId={eventId}
                             sportId={sportId}
                             entryId={entry.id}
+                            expectedUpdatedAt={entry.updatedAt.toISOString()}
                             label={teamName}
                           />
                         </div>
@@ -532,7 +561,9 @@ export default async function RegistrationSportPage({
                     )}
                     {entry.registrationWarningCodes.map((warning) => (
                       <p className="row-warning" role="status" key={warning}>
-                        {warningLabels[warning] ?? warning}
+                        {warning === "PARTICIPANT_ALREADY_REGISTERED"
+                          ? duplicateMessage(entry.id)
+                          : (warningLabels[warning] ?? warning)}
                       </p>
                     ))}
                   </div>
@@ -562,22 +593,6 @@ export default async function RegistrationSportPage({
           )}
         </div>
       </section>
-      {access.role === "admin" && lock && !ownLock ? (
-        <section className="danger-zone">
-          <h2>Vabasta muutmislukk</h2>
-          <p>
-            Ala muudab {lock.username}. Sundvabastamine katkestab tema
-            muutmisõiguse ja logitakse.
-          </p>
-          <form action={forceReleaseSportLockAction}>
-            <input name="eventId" type="hidden" value={eventId} />
-            <input name="sportId" type="hidden" value={sportId} />
-            <button className="danger-button" type="submit">
-              Vabasta lukk
-            </button>
-          </form>
-        </section>
-      ) : null}
     </div>
   );
 }

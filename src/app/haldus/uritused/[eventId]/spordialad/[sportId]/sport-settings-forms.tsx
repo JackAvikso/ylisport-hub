@@ -12,6 +12,7 @@ import {
 import { updateSportBaseAction, updateSportScheduleAction } from "../actions";
 
 type SportDefaults = {
+  tournamentUrl?: string | null;
   name: string;
   startsAt: string;
   sexMode: "mixed" | "separate";
@@ -63,6 +64,14 @@ export function SportBaseSettingsForm({
       <input name="startsAt" type="hidden" value={sport.startsAt} />
       <fieldset disabled={disabled || pending}>
         <div className="form-grid">
+          <label>
+            Turniiritabel
+            <input
+              type="url"
+              name="tournamentUrl"
+              defaultValue={sport.tournamentUrl ?? ""}
+            />
+          </label>
           <label className="span-two">
             Spordiala nimi *
             <input name="name" defaultValue={sport.name} required />

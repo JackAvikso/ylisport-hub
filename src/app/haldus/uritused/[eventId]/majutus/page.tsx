@@ -1,3 +1,4 @@
+import { getEventLodgingInventory } from "@/lodging/service";
 import { completeGuest } from "@/lodging/guest";
 import { AppSelect } from "@/components/app-select";
 import { and, asc, eq } from "drizzle-orm";
@@ -13,10 +14,8 @@ import {
   lodgingGuests,
   lodgingRepresentativeAssignments,
   lodgingRoomDetails,
-  lodgingRooms,
   lodgingSchools,
   lodgingSettings,
-  lodgingUnits,
 } from "@/db/schema";
 import {
   extraBedPriceCents,
@@ -28,8 +27,6 @@ import { effectiveBookingPrice, ensureEventLodging } from "@/lodging/service";
 import { bookingOwnerLabel } from "@/lodging/booking-owner";
 import { lodgingRoomName } from "@/lodging/room-name";
 import {
-  createLodgingShareLinkAction,
-  revokeLodgingShareLinkAction,
   setLodgingOpenAction,
   setRoomExtraBedAction,
   updateLodgingPricesAction,
@@ -63,6 +60,7 @@ export default async function LodgingPage({
     redirect(`/haldus/uritused/${eventId}?error=forbidden`);
   if (access.role !== "director") await ensureEventLodging(eventId);
   const db = getDatabase();
+  const inventory = await getEventLodgingInventory(eventId);
   const [
     [event],
     [settings],
@@ -90,12 +88,8 @@ export default async function LodgingPage({
       .select()
       .from(lodgingEventPrices)
       .where(eq(lodgingEventPrices.eventId, eventId)),
-    db
-      .select()
-      .from(lodgingUnits)
-      .where(eq(lodgingUnits.active, true))
-      .orderBy(asc(lodgingUnits.displayOrder)),
-    db.select().from(lodgingRooms).where(eq(lodgingRooms.active, true)),
+    Promise.resolve(inventory.units),
+    Promise.resolve(inventory.rooms),
     db
       .select()
       .from(lodgingBookings)
@@ -121,6 +115,21 @@ export default async function LodgingPage({
       : Promise.resolve([]),
   ]);
   if (!event) return null;
+  if (!event.lodgingEnabled)
+    return (
+      <section className="data-panel">
+        <h1>Majutus</h1>
+        <p>Üritusel ei pakuta majutust.</p>
+        {access.role === "admin" ? (
+          <a
+            className="secondary-button"
+            href={`/haldus/uritused/${eventId}/seaded`}
+          >
+            Ava majutus ürituse seadetes
+          </a>
+        ) : null}
+      </section>
+    );
   if (!settings)
     return (
       <section className="data-panel">
@@ -233,9 +242,6 @@ export default async function LodgingPage({
     access.role === "representative" &&
     settings.representativeOpen &&
     event.status !== "finished";
-  const shareActive = Boolean(
-    settings.shareToken && (!event.endsAt || event.endsAt > new Date()),
-  );
   const requestedView = Array.isArray(query.vaade)
     ? query.vaade[0]
     : query.vaade;
@@ -404,6 +410,9 @@ export default async function LodgingPage({
           : "staff-lodging-content"
       }
     >
+      <p className="form-note">
+        Majutuse alusnimekiri: {inventory.catalog?.name}
+      </p>
       <header className="page-header lodging-page-header">
         <div>
           <span className="eyebrow">MAJUTUS</span>
@@ -499,40 +508,6 @@ export default async function LodgingPage({
                 </button>
               </form>
             ) : null}
-          </article>
-
-          <article className="data-panel lodging-share-quick">
-            <div className="panel-heading-row">
-              <div>
-                <h2>Hotellile jagatav link</h2>
-                <p>Link aegub automaatselt ürituse lõpuajal.</p>
-              </div>
-              {access.role !== "admin" ? null : shareActive ? (
-                <form action={revokeLodgingShareLinkAction}>
-                  <input name="eventId" type="hidden" value={eventId} />
-                  <button className="secondary-button" type="submit">
-                    Tühista link
-                  </button>
-                </form>
-              ) : (
-                <form action={createLodgingShareLinkAction}>
-                  <input name="eventId" type="hidden" value={eventId} />
-                  <button className="secondary-button" type="submit">
-                    Loo link
-                  </button>
-                </form>
-              )}
-            </div>
-            {shareActive && settings.shareToken ? (
-              <Link
-                className="share-link"
-                href={`/majutus/${settings.shareToken}`}
-              >
-                /majutus/{settings.shareToken}
-              </Link>
-            ) : (
-              <p className="muted-text">Aktiivset jagamislinki ei ole.</p>
-            )}
           </article>
 
           <article className="data-panel lodging-school-quick">

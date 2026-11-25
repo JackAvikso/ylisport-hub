@@ -29,6 +29,7 @@ export default async function PublicActivityPage({
     .where(eq(events.publicSlug, slug))
     .limit(1);
   if (!event) notFound();
+  if (query.view === "top" && !event.individualActivityTopEnabled) notFound();
   const [publication] = await db
     .select()
     .from(publications)
@@ -56,11 +57,19 @@ export default async function PublicActivityPage({
     new Set(sportPubs.flatMap((row) => (row.sportId ? [row.sportId] : []))),
   );
   const view =
-    query.view === "schools" || query.view === "top" ? query.view : "ranking";
+    query.view === "top" ||
+    (!publication &&
+      event.individualActivityTopEnabled &&
+      query.view !== "schools")
+      ? "top"
+      : query.view === "schools"
+        ? "schools"
+        : "ranking";
   const ranking = buildSchoolActivityRanking(
     report.schoolRows,
     report.participantCountBySchool,
     event.activityMinimumParticipants,
+    event.activityCoefficient,
   );
   const leaders = {
     M: rankActivityWinners(report.participantRows, "M", 10),
@@ -74,32 +83,36 @@ export default async function PublicActivityPage({
           view === "ranking"
             ? "Kõrgkoolide aktiivsusarvestus"
             : view === "top"
-              ? "Aktiivsemad osalejad"
-              : "Kõrgkoolide kaupa"
+              ? "Individuaalse aktiivsuse TOP"
+              : "Kõrgkoolide osalused"
         }
       />
       <nav className="report-tabs">
-        <Link
-          aria-current={view === "ranking" ? "page" : undefined}
-          className={view === "ranking" ? "active" : ""}
-          href="?view=ranking"
-        >
-          Kõrgkoolide aktiivsusarvestus
-        </Link>
+        {publication ? (
+          <Link
+            aria-current={view === "ranking" ? "page" : undefined}
+            className={view === "ranking" ? "active" : ""}
+            href="?view=ranking"
+          >
+            Kõrgkoolide aktiivsusarvestus
+          </Link>
+        ) : null}
         <Link
           aria-current={view === "schools" ? "page" : undefined}
           className={view === "schools" ? "active" : ""}
           href="?view=schools"
         >
-          Kõrgkoolide kaupa
+          Kõrgkoolide osalused
         </Link>
-        <Link
-          aria-current={view === "top" ? "page" : undefined}
-          className={view === "top" ? "active" : ""}
-          href="?view=top"
-        >
-          Aktiivsemad osalejad
-        </Link>
+        {event.individualActivityTopEnabled ? (
+          <Link
+            aria-current={view === "top" ? "page" : undefined}
+            className={view === "top" ? "active" : ""}
+            href="?view=top"
+          >
+            Individuaalse aktiivsuse TOP
+          </Link>
+        ) : null}
       </nav>
       <section className="data-panel public-activity-panel">
         {view === "ranking" && publication ? (
@@ -117,6 +130,7 @@ export default async function PublicActivityPage({
               included={ranking.included}
               minimumParticipants={event.activityMinimumParticipants}
               outside={ranking.outside}
+              showMinimumNote={false}
             />
           ) : (
             <p>Kõrgkoolide aktiivsusarvestust ei ole veel avaldatud.</p>

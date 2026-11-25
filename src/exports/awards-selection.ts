@@ -10,12 +10,13 @@ export type AwardsExportOptions = {
 export function selectAwardsForExport(request: Request, data: AwardsData) {
   const url = new URL(request.url);
   const rawItems = url.searchParams.get("items");
+  const canPrintValuable = data.event.allowValuableParticipant !== false;
   if (rawItems === null)
     return {
       data,
       options: {
         includeActivity: true,
-        includeValuable: true,
+        includeValuable: canPrintValuable,
         includePerformance: true,
         includeActivityRanking: true,
       },
@@ -24,7 +25,7 @@ export function selectAwardsForExport(request: Request, data: AwardsData) {
   const items = rawItems.split(",").filter(Boolean);
   const validIds = new Set([
     "activity",
-    "valuable",
+    ...(canPrintValuable ? ["valuable"] : []),
     "performance",
     "activity-ranking",
     ...data.sports.map((sport) => sport.id),

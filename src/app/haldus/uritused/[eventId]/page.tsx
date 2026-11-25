@@ -17,6 +17,7 @@ import {
 import { registrationDeadline } from "@/domain/sport";
 import { visibleResultStatus } from "@/domain/result-workflow-status";
 import { getRepresentativeDashboard } from "@/representatives/dashboard";
+import { EventStatisticsSummary } from "./event-statistics-summary";
 import { SportStatistics } from "./sport-statistics";
 
 function registrationIsBeforeDeadline(startsAt: Date, deadlineMinutes: number) {
@@ -231,25 +232,6 @@ export default async function EventPage({
             (row) => `${row.participantId}:${row.sportId}`,
           ),
         ).size,
-        sportCount: staffStatistics[2].length,
-        registrationOpenCount: staffStatistics[2].filter(
-          (sport) =>
-            event.status === "active" &&
-            event.representativeRegistrationOpen &&
-            sport.openToRepresentatives &&
-            !sport.registrationPaused &&
-            registrationIsBeforeDeadline(
-              sport.startsAt,
-              sport.registrationDeadlineMinutes,
-            ),
-        ).length,
-        inProgressCount: staffStatistics[2].filter(
-          (sport) =>
-            visibleResultStatus(
-              sport.resultLifecycle,
-              publicationStateBySport.get(sport.id) ?? null,
-            ) === "in-progress",
-        ).length,
         preliminaryCount: staffStatistics[2].filter((sport) =>
           ["preliminary", "final"].includes(
             publicationStateBySport.get(sport.id) ?? "hidden",
@@ -257,9 +239,6 @@ export default async function EventPage({
         ).length,
         finalCount: staffStatistics[2].filter(
           (sport) => sport.resultLifecycle === "final",
-        ).length,
-        preliminaryOnlyCount: staffStatistics[2].filter(
-          (sport) => publicationStateBySport.get(sport.id) === "preliminary",
         ).length,
       }
     : null;
@@ -309,15 +288,17 @@ export default async function EventPage({
             </div>
             <div className="representative-dashboard-grid">
               <div className="representative-dashboard-priority">
-                <div
-                  className={`representative-dashboard-card representative-dashboard-card-progress ${roomsComplete ? "is-complete" : "is-pending"}`}
-                >
-                  <span>Täidetud toad</span>
-                  <strong>
-                    {representativeDashboard.roomsWithGuests} /{" "}
-                    {representativeDashboard.assignedRooms}
-                  </strong>
-                </div>
+                {event.lodgingEnabled ? (
+                  <div
+                    className={`representative-dashboard-card representative-dashboard-card-progress ${roomsComplete ? "is-complete" : "is-pending"}`}
+                  >
+                    <span>Täidetud toad</span>
+                    <strong>
+                      {representativeDashboard.roomsWithGuests} /{" "}
+                      {representativeDashboard.assignedRooms}
+                    </strong>
+                  </div>
+                ) : null}
                 <div
                   className={`representative-dashboard-card representative-dashboard-card-progress ${teamsComplete ? "is-complete" : "is-pending"}`}
                 >
@@ -340,14 +321,16 @@ export default async function EventPage({
                   <span>Sooritatud osalusi</span>
                   <strong>{representativeDashboard.participationCount}</strong>
                 </div>
-                <div
-                  className={`representative-dashboard-card representative-dashboard-card-mvp ${representativeDashboard.mvpName ? "is-complete" : "is-pending"}`}
-                >
-                  <span>Väärtuslik osaleja</span>
-                  <strong className="representative-dashboard-name">
-                    {representativeDashboard.mvpName ?? "Valimata"}
-                  </strong>
-                </div>
+                {event.allowValuableParticipant ? (
+                  <div
+                    className={`representative-dashboard-card representative-dashboard-card-mvp ${representativeDashboard.mvpName ? "is-complete" : "is-pending"}`}
+                  >
+                    <span>Väärtuslik osaleja</span>
+                    <strong className="representative-dashboard-name">
+                      {representativeDashboard.mvpName ?? "Valimata"}
+                    </strong>
+                  </div>
+                ) : null}
               </div>
             </div>
           </section>
@@ -368,7 +351,8 @@ export default async function EventPage({
           </div>
           {hasUnfilledRooms ||
           representativeDeadlines.length ||
-          !representativeDashboard.mvpName ? (
+          (event.allowValuableParticipant &&
+            !representativeDashboard.mvpName) ? (
             <ol className="representative-deadlines-list">
               {hasUnfilledRooms ? (
                 <li className="representative-deadline-lodging">
@@ -393,7 +377,9 @@ export default async function EventPage({
                     <span
                       className={`representative-deadline-count ${sport.used >= sport.maximum ? "is-complete" : sport.used > 0 ? "is-partial" : "is-empty"}`}
                     >
-                      {sport.form === "team" ? "Võistkondi" : "Osalejaid"}{" "}
+                      {sport.form === "team"
+                        ? "Registreeritud võistkondi"
+                        : "Registreeritud osalejaid"}{" "}
                       {sport.used}/{sport.maximum}
                     </span>
                     <span>
@@ -407,7 +393,8 @@ export default async function EventPage({
                   </Link>
                 </li>
               ))}
-              {!representativeDashboard.mvpName ? (
+              {event.allowValuableParticipant &&
+              !representativeDashboard.mvpName ? (
                 <li className="representative-deadline-mvp">
                   <Link href={`/haldus/uritused/${eventId}/vaartuslik-osaleja`}>
                     <strong>Väärtuslik osaleja</strong>
@@ -426,79 +413,30 @@ export default async function EventPage({
           className="event-statistics"
           aria-label="Ürituse üldstatistika"
         >
-          <div className="event-stat-grid">
-            <article className="event-stat-card">
-              <span>Osalejaid nimekirjas</span>
-              <strong>{staffStats.participantCount}</strong>
-            </article>
-            <article className="event-stat-card">
-              <span>Sooritatud osalusi</span>
-              <strong>{staffStats.completedParticipationCount}</strong>
-            </article>
-          </div>
-          <div className="event-stat-grid">
-            {[
-              { label: "Spordialasid kokku", value: staffStats.sportCount },
-              {
-                label: "Registreerimiseks avatud",
-                value: staffStats.registrationOpenCount,
-              },
-              {
-                label: "Sisestamine pooleli",
-                value: staffStats.inProgressCount,
-              },
-              {
-                label: "Esialgsed tulemused",
-                value: staffStats.preliminaryOnlyCount,
-              },
-              {
-                label: "Lõplikud tulemused",
-                value: `${staffStats.finalCount}/${staffStats.sportCount}`,
-              },
-            ].map(({ label, value }) => (
-              <article className="event-stat-card" key={label}>
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </article>
-            ))}
-          </div>
-          <div className="event-overview-progress">
-            {[
-              {
-                label: "Esialgsed tulemused avaldatud",
-                count: staffStats.preliminaryCount,
-              },
-              {
-                label: "Lõplikud tulemused kinnitatud",
-                count: staffStats.finalCount,
-              },
-            ].map(({ label, count }) => {
-              const percentage = staffStats.sportCount
-                ? Math.round((count / staffStats.sportCount) * 100)
-                : 0;
-              return (
-                <article className="event-overview-progress-card" key={label}>
-                  <div className="event-overview-progress-heading">
-                    <h2>{label}</h2>
-                    <strong>{percentage}%</strong>
-                  </div>
-                  <div
-                    aria-label={label}
-                    aria-valuemax={100}
-                    aria-valuemin={0}
-                    aria-valuenow={percentage}
-                    className={`event-overview-progress-track ${percentage === 100 ? "is-complete" : percentage > 0 ? "is-partial" : "is-empty"}`}
-                    role="progressbar"
-                  >
-                    <span style={{ width: `${percentage}%` }} />
-                  </div>
-                  <p>
-                    {count}/{staffStats.sportCount} spordiala
-                  </p>
-                </article>
-              );
-            })}
-          </div>
+          <EventStatisticsSummary
+            participantCount={staffStats.participantCount}
+            participationCount={staffStats.completedParticipationCount}
+            publishedCount={staffStats.preliminaryCount}
+            confirmedCount={staffStats.finalCount}
+            sports={(staffStatistics?.[2] ?? []).map((sport) => ({
+              id: sport.id,
+              name: sport.name,
+              participantCount: participantCountBySport.get(sport.id) ?? 0,
+              status: visibleResultStatus(
+                sport.resultLifecycle,
+                publicationStateBySport.get(sport.id) ?? null,
+              ),
+              registrationOpen:
+                event.status === "active" &&
+                event.representativeRegistrationOpen &&
+                sport.openToRepresentatives &&
+                !sport.registrationPaused &&
+                registrationIsBeforeDeadline(
+                  sport.startsAt,
+                  sport.registrationDeadlineMinutes,
+                ),
+            }))}
+          />
           <SportStatistics
             sports={(staffStatistics?.[2] ?? []).map((sport) => ({
               displayOrder: sport.displayOrder,

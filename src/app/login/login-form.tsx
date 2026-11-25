@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import { loginAction } from "./actions";
 
@@ -10,12 +9,12 @@ export function LoginForm() {
 
   return (
     <form action={action} className="login-form">
-      <label htmlFor="login-username">Kasutajanimi või e-post</label>
+      <label htmlFor="login-username">Kasutajanimi</label>
       <input
         autoComplete="username"
         id="login-username"
         name="username"
-        placeholder="Sinu kasutajanimi või e-post"
+        placeholder="Sinu kasutajanimi"
         required
       />
 
@@ -60,9 +59,9 @@ export function LoginForm() {
           <path d="M4 12h16m-6-6 6 6-6 6" />
         </svg>
       </button>
-      <Link href="/unustasin-parooli" className="login-secondary">
-        Unustasid parooli?
-      </Link>
+      <p className="login-help">
+        Kui unustasid parooli, pöördu administraatori poole.
+      </p>
     </form>
   );
 }

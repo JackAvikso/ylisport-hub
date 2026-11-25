@@ -183,6 +183,7 @@ export async function changeSportSettings(input: {
       .update(sports)
       .set({
         ...baseSettings,
+        tournamentUrl: settings.tournamentUrl || null,
         normalizedName: normalizeSportName(settings.name),
         updatedAt: new Date(),
       })

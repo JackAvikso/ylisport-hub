@@ -33,7 +33,6 @@
     "exceljs": "latest",
     "jose": "6.2.12",
     "next": "16.3.5",
-    "nodemailer": "^10.2.1",
     "pdf-lib": "^1.17.1",
     "postgres": "latest",
     "qrcode": "^1.5.4",
@@ -44,7 +43,6 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/node": "26.6.2",
-    "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "latest",
     "@types/react-dom": "latest",

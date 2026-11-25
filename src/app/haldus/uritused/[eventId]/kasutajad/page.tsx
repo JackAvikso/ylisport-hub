@@ -9,6 +9,7 @@ import {
   representativeAssignments,
   users,
 } from "@/db/schema";
+import { isEventLodgingEnabled } from "@/lodging/service";
 import { AssignUserForm } from "./assign-user-form";
 import { RemoveEventUserForm } from "./remove-event-user-form";
 
@@ -30,6 +31,7 @@ export default async function EventUsersPage({
   const { eventId } = await params;
   const { school: requestedSchool } = await searchParams;
   const access = await requireEventAdminView(eventId);
+  const lodgingEnabled = await isEventLodgingEnabled(eventId);
   const db = getDatabase();
   const [allUsers, schoolList, lodgingSchoolList, memberships] =
     await Promise.all([
@@ -119,7 +121,7 @@ export default async function EventUsersPage({
                   : undefined
               }
               initialLodgingSchoolId={
-                lodgingSchoolList.find(
+                (lodgingEnabled ? lodgingSchoolList : []).find(
                   (school) =>
                     school.schoolId ===
                     schoolList.find((item) => item.id === requestedSchool)
@@ -134,10 +136,12 @@ export default async function EventUsersPage({
                 id: school.id,
                 label: school.name,
               }))}
-              lodgingSchools={lodgingSchoolList.map((school) => ({
-                id: school.id,
-                label: school.name,
-              }))}
+              lodgingSchools={(lodgingEnabled ? lodgingSchoolList : []).map(
+                (school) => ({
+                  id: school.id,
+                  label: school.name,
+                }),
+              )}
             />
           )}
         </section>

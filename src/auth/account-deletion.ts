@@ -7,7 +7,6 @@ export async function deleteAccount(input: {
   actorId: string;
   userId: string;
   displayName: string;
-  email: string | null;
 }) {
   return getDatabase().transaction(async (tx) => {
     await tx.execute(
@@ -33,10 +32,7 @@ export async function deleteAccount(input: {
       throw new AccountDeletionError(
         "Konto on juba eemaldatud. Värskenda lehte.",
       );
-    if (
-      (target.displayName ?? target.username) !== input.displayName ||
-      target.email !== input.email
-    )
+    if ((target.displayName ?? target.username) !== input.displayName)
       throw new AccountDeletionError(
         "Konto andmed on vahepeal muutunud. Värskenda lehte ja kinnita uuesti.",
       );
@@ -53,7 +49,6 @@ export async function deleteAccount(input: {
     const identity = {
       id: target.id,
       displayName: target.displayName ?? target.username,
-      email: target.email,
     };
     // Preserve attribution before ON DELETE SET NULL removes the live user reference.
     await tx
@@ -66,18 +61,16 @@ export async function deleteAccount(input: {
       .select({ eventId: eventUsers.eventId })
       .from(eventUsers)
       .where(eq(eventUsers.userId, target.id));
-    await tx
-      .insert(auditLogs)
-      .values(
-        [null, ...memberships.map((m) => m.eventId)].map((eventId) => ({
-          eventId,
-          actorUserId: actor.id,
-          action: "user.deleted",
-          entityType: "user",
-          entityId: target.id,
-          previousValue: identity,
-        })),
-      );
+    await tx.insert(auditLogs).values(
+      [null, ...memberships.map((m) => m.eventId)].map((eventId) => ({
+        eventId,
+        actorUserId: actor.id,
+        action: "user.deleted",
+        entityType: "user",
+        entityId: target.id,
+        previousValue: identity,
+      })),
+    );
     // Auth/access references cascade; event data and attribution references use SET NULL.
     await tx.delete(users).where(eq(users.id, target.id));
   });

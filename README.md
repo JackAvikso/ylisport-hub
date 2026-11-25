@@ -91,3 +91,7 @@ Jagatud Railway testkeskkonna käitus ja hetkeseis on failis `docs/RAILWAY-TEST.
 `.github/workflows/ci.yml` käivitab PostgreSQL 17-ga migratsioonid, demoandmete külvi ning administraatori, sisestaja ja kõrgkooli esindaja sisselogitud brauseritestid.
 
 E-postiga kontode, kutsete ja parooli taastamise juhend: [KASUTAJAD-JA-PAROOLID.md](docs/KASUTAJAD-JA-PAROOLID.md).
+
+## Viimane väljalase
+
+[25.11.2026 muudatused ja kontrollid](docs/MUUDATUSED-2026-11-25.md).

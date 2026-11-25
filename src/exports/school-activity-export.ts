@@ -1,3 +1,4 @@
+import { formatSchoolActivityPlace } from "@/reports/school-activity-ranking";
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { SchoolActivityRankingRow } from "@/reports/school-activity-ranking";
@@ -16,10 +17,10 @@ const headers = [
   "Aktiivsuse üldarvestus",
 ];
 
-export async function createSchoolActivityXlsx(
+export function createSchoolActivityWorkbook(
   ranking: Ranking,
   minimumParticipants: number,
-): Promise<ArrayBuffer> {
+): ExcelJS.Workbook {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Ylisport Hub";
   const sheet = workbook.addWorksheet("Aktiivsusarvestus");
@@ -44,7 +45,9 @@ export async function createSchoolActivityXlsx(
     headerRow.font = { bold: true };
     for (const row of rows) {
       const dataRow = sheet.addRow([
-        row.place,
+        row.placeTo && row.placeTo > row.place
+          ? formatSchoolActivityPlace(row)
+          : row.place,
         row.institutionName,
         row.activity,
         row.participationCount,
@@ -60,7 +63,13 @@ export async function createSchoolActivityXlsx(
     ranking.included,
   );
   section("Väljaspool aktiivsusarvestust", ranking.outside);
-  return workbook.xlsx.writeBuffer();
+  return workbook;
+}
+
+export async function createSchoolActivityXlsx(
+  ...args: Parameters<typeof createSchoolActivityWorkbook>
+): Promise<ArrayBuffer> {
+  return createSchoolActivityWorkbook(...args).xlsx.writeBuffer();
 }
 
 export async function createSchoolActivityPdf(
@@ -115,7 +124,7 @@ export async function createSchoolActivityPdf(
     if (!rows.length) line(["", "Korgkoole ei ole.", "", "", "", ""]);
     for (const row of rows)
       line([
-        `${row.place}.`,
+        formatSchoolActivityPlace(row),
         row.institutionName,
         row.activity.toFixed(2),
         String(row.participationCount),

@@ -105,11 +105,11 @@ export function flattenSportResults(data: Data): FlatRow[] {
   return rows;
 }
 
-export async function createSportXlsx(
+export function createSportWorkbook(
   data: Data,
   event: { name: string; location: string | null },
   options: { operational?: boolean } = {},
-): Promise<ArrayBuffer> {
+): ExcelJS.Workbook {
   const workbook = new ExcelJS.Workbook();
   if (data.sport.resultType === "non_stop" && !data.sport.hasFinalRound) {
     workbook.creator = "Ylisport Hub";
@@ -188,7 +188,7 @@ export async function createSportXlsx(
       from: { row: 3, column: 1 },
       to: { row: Math.max(4, sheet.rowCount), column: headers.length },
     };
-    return workbook.xlsx.writeBuffer();
+    return workbook;
   }
   workbook.creator = "Ylisport Hub";
   const sheet = workbook.addWorksheet("Tulemused", {
@@ -273,7 +273,13 @@ export async function createSportXlsx(
     from: { row: 4, column: 1 },
     to: { row: 4, column: headers.length },
   };
-  return workbook.xlsx.writeBuffer();
+  return workbook;
+}
+
+export async function createSportXlsx(
+  ...args: Parameters<typeof createSportWorkbook>
+): Promise<ArrayBuffer> {
+  return createSportWorkbook(...args).xlsx.writeBuffer();
 }
 
 function asciiSafe(text: string): string {

@@ -239,6 +239,41 @@
       "when": 1793298255009,
       "tag": "0033_worthless_stellaris",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794326178266,
+      "tag": "0034_event_valuable_option",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794328000059,
+      "tag": "0035_lodging_catalogs",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794328860801,
+      "tag": "0036_optional_lodging",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794330062633,
+      "tag": "0037_remove_lodging_share_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794523817906,
+      "tag": "0038_odd_exodus",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { AppSelect } from "@/components/app-select";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
 import { EventThemePicker } from "@/components/event-theme-picker";
 import { FilePicker } from "@/components/file-picker";
@@ -28,7 +29,18 @@ function localValue(value: Date | null) {
     .replace(" ", "T");
 }
 
-export function EventSettingsForm({ event }: { event: Event }) {
+export function EventSettingsForm({
+  event,
+  lodgingCatalogs,
+  hasLodgingGuests,
+}: {
+  event: Event;
+  hasLodgingGuests: boolean;
+  lodgingCatalogs: Array<{ id: string; name: string }>;
+}) {
+  const [lodgingChoice, setLodgingChoice] = useState(
+    event.lodgingEnabled ? event.lodgingCatalogId : "none",
+  );
   const [state, action, pending] = useActionState(
     updateEventSettingsAction,
     {},
@@ -93,6 +105,91 @@ export function EventSettingsForm({ event }: { event: Event }) {
           defaultValue={event.description ?? ""}
         />
       </label>
+      <label className="span-two">
+        Majutuse alusnimekiri
+        <AppSelect
+          name="lodgingCatalogId"
+          value={lodgingChoice}
+          onChange={(e) => setLodgingChoice(e.target.value)}
+          required
+        >
+          <option value="none">Üritusel ei pakuta majutust</option>
+          {lodgingCatalogs.map((catalog) => (
+            <option key={catalog.id} value={catalog.id}>
+              {catalog.name}
+            </option>
+          ))}
+        </AppSelect>
+      </label>
+
+      {hasLodgingGuests &&
+      lodgingChoice !==
+        (event.lodgingEnabled ? event.lodgingCatalogId : "none") ? (
+        <div className="span-two" role="alert">
+          <p>
+            Hoiatus: inimesi on juba tubadesse määratud. Majutuse
+            väljalülitamine peidab majutusvaate, kuid säilitab määrangud. Teise
+            alusnimekirja valimine on olemasolevate majutuskohtade korral
+            blokeeritud.
+          </p>
+          <label className="checkbox-label">
+            <input
+              key={lodgingChoice}
+              type="checkbox"
+              name="confirmLodgingChange"
+              required
+            />
+            Kinnitan majutuse seade muutmise
+          </label>
+        </div>
+      ) : null}
+      <h2 className="span-two general-results-heading">Üldtulemuste seaded</h2>
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          name="individualActivityTopEnabled"
+          defaultChecked={event.individualActivityTopEnabled}
+        />
+        Kuva individuaalse aktiivsuse TOP
+      </label>
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          name="individualPodiumTopEnabled"
+          defaultChecked={event.individualPodiumTopEnabled}
+        />
+        Kuva individuaalse Poodiumite TOP
+      </label>
+      <label>
+        Aktiivsusarvestuse minimaalne osalejate arv
+        <input
+          type="number"
+          name="activityMinimumParticipants"
+          min={0}
+          max={100000}
+          defaultValue={event.activityMinimumParticipants}
+          required
+        />
+      </label>
+      <label>
+        Üldaktiivsuse koefitsent
+        <select
+          name="activityCoefficient"
+          defaultValue={event.activityCoefficient}
+        >
+          <option value="12">12p</option>
+          <option value="24">24p</option>
+          <option value="36">36p</option>
+        </select>
+      </label>
+      <label className="checkbox-label span-two">
+        <input
+          name="allowValuableParticipant"
+          type="checkbox"
+          defaultChecked={event.allowValuableParticipant}
+        />
+        Luba üritusel väärtusliku esindaja valimine
+      </label>
       <EventThemePicker value={event.themeColor} />
       {state.error ? (
         <p className="form-error span-two" role="alert">
@@ -123,7 +220,7 @@ export function ActivityMinimumForm({ event }: { event: Event }) {
     <form action={action} className="activity-minimum-form" onSubmit={onSubmit}>
       <input name="eventId" type="hidden" value={event.id} />
       <label>
-        Minimaalne osalejate arv
+        Aktiivsusarvestuse minimaalne osalejate arv
         <input
           defaultValue={event.activityMinimumParticipants}
           max={100000}
@@ -134,7 +231,9 @@ export function ActivityMinimumForm({ event }: { event: Event }) {
         />
       </label>
       <button className="primary-button" disabled={pending} type="submit">
-        {pending ? "Salvestan…" : "Määra minimaalne osalejate arv"}
+        {pending
+          ? "Salvestan…"
+          : "Määra aktiivsusarvestuse minimaalne osalejate arv"}
       </button>
       {state.error ? (
         <p className="form-error" role="alert">

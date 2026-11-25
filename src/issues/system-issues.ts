@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { effectiveRegistrationWarnings } from "@/registration/effective-warnings";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import type { CurrentUser } from "@/auth/session";
 import { getDatabase } from "@/db/client";
@@ -55,7 +56,9 @@ export function systemIssueSubject(
 }
 
 const warningLabels: Record<string, string> = {
-  SPORT_SETTINGS_CONFLICT: "Registreering ei vasta muudetud ala seadetele. Kontrolli liikmete arvu, sugu ja kõrgkoole.",
+  TEAM_NAME_REPLACED: "Võistkonna nimi oli kasutusel ja asendati.",
+  SPORT_SETTINGS_CONFLICT:
+    "Registreering ei vasta muudetud ala seadetele. Kontrolli liikmete arvu, sugu ja kõrgkoole.",
   MEMBER_FROM_OTHER_INSTITUTION: "Võistkonnas on teise kõrgkooli liige.",
   REGISTRATION_LIMIT_EXCEEDED: "Registreerimislimiit on ületatud.",
   INVALID_SEX_CATEGORY: "Osaleja soo muutus ei sobi M/N eraldi arvestusse.",
@@ -143,7 +146,7 @@ export async function loadSystemIssues(
         sportName: sports.name,
         status: entries.status,
         teamName: entries.teamName,
-        warningCodes: entries.registrationWarningCodes,
+        warningCodes: effectiveRegistrationWarnings(),
       })
       .from(entries)
       .innerJoin(sports, eq(entries.sportId, sports.id))

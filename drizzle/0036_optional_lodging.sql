@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "lodging_enabled" boolean DEFAULT true NOT NULL;

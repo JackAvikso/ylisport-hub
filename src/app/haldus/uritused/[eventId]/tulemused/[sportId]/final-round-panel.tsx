@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { AppSelect } from "@/components/app-select";
-import { preventNumberExponent } from "@/components/prevent-number-exponent";
+import { preventResultNumberStepping } from "@/components/prevent-number-exponent";
 import { useResultBlurSave } from "@/components/use-result-blur-save";
 import { saveFinalRoundAction } from "../actions";
 import { TimeFields } from "./result-row";
@@ -82,7 +82,7 @@ function FinalRoundRow({
                       type="number"
                       step="0.0001"
                       defaultValue={row.result?.points ?? ""}
-                      onKeyDown={preventNumberExponent}
+                      onKeyDown={preventResultNumberStepping}
                     />
                   </label>
                 )}
@@ -95,7 +95,7 @@ function FinalRoundRow({
                       min="1"
                       step="1"
                       defaultValue={row.result?.manualPlace ?? ""}
-                      onKeyDown={preventNumberExponent}
+                      onKeyDown={preventResultNumberStepping}
                     />
                   </label>
                 )}

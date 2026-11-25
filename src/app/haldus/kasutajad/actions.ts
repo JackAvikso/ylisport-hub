@@ -3,11 +3,7 @@
 import { deleteAccount, AccountDeletionError } from "@/auth/account-deletion";
 import { eq, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
-import {
-  allowPasswordRequest,
-  issuePasswordLink,
-} from "@/auth/password-recovery";
-import { localMailEnabled } from "@/auth/mail";
+import { AdminPasswordError, setAccountPassword } from "@/auth/admin-password";
 import { hashPassword } from "@/auth/password";
 import { requireSystemAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
@@ -115,41 +111,40 @@ export async function setUserBlockedAction(formData: FormData): Promise<void> {
 }
 
 export type ResetPasswordState = { error?: string; success?: string };
-export async function resetPasswordAction(
+export async function setUserPasswordAction(
   _previous: ResetPasswordState,
   formData: FormData,
 ): Promise<ResetPasswordState> {
   const actor = await requireSystemAdmin();
   const userId = String(formData.get("userId") ?? "");
+  const password = String(formData.get("password") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(userId)) return { error: "Vigane kasutaja." };
-  if (!(await allowPasswordRequest("admin-send:" + userId, 5)))
-    return { error: "Liiga palju saatmisi. Proovi 15 minuti pärast uuesti." };
-  const [user] = await getDatabase()
-    .select()
-    .from(users)
-    .where(eq(users.id, userId));
-  if (!user?.email) return { error: "Lisa kõigepealt kasutaja e-post." };
-  if (user.status !== "active") return { error: "Konto on blokeeritud." };
+  if (password !== String(formData.get("confirmation") ?? ""))
+    return { error: "Paroolid ei ühti." };
   try {
-    await issuePasswordLink(userId, user.mustChangePassword);
-  } catch {
+    const result = await setAccountPassword({
+      actorId: actor.id,
+      actorSessionId: actor.sessionId,
+      userId,
+      password,
+    });
+    revalidatePath("/haldus/kasutajad");
     return {
-      error: "Kirja saatmine ebaõnnestus. Kontrolli meiliserveri seadistust.",
+      success: result.mustChangePassword
+        ? "Uus ajutine parool on määratud. Anna see kasutajale turvaliselt üle. Järgmisel sisselogimisel tuleb parool vahetada."
+        : "Sinu parool on muudetud.",
+    };
+  } catch (error) {
+    return {
+      error:
+        error instanceof AdminPasswordError
+          ? error.message
+          : "Parooli muutmine ebaõnnestus. Proovi uuesti.",
     };
   }
-  await getDatabase().insert(auditLogs).values({
-    actorUserId: actor.id,
-    action: "user.password_link_sent",
-    entityType: "user",
-    entityId: userId,
-  });
-  return {
-    success: localMailEnabled()
-      ? "Kiri on kohalikus testpostkastis."
-      : "Link on e-postiga saadetud.",
-  };
 }
-export async function updateUserEmailAction(
+
+export async function updateUserAction(
   _previous: ResetPasswordState,
   formData: FormData,
 ): Promise<ResetPasswordState> {
@@ -157,57 +152,33 @@ export async function updateUserEmailAction(
   const userId = String(formData.get("userId") ?? "");
   const parsed = updateUserSchema.safeParse({
     displayName: formData.get("displayName"),
-    email: formData.get("email"),
   });
   if (!parsed.success || !/^[0-9a-f-]{36}$/i.test(userId))
-    return {
-      error: parsed.success
-        ? "Vigane kasutaja."
-        : parsed.error.issues[0]?.message,
-    };
-  try {
-    await getDatabase().transaction(async (tx) => {
-      const [target] = await tx
-        .select()
-        .from(users)
-        .where(eq(users.id, userId))
-        .for("update");
-      if (!target) throw new Error("Missing user");
-      const changed = target.email !== parsed.data.email;
-      await tx
-        .update(users)
-        .set({
-          email: parsed.data.email,
-          displayName: parsed.data.displayName,
-          updatedAt: new Date(),
-          ...(changed ? { emailVerifiedAt: null } : {}),
-        })
-        .where(eq(users.id, userId));
-      if (changed) {
-        await tx
-          .delete(passwordTokens)
-          .where(eq(passwordTokens.userId, userId));
-        await tx.delete(sessions).where(eq(sessions.userId, userId));
-      }
-      await tx.insert(auditLogs).values({
+    return { error: "Kontrolli kasutaja nime." };
+  await getDatabase().transaction(async (tx) => {
+    const [target] = await tx
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    if (!target) return;
+    await tx
+      .update(users)
+      .set({ displayName: parsed.data.displayName, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+    await tx
+      .insert(auditLogs)
+      .values({
         actorUserId: actor.id,
-        action: "user.email_updated",
+        action: "user.updated",
         entityType: "user",
         entityId: userId,
-        previousValue: { email: target.email },
-        nextValue: { email: parsed.data.email },
+        previousValue: { displayName: target.displayName },
+        nextValue: { displayName: parsed.data.displayName },
       });
-    });
-  } catch {
-    return {
-      error: "Salvestamine ebaõnnestus. See e-post võib olla juba kasutusel.",
-    };
-  }
+  });
   revalidatePath("/haldus/kasutajad");
-  return {
-    success:
-      "Andmed salvestatud. E-posti muutmisel lõppesid varasemad seansid. Vajadusel saada taastamislink.",
-  };
+  return { success: "Nimi salvestatud." };
 }
 
 export async function deleteUserAction(
@@ -223,7 +194,6 @@ export async function deleteUserAction(
       actorId: actor.id,
       userId,
       displayName: String(formData.get("displayName") ?? ""),
-      email: String(formData.get("email") ?? "") || null,
     });
   } catch (error) {
     return {

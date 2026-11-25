@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildSchoolActivityRanking } from "./school-activity-ranking";
+import {
+  buildSchoolActivityRanking,
+  formatSchoolActivityPlace,
+} from "./school-activity-ranking";
 
 describe("school activity ranking", () => {
   it("ranks by participations per participant and separates schools below the minimum", () => {
@@ -82,8 +85,44 @@ describe("school activity ranking", () => {
       1,
     );
     expect(result.included.map((row) => [row.place, row.points])).toEqual([
-      [1, 24],
-      [1, 24],
+      [1, 22],
+      [1, 22],
     ]);
   });
+});
+
+it.each([12, 24, 36])("averages occupied places at %ip", (coefficient) => {
+  const rows = ["a", "b", "c"].map((institutionId) => ({
+    institutionId,
+    institutionName: institutionId,
+    total: institutionId === "c" ? 1 : 2,
+    place: "",
+    cells: {},
+  }));
+  const result = buildSchoolActivityRanking(
+    rows,
+    { a: 1, b: 1, c: 1 },
+    0,
+    coefficient,
+  );
+  expect(result.included.map((row) => row.points)).toEqual(
+    [11, 11, 8].map((points) => (points * coefficient) / 12),
+  );
+});
+
+it("displays the full tied place range and the next unoccupied place", () => {
+  const rows = ["a", "b", "c"].map((institutionId) => ({
+    institutionId,
+    institutionName: institutionId,
+    total: institutionId === "c" ? 1 : 2,
+    place: "",
+    cells: {},
+  }));
+  const result = buildSchoolActivityRanking(rows, { a: 1, b: 1, c: 1 }, 0);
+  expect(result.included.map(formatSchoolActivityPlace)).toEqual([
+    "1.–2.",
+    "1.–2.",
+    "3.",
+  ]);
+  expect(result.included.map((row) => row.points)).toEqual([22, 22, 16]);
 });

@@ -5,7 +5,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEventAdmin } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { auditLogs, entries, events, participants, sports } from "@/db/schema";
+import {
+  auditLogs,
+  entries,
+  events,
+  participants,
+  sports,
+  lodgingCatalogs,
+  lodgingBookings,
+  lodgingGuests,
+  lodgingSettings,
+} from "@/db/schema";
 import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 import { eventInputSchema } from "@/domain/event";
 
@@ -77,7 +87,56 @@ export async function updateEventSettingsAction(
   if (existing.status === "finished")
     return { error: "Lõpetatud ürituse üldandmeid ei saa muuta." };
 
+  const lodgingEnabled = formData.get("lodgingCatalogId") !== "none";
+  const lodgingCatalogId = lodgingEnabled
+    ? String(formData.get("lodgingCatalogId") ?? "")
+    : existing.lodgingCatalogId;
+  if (!/^[0-9a-f-]{36}$/i.test(lodgingCatalogId))
+    return { error: "Vali majutuse alusnimekiri." };
+  const [catalog] = await db
+    .select({ id: lodgingCatalogs.id })
+    .from(lodgingCatalogs)
+    .where(eq(lodgingCatalogs.id, lodgingCatalogId))
+    .limit(1);
+  if (!catalog) return { error: "Majutuse alusnimekirja ei leitud." };
+  if (
+    lodgingEnabled !== existing.lodgingEnabled ||
+    lodgingCatalogId !== existing.lodgingCatalogId
+  ) {
+    const [guest] = await db
+      .select({ roomId: lodgingGuests.roomId })
+      .from(lodgingGuests)
+      .where(eq(lodgingGuests.eventId, eventId))
+      .limit(1);
+    if (guest && formData.get("confirmLodgingChange") !== "on")
+      return {
+        error:
+          "Inimesi on juba tubadesse määratud. Kinnita majutuse seade muutmine.",
+      };
+  }
+  if (lodgingCatalogId !== existing.lodgingCatalogId) {
+    const [booking] = await db
+      .select({ id: lodgingBookings.id })
+      .from(lodgingBookings)
+      .where(eq(lodgingBookings.eventId, eventId))
+      .limit(1);
+    if (booking)
+      return {
+        error:
+          "Üritusele on juba loodud majutuskohad. Vali senine alusnimekiri või lülita majutus välja.",
+      };
+  }
+
   const parsed = eventInputSchema.safeParse({
+    individualActivityTopEnabled:
+      formData.get("individualActivityTopEnabled") === "on",
+    individualPodiumTopEnabled:
+      formData.get("individualPodiumTopEnabled") === "on",
+    activityCoefficient: Number(formData.get("activityCoefficient") ?? 24),
+    activityMinimumParticipants: Number(
+      formData.get("activityMinimumParticipants") ?? 0,
+    ),
+    allowValuableParticipant: formData.get("allowValuableParticipant") === "on",
     name: String(formData.get("name") ?? ""),
     publicSlug: String(formData.get("publicSlug") ?? ""),
     description: String(formData.get("description") ?? "") || undefined,
@@ -140,12 +199,22 @@ export async function updateEventSettingsAction(
       .update(events)
       .set({
         ...parsed.data,
+        lodgingEnabled,
+        lodgingCatalogId,
         description: parsed.data.description ?? null,
         location: parsed.data.location ?? null,
         logoPath,
         updatedAt: new Date(),
       })
       .where(eq(events.id, eventId));
+    if (!lodgingEnabled)
+      await tx
+        .update(lodgingSettings)
+        .set({
+          representativeOpen: false,
+          updatedAt: new Date(),
+        })
+        .where(eq(lodgingSettings.eventId, eventId));
     await tx.insert(auditLogs).values({
       eventId,
       actorUserId: access.user.id,
@@ -153,6 +222,8 @@ export async function updateEventSettingsAction(
       entityType: "event",
       entityId: eventId,
       previousValue: {
+        lodgingEnabled: existing.lodgingEnabled,
+        lodgingCatalogId: existing.lodgingCatalogId,
         name: existing.name,
         publicSlug: existing.publicSlug,
         description: existing.description,
@@ -164,6 +235,8 @@ export async function updateEventSettingsAction(
       },
       nextValue: {
         ...parsed.data,
+        lodgingEnabled,
+        lodgingCatalogId,
         logoChanged: logoPath !== existing.logoPath,
       },
     });

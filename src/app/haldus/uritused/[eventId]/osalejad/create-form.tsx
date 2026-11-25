@@ -15,8 +15,10 @@ import { createParticipantAction } from "./actions";
 export function ParticipantCreateForm({
   eventId,
   schools,
+  suggestedNumber,
 }: {
   eventId: string;
+  suggestedNumber: number;
   schools: { id: string; name: string }[];
 }) {
   const [state, action, pending] = useActionState(createParticipantAction, {});
@@ -33,6 +35,13 @@ export function ParticipantCreateForm({
       formRef.current?.reset();
     }
   }, [state]);
+
+  useEffect(() => {
+    const input = formRef.current?.elements.namedItem(
+      "externalId",
+    ) as HTMLInputElement | null;
+    if (input) input.value = String(suggestedNumber);
+  }, [suggestedNumber]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     const missing = !sex ? "sex" : !institutionId ? "institutionId" : null;
@@ -70,6 +79,7 @@ export function ParticipantCreateForm({
           inputMode="numeric"
           maxLength={80}
           name="externalId"
+          defaultValue={suggestedNumber}
           pattern="[0-9]+"
           placeholder="Näiteks 123"
           required

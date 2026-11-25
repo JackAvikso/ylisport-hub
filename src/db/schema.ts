@@ -1,3 +1,5 @@
+import { defaultLodgingCatalogId } from "@/lodging/constants";
+export { defaultLodgingCatalogId } from "@/lodging/constants";
 import {
   date,
   bigserial,
@@ -190,6 +192,19 @@ export const loginAttempts = pgTable(
   ],
 );
 
+export const lodgingCatalogs = pgTable(
+  "lodging_catalogs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: varchar("name", { length: 160 }).notNull(),
+    normalizedName: varchar("normalized_name", { length: 160 }).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("lodging_catalogs_name_unique").on(table.normalizedName),
+  ],
+);
+
 export const events = pgTable(
   "events",
   {
@@ -202,6 +217,18 @@ export const events = pgTable(
     themeColor: varchar("theme_color", { length: 7 })
       .notNull()
       .default("#29B473"),
+    lodgingEnabled: boolean("lodging_enabled").notNull().default(true),
+    lodgingCatalogId: uuid("lodging_catalog_id")
+      .notNull()
+      .default(defaultLodgingCatalogId)
+      .references(() => lodgingCatalogs.id, { onDelete: "restrict" }),
+    individualActivityTopEnabled: boolean("individual_activity_top_enabled")
+      .notNull()
+      .default(false),
+    individualPodiumTopEnabled: boolean("individual_podium_top_enabled")
+      .notNull()
+      .default(false),
+    activityCoefficient: integer("activity_coefficient").notNull().default(24),
     activityMinimumParticipants: integer("activity_minimum_participants")
       .notNull()
       .default(0),
@@ -211,6 +238,9 @@ export const events = pgTable(
     representativeRegistrationOpen: boolean("representative_registration_open")
       .notNull()
       .default(false),
+    allowValuableParticipant: boolean("allow_valuable_participant")
+      .notNull()
+      .default(true),
     representativeAwardsLockedAt: timestamp("representative_awards_locked_at", {
       withTimezone: true,
     }),
@@ -346,6 +376,7 @@ export const sports = pgTable(
     includeInPerformance: boolean("include_in_performance")
       .notNull()
       .default(true),
+    tournamentUrl: text("tournament_url"),
     openToRepresentatives: boolean("open_to_representatives")
       .notNull()
       .default(false),
@@ -400,6 +431,10 @@ export const representativeAssignments = pgTable(
 export const lodgingUnits = pgTable(
   "lodging_units",
   {
+    catalogId: uuid("catalog_id")
+      .notNull()
+      .default(defaultLodgingCatalogId)
+      .references(() => lodgingCatalogs.id, { onDelete: "restrict" }),
     id: uuid("id").primaryKey().defaultRandom(),
     name: varchar("name", { length: 160 }).notNull(),
     kind: lodgingUnitKind("kind").notNull(),
@@ -408,8 +443,11 @@ export const lodgingUnits = pgTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex("lodging_units_name_unique").on(table.name),
-    uniqueIndex("lodging_units_order_unique").on(table.displayOrder),
+    uniqueIndex("lodging_units_name_unique").on(table.catalogId, table.name),
+    uniqueIndex("lodging_units_order_unique").on(
+      table.catalogId,
+      table.displayOrder,
+    ),
   ],
 );
 
@@ -489,21 +527,13 @@ export const lodgingRepresentativeAssignments = pgTable(
   ],
 );
 
-export const lodgingSettings = pgTable(
-  "lodging_settings",
-  {
-    eventId: uuid("event_id")
-      .primaryKey()
-      .references(() => events.id, { onDelete: "cascade" }),
-    representativeOpen: boolean("representative_open").notNull().default(false),
-    shareToken: varchar("share_token", { length: 80 }),
-    shareCreatedAt: timestamp("share_created_at", { withTimezone: true }),
-    ...timestamps,
-  },
-  (table) => [
-    uniqueIndex("lodging_settings_share_token_unique").on(table.shareToken),
-  ],
-);
+export const lodgingSettings = pgTable("lodging_settings", {
+  eventId: uuid("event_id")
+    .primaryKey()
+    .references(() => events.id, { onDelete: "cascade" }),
+  representativeOpen: boolean("representative_open").notNull().default(false),
+  ...timestamps,
+});
 
 export const lodgingEventPrices = pgTable(
   "lodging_event_prices",

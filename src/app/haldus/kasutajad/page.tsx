@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { localMailEnabled } from "@/auth/mail";
 import { asc } from "drizzle-orm";
 import { requireSystemAdmin } from "@/auth/session";
 import { can } from "@/auth/permissions";
@@ -154,7 +152,6 @@ export default async function UsersPage() {
     .select({
       id: users.id,
       username: users.username,
-      email: users.email,
       displayName: users.displayName,
       status: users.status,
       mustChangePassword: users.mustChangePassword,
@@ -170,21 +167,11 @@ export default async function UsersPage() {
           <span className="eyebrow">HALDUS</span>
           <h1>Kasutajad</h1>
           <p>
-            Loo kontod e-postiga ja saada kutse parooli määramiseks. Ürituse
-            roll määratakse ürituse juures.
+            Loo kasutajakontod ja määra vajadusel uus parool. Ürituse roll
+            määratakse ürituse juures.
           </p>
         </div>
       </header>
-      {localMailEnabled() && (
-        <p>
-          <Link
-            className="secondary-button"
-            href="/haldus/kasutajad/testpostkast"
-          >
-            Kohalik testpostkast
-          </Link>
-        </p>
-      )}
       <section className="data-panel user-permissions-panel">
         <h2>Ürituse rollide õigused</h2>
         <p>
@@ -268,7 +255,7 @@ export default async function UsersPage() {
             className="simple-table-row user-table-row simple-table-head"
             role="row"
           >
-            <span>Nimi ja e-post</span>
+            <span>Nimi ja kasutajanimi</span>
             <span>Tüüp</span>
             <span>Olek</span>
             <span>Tegevused</span>
@@ -282,7 +269,7 @@ export default async function UsersPage() {
               <div>
                 <strong>{user.displayName ?? user.username}</strong>
                 <br />
-                <span>{user.email ?? "E-post lisamata"}</span>
+                <span>{user.username}</span>
               </div>
               <span>
                 {user.isSystemAdmin
@@ -293,14 +280,12 @@ export default async function UsersPage() {
                 {user.status === "blocked"
                   ? "Blokeeritud"
                   : user.mustChangePassword
-                    ? "Parool määramata"
+                    ? "Vajab paroolivahetust"
                     : "Aktiivne"}
               </span>
               <UserActions
                 userId={user.id}
-                email={user.email}
                 displayName={user.displayName ?? user.username}
-                invitation={user.mustChangePassword}
                 blocked={user.status === "blocked"}
                 disabled={user.id === currentUser.id}
               />

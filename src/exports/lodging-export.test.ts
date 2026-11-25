@@ -22,7 +22,7 @@ describe("majutuse Exceli eksport", () => {
         },
         {
           category: "hostel",
-          unitName: "Majutusmaja 1",
+          unitName: "Hostel 1",
           roomNumber: "1",
           schoolName: "TalTech",
           period: "Reede–pühapäev",
@@ -68,7 +68,7 @@ describe("majutuse Exceli eksport", () => {
     });
 
     expect(workbook.getWorksheet("Hostel")!.getCell("A6").value).toBe(
-      "Majutusmaja 1",
+      "Hostel 1",
     );
     expect(workbook.getWorksheet("Majad")!.getCell("A6").value).toBe("Maja 1");
   });

@@ -66,6 +66,8 @@ export function useResultBlurSave(
     const target = event.target as HTMLElement;
     if (!target.matches("input, select, textarea, [role=combobox]")) return;
     const next = event.relatedTarget as HTMLElement | null;
+    const timeFields = target.closest("[data-result-time-fields]");
+    if (timeFields?.contains(next)) return;
     if (
       target.getAttribute("role") === "combobox" &&
       next?.closest("[role=listbox]")

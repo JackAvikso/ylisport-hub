@@ -24,6 +24,7 @@ export function ParticipantPicker({
   value,
   onSelectionChange,
   disabled = false,
+  compact = false,
 }: {
   eventId: string;
   multiple: boolean;
@@ -35,6 +36,7 @@ export function ParticipantPicker({
   value?: ParticipantOption[];
   onSelectionChange?: (selected: ParticipantOption[]) => void;
   disabled?: boolean;
+  compact?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ParticipantOption[]>([]);
@@ -146,12 +148,14 @@ export function ParticipantPicker({
             : "participant-picker-footer"
         }
       >
-        <p className="form-note">
-          Valitud {selected.length}/{multiple ? maximum : 1}
-          {multiple
-            ? `. Võistkonnas peab olema vähemalt ${minimum} liiget.`
-            : ""}
-        </p>
+        {!compact ? (
+          <p className="form-note">
+            Valitud {selected.length}/{multiple ? maximum : 1}
+            {multiple
+              ? `. Võistkonnas peab olema vähemalt ${minimum} liiget.`
+              : ""}
+          </p>
+        ) : null}
         {footerAction}
       </div>
     </div>

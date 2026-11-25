@@ -1,7 +1,6 @@
 "use server";
 
 import { validGuestBirthDate } from "@/lodging/guest";
-import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
@@ -17,10 +16,11 @@ import {
   lodgingRepresentativeAssignments,
   lodgingRoomDetails,
   lodgingRooms,
+  lodgingUnits,
   lodgingSchools,
   lodgingSettings,
 } from "@/db/schema";
-import { ensureEventLodging } from "@/lodging/service";
+import { ensureEventLodging, isEventLodgingEnabled } from "@/lodging/service";
 import { bookingOwnerUpdate } from "@/lodging/booking-owner";
 
 function lodgingPath(eventId: string) {
@@ -42,6 +42,7 @@ export async function setLodgingOpenAction(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   const open = formData.get("open") === "true";
   await requireEventAdmin(eventId);
+  if (!(await isEventLodgingEnabled(eventId))) return;
   await ensureEventLodging(eventId);
   await getDatabase()
     .update(lodgingSettings)
@@ -50,34 +51,10 @@ export async function setLodgingOpenAction(formData: FormData) {
   revalidatePath(lodgingPath(eventId));
 }
 
-export async function createLodgingShareLinkAction(formData: FormData) {
-  const eventId = String(formData.get("eventId") ?? "");
-  await requireEventAdmin(eventId);
-  await ensureEventLodging(eventId);
-  await getDatabase()
-    .update(lodgingSettings)
-    .set({
-      shareToken: randomBytes(24).toString("base64url"),
-      shareCreatedAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(lodgingSettings.eventId, eventId));
-  revalidatePath(lodgingPath(eventId));
-}
-
-export async function revokeLodgingShareLinkAction(formData: FormData) {
-  const eventId = String(formData.get("eventId") ?? "");
-  await requireEventAdmin(eventId);
-  await getDatabase()
-    .update(lodgingSettings)
-    .set({ shareToken: null, shareCreatedAt: null, updatedAt: new Date() })
-    .where(eq(lodgingSettings.eventId, eventId));
-  revalidatePath(lodgingPath(eventId));
-}
-
 export async function updateLodgingPricesAction(formData: FormData) {
   const eventId = String(formData.get("eventId") ?? "");
   await requireEventAdmin(eventId);
+  if (!(await isEventLodgingEnabled(eventId))) return;
   await ensureEventLodging(eventId);
   const db = getDatabase();
   const rows = await db
@@ -114,6 +91,8 @@ export async function updateLodgingBookingAction(
   const specialRecipient = schoolId === "organizer" || schoolId === "sponsor";
   const state = formData.get("state") === "reserved" ? "reserved" : "available";
   await requireEventAdmin(eventId);
+  if (!(await isEventLodgingEnabled(eventId)))
+    return { error: "Üritusel ei pakuta majutust." };
   const db = getDatabase();
   const [booking] = await db
     .select({ id: lodgingBookings.id })
@@ -156,6 +135,15 @@ export async function setRoomExtraBedAction(formData: FormData) {
   const roomId = String(formData.get("roomId") ?? "");
   const extraBed = formData.get("extraBed") === "on";
   await requireEventAdmin(eventId);
+  if (!(await isEventLodgingEnabled(eventId))) return;
+  const [allowedRoom] = await getDatabase()
+    .select({ id: lodgingRooms.id })
+    .from(lodgingRooms)
+    .innerJoin(lodgingUnits, eq(lodgingUnits.id, lodgingRooms.unitId))
+    .innerJoin(events, eq(events.lodgingCatalogId, lodgingUnits.catalogId))
+    .where(and(eq(events.id, eventId), eq(lodgingRooms.id, roomId)))
+    .limit(1);
+  if (!allowedRoom) return;
   await getDatabase()
     .insert(lodgingRoomDetails)
     .values({ eventId, roomId, extraBed })
@@ -193,10 +181,12 @@ export async function saveLodgingRoomAction(
   const roomId = String(formData.get("roomId") ?? "");
   const bookingId = String(formData.get("bookingId") ?? "");
   const access = await requireEventRegistrationEditor(eventId);
+  if (!(await isEventLodgingEnabled(eventId)))
+    return { error: "Üritusel ei pakuta majutust." };
   const db = getDatabase();
   const [[event], [settings], [room], [booking]] = await Promise.all([
     db
-      .select({ status: events.status })
+      .select({ status: events.status, catalogId: events.lodgingCatalogId })
       .from(events)
       .where(eq(events.id, eventId))
       .limit(1),
@@ -206,14 +196,22 @@ export async function saveLodgingRoomAction(
       .where(eq(lodgingSettings.eventId, eventId))
       .limit(1),
     db
-      .select({ id: lodgingRooms.id, capacity: lodgingRooms.capacity })
+      .select({
+        id: lodgingRooms.id,
+        capacity: lodgingRooms.capacity,
+        unitId: lodgingRooms.unitId,
+        catalogId: lodgingUnits.catalogId,
+      })
       .from(lodgingRooms)
+      .innerJoin(lodgingUnits, eq(lodgingUnits.id, lodgingRooms.unitId))
       .where(eq(lodgingRooms.id, roomId))
       .limit(1),
     db
       .select({
         id: lodgingBookings.id,
         schoolId: lodgingBookings.lodgingSchoolId,
+        unitId: lodgingBookings.unitId,
+        roomId: lodgingBookings.roomId,
       })
       .from(lodgingBookings)
       .where(
@@ -225,6 +223,12 @@ export async function saveLodgingRoomAction(
       .limit(1),
   ]);
   if (!event || !room || !booking) return { error: "Majutustuba ei leitud." };
+  if (
+    room.catalogId !== event.catalogId ||
+    room.unitId !== booking.unitId ||
+    (booking.roomId && booking.roomId !== room.id)
+  )
+    return { error: "Tuba ei kuulu sellele majutusmäärangule." };
   if (event.status === "finished") return { error: "Üritus on lõpetatud." };
   if (access.role === "entrant")
     return { error: "Sisestajal on ainult vaatamisõigus." };
@@ -267,7 +271,7 @@ export async function saveLodgingRoomAction(
   );
   if (invalidGuest)
     return {
-      error: `Ööbija ${invalidGuest.slotNumber}: sisesta korrektne sünniaeg, mis ei ole tulevikus.`,
+      error: `Ööbija ${invalidGuest.slotNumber}: sisesta korrektne sünniaeg alates 1950. aastast kuni tänaseni.`,
     };
   const info = String(formData.get("info") ?? "").trim();
   const wantsThursday = formData.get("wantsThursday") === "on";

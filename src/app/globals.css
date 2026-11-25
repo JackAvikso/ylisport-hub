@@ -2153,104 +2153,186 @@ select:focus {
 
 .event-statistics {
   display: grid;
-  gap: 26px;
-  margin: 26px 0;
-}
-
-.event-statistics h2 {
-  margin: 0 0 12px;
-  color: var(--navy);
-  font-size: 1.25rem;
+  gap: 18px;
+  margin: 22px 0;
+  container-type: inline-size;
 }
 
 .event-stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  margin: 0;
+}
+
+.event-stat-card,
+.event-overview-chart {
+  min-width: 0;
+  padding: 16px;
+  color: var(--ink);
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: 5px;
 }
 
 .event-stat-card {
   display: grid;
-  align-content: start;
-  gap: 8px;
-  min-height: 108px;
-  padding: 18px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgb(8 39 68 / 6%);
+  align-content: center;
+  gap: 7px;
+  min-height: 89px;
 }
 
-.event-stat-card > span {
+.event-stat-card dt {
   color: var(--muted);
   font-size: 0.84rem;
-  font-weight: 750;
 }
 
-.event-stat-card > strong {
-  color: var(--navy);
-  font-size: 2rem;
-  line-height: 1;
+.event-stat-card dd {
+  margin: 0;
+  font-size: clamp(1.4rem, 3.5cqi, 1.85rem);
+  font-weight: 800;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
 }
 
-.event-overview-progress {
+.event-overview-charts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 12px;
 }
 
-.event-overview-progress-card {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-  padding: 20px;
-  background: #fff;
-  border: 1px solid #dedede;
-  border-radius: 5px;
+.event-overview-chart h2 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
 }
 
-.event-overview-progress-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.event-overview-progress-heading h2 {
+.event-overview-chart p {
   margin: 0;
-  color: #171717;
-  font:
-    800 1rem/1.35 Archivo,
-    Arial,
-    sans-serif;
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
-.event-overview-progress-heading strong {
-  color: #171717;
-  font-size: 1.45rem;
-  line-height: 1;
-  white-space: nowrap;
+.event-overview-sport-bars {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.event-overview-progress-track {
-  height: 14px;
+.event-overview-sport-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 140px) minmax(0, 1fr) minmax(32px, auto);
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.event-overview-sport-bars strong {
+  text-align: right;
+}
+
+.event-overview-bar-track,
+.event-overview-status-track {
+  display: flex;
   overflow: hidden;
-  background: #f0f0f0;
-  border: 1px solid #dedede;
+  background: color-mix(in srgb, var(--line) 65%, transparent);
   border-radius: 3px;
 }
 
-.event-overview-progress-track > span {
-  display: block;
-  height: 100%;
-  background: var(--green);
-  transition: width 180ms ease;
+.event-overview-bar-track {
+  height: 9px;
 }
 
-.event-overview-progress-card p {
+.event-overview-bar-track > span {
+  background: #9673d4;
+}
+
+.event-overview-status-track {
+  height: 12px;
+  margin: 12px 0 10px;
+}
+
+.event-overview-status-track .is-final,
+.event-overview-status-list .is-final {
+  background: #64c993;
+}
+
+.event-overview-status-track .is-preliminary,
+.event-overview-status-list .is-preliminary {
+  background: #b485df;
+}
+
+.event-overview-status-track .is-in-progress,
+.event-overview-status-list .is-in-progress {
+  background: #e8ae63;
+}
+
+.event-overview-status-track .is-registration,
+.event-overview-status-list .is-registration {
+  background: #78b6ec;
+}
+
+.event-overview-status-track .is-empty,
+.event-overview-status-list .is-empty {
+  background: #8793a0;
+}
+
+.event-overview-status-list,
+.event-overview-publication {
+  display: grid;
+  gap: 8px;
   margin: 0;
-  color: #5d6c7c;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
+}
+
+.event-overview-status-list > div,
+.event-overview-publication > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.event-overview-status-list dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.event-overview-status-list dt span {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.event-overview-status-list dd,
+.event-overview-publication dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.event-overview-publication {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+@container (max-width: 640px) {
+  .event-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .event-overview-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event-overview-sport-bars li {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr) minmax(28px, auto);
+  }
 }
 
 .event-sport-statistics {
@@ -2385,10 +2467,6 @@ select:focus {
 }
 
 @media (max-width: 680px) {
-  .event-overview-progress {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .event-sport-statistics-row {
     grid-template-columns: minmax(0, 1fr) minmax(128px, 140px);
     gap: 8px 12px;
@@ -3596,6 +3674,38 @@ legend {
 
 .award-print-heading h2 {
   margin: 4px 0 0;
+}
+
+.results-print-options {
+  min-width: 0;
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+}
+
+.results-print-options legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.results-print-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+.results-print-item + .results-print-item {
+  border-top: 1px solid var(--line);
+}
+
+.results-print-item input {
+  width: auto;
+  flex: none;
+}
+
+.results-print-options ~ .award-print-actions {
+  flex-wrap: wrap;
 }
 
 .award-print-controls {
@@ -6569,16 +6679,19 @@ legend {
 }
 
 .festival-results .personal-search form .personal-search-suggestions button {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  align-items: center;
+  gap: 8px 12px;
   width: 100%;
   padding: 10px 12px;
   color: #111;
   background: #fff;
   border: 0;
   border-bottom: 1px solid #ddd;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
   font:
     0.9rem/1.4 Archivo,
     Arial,
@@ -6588,9 +6701,41 @@ legend {
   cursor: pointer;
 }
 
-.festival-results .personal-search-suggestions button:hover,
-.festival-results .personal-search-suggestions button[aria-selected="true"] {
-  background: #e7f9f4;
+.festival-results
+  .personal-search
+  form
+  .personal-search-suggestions
+  button:hover,
+.festival-results
+  .personal-search
+  form
+  .personal-search-suggestions:not(:has(button:hover))
+  button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--green) 14%, white);
+  box-shadow: inset 3px 0 var(--green);
+}
+
+.festival-results .personal-search-suggestions button > strong {
+  overflow-wrap: anywhere;
+}
+
+.festival-results .personal-search .personal-search-suggestions button > span {
+  display: grid;
+  grid-template-columns: minmax(4ch, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.festival-results
+  .personal-search
+  .personal-search-suggestions
+  button
+  .school-name-with-logo {
+  grid-column: 2;
+  width: 100%;
+  margin-inline: 0;
+  white-space: normal;
 }
 
 .festival-results .personal-search-suggestions button span {
@@ -6701,6 +6846,19 @@ legend {
 .festival-sport-list article > strong {
   font-size: 0.97rem;
   font-weight: 800;
+}
+
+.festival-sport-list article > strong:has(> .secondary-button) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  overflow-wrap: anywhere;
+}
+
+.festival-sport-list article > strong > .secondary-button {
+  justify-self: start;
+  min-height: 44px;
 }
 
 .festival-status {
@@ -7387,17 +7545,6 @@ legend {
     ),
     linear-gradient(180deg, rgb(17 20 20 / 28%), rgb(17 20 20 / 72%)),
     url("/login/avalehe-pilt.jpg") center / cover no-repeat;
-}
-
-.management-home--representative {
-  background-color: #111414;
-  background-image:
-    linear-gradient(90deg, rgb(17 20 20 / 35%), rgb(17 20 20 / 20%)),
-    linear-gradient(180deg, rgb(17 20 20 / 12%), rgb(17 20 20 / 48%)),
-    url("/login/esindaja-uritus.jpg");
-  background-position: center;
-  background-size: cover, cover, contain;
-  background-repeat: no-repeat;
 }
 
 .management-home-inner {
@@ -9518,6 +9665,10 @@ legend {
     grid-template-columns: 45px minmax(0, 1fr) 130px;
   }
 
+  .festival-sport-list article > strong:has(> .secondary-button) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .festival-results .festival-sport-list .festival-status {
     width: min(150px, 100%);
     justify-self: start;
@@ -10423,6 +10574,16 @@ legend {
   width: 100%;
   min-width: 0;
 }
+
+.staff-results-page input[type="number"] {
+  appearance: textfield;
+}
+
+.staff-results-page input[type="number"]::-webkit-inner-spin-button,
+.staff-results-page input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
 .staff-results-page .point-segments {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
@@ -10649,4 +10810,253 @@ legend {
   grid-column: 1 / -1;
   min-height: 28px;
   margin: 0;
+}
+
+.sidebar-user .sidebar-account-name {
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.account-password-dialog form,
+.account-password-dialog label {
+  display: grid;
+  gap: 10px;
+}
+
+.account-password-dialog form {
+  gap: 16px;
+}
+.account-password-dialog input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.sidebar-user .account-password-dialog button {
+  padding: 10px 16px;
+  border-radius: 3px;
+}
+.sidebar-user .account-password-dialog .primary-button {
+  color: #fff;
+  background: #594388;
+  border: 1px solid #594388;
+}
+.sidebar-user .account-password-dialog .secondary-button {
+  color: #171717;
+  background: #fff;
+  border: 1px solid #dedede;
+}
+.management-shell[data-appearance="dark"] .account-password-dialog {
+  color: #f5f5f5;
+  background-color: #191919;
+  border-color: #444;
+}
+.management-shell[data-appearance="dark"] .account-password-dialog input {
+  color: #f5f5f5;
+  background: #242424;
+  border: 1px solid #666;
+}
+
+.school-selection {
+  display: block;
+  min-width: 0;
+  padding: 20px;
+}
+.school-selection > p {
+  margin: 0 0 12px;
+}
+.school-selection .school-catalog-link {
+  display: inline-flex;
+  margin-bottom: 16px;
+  text-decoration: none;
+}
+.school-selection .school-selection-grid {
+  display: grid;
+  width: 100%;
+}
+.participant-picker .search-options {
+  max-height: 384px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+.participant-picker .search-options button {
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 10px 13px;
+  line-height: 24px;
+}
+.representative-result-category {
+  margin-top: 20px;
+}
+.representative-result-category h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+/* Suggestion lists must escape the rounded accordion rather than being clipped. */
+.representative-portal-body:not(:has(.representative-lodging-content))
+  :is(.registration-add-accordion, .registration-list):has(.search-options) {
+  overflow: visible;
+}
+
+.school-selection-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.school-selection-grid .checkbox-label {
+  min-width: 0;
+}
+.school-selection-grid .checkbox-label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.school-selection-grid .checkbox-label > input {
+  flex: 0 0 auto;
+}
+.new-event-form .checkbox-label,
+.event-settings-form .checkbox-label {
+  white-space: normal;
+}
+.school-selection-grid .checkbox-label > span {
+  white-space: normal;
+}
+
+.new-event-form .form-grid > label {
+  align-self: start;
+}
+.new-event-form .form-hint {
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Shared interaction feedback for buttons and links presented as buttons. */
+:where(
+  button,
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  a.primary-button,
+  a.secondary-button,
+  a.danger-button,
+  a.login-secondary,
+  [role="button"],
+  .app-file-picker-button
+) {
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  body:has(.event-theme[data-theme])
+    :is(
+      button,
+      input[type="submit"],
+      input[type="button"],
+      input[type="reset"],
+      a.primary-button,
+      a.secondary-button,
+      a.danger-button,
+      a.login-secondary,
+      [role="button"],
+      .app-file-picker-button
+    ):not(:disabled):not([aria-disabled="true"]):not(
+      :has(input:disabled),
+      .personal-search-suggestions button
+    ):hover {
+    cursor: pointer;
+    outline: none;
+    box-shadow: 0 0 18px 4px
+      color-mix(in srgb, var(--green, #29b473) 40%, transparent);
+  }
+}
+:is(
+    button,
+    input[type="submit"],
+    input[type="button"],
+    input[type="reset"],
+    a.primary-button,
+    a.secondary-button,
+    a.danger-button,
+    a.login-secondary,
+    [role="button"]
+  ):not(:disabled):not([aria-disabled="true"]):focus-visible,
+.app-file-picker-button:not(:has(input:disabled)):focus-within {
+  outline: 2px solid var(--green, #29b473);
+  outline-offset: 2px;
+}
+
+.lodging-catalog-create {
+  margin-top: 20px;
+}
+.lodging-catalog-create > summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+.lodging-catalog-create > form {
+  margin-top: 16px;
+}
+
+.reported-errors-page .system-issue-filters {
+  margin-block: 16px 24px;
+}
+
+/* Portaled feedback does not change toolbar or button sizes. */
+.result-toolbar .clear-results-form {
+  display: contents;
+}
+.result-toolbar-feedback {
+  position: fixed;
+  inset: 96px 20px auto auto;
+  z-index: 200;
+  width: max-content;
+  max-width: min(460px, calc(100vw - 40px));
+  margin: 0;
+  padding: 10px 14px;
+  box-shadow: 0 4px 16px #0002;
+  pointer-events: none;
+}
+
+.representative-participant-search {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border, #ddd);
+  gap: 16px;
+}
+
+.new-event-form .general-results-heading,
+.event-settings-form .general-results-heading {
+  font-size: 1rem;
+  line-height: 1.3;
+  margin: 8px 0 0;
+}
+.new-event-form .event-theme-picker,
+.event-settings-form .event-theme-picker {
+  margin-top: 16px;
+}
+
+/* Compact result entry keeps the submit action in a stable position. */
+.manual-participant-panel .inline-result-registration {
+  margin-top: 10px;
+  padding: 12px;
+}
+.manual-participant-panel .inline-result-registration > fieldset {
+  gap: 10px;
+}
+.manual-participant-panel .participant-picker-footer:empty,
+.manual-participant-panel .selected-participants:empty {
+  display: none;
+}
+.manual-participant-panel .result-entry-fields {
+  margin-top: 8px;
+  gap: 10px;
+}
+.manual-participant-panel .form-actions {
+  margin-top: 8px;
+}
+.manual-participant-panel .manual-participant-feedback {
+  margin: 6px 0 0;
+  min-height: 1.4em;
+  line-height: 1.4;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }

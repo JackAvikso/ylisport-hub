@@ -1,7 +1,8 @@
 "use client";
 
+import { AppSelect } from "@/components/app-select";
+import { defaultLodgingCatalogId } from "@/lodging/constants";
 import { useActionState } from "react";
-import Link from "next/link";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
 import { EventThemePicker } from "@/components/event-theme-picker";
 import { FilePicker } from "@/components/file-picker";
@@ -11,7 +12,9 @@ import { createEventAction } from "./actions";
 
 export function EventForm({
   schools,
+  lodgingCatalogs,
 }: {
+  lodgingCatalogs: Array<{ id: string; name: string }>;
   schools: Array<{ id: string; fullName: string; shortName: string }>;
 }) {
   const [state, action, pending] = useActionState(createEventAction, {});
@@ -80,13 +83,66 @@ export function EventForm({
             ariaLabel="Ürituse logo fail"
           />
         </div>
+
+        <h2 className="span-two general-results-heading">
+          Üldtulemuste seaded
+        </h2>
+        <label className="checkbox-label">
+          <input type="checkbox" name="individualActivityTopEnabled" />
+          Kuva individuaalse aktiivsuse TOP
+        </label>
+        <label className="checkbox-label">
+          <input type="checkbox" name="individualPodiumTopEnabled" />
+          Kuva individuaalse Poodiumite TOP
+        </label>
+        <label>
+          Aktiivsusarvestuse minimaalne osalejate arv
+          <input
+            type="number"
+            name="activityMinimumParticipants"
+            min={0}
+            max={100000}
+            defaultValue={0}
+            required
+          />
+        </label>
+        <label>
+          Üldaktiivsuse koefitsent
+          <select name="activityCoefficient" defaultValue={24}>
+            <option value="12">12p</option>
+            <option value="24">24p</option>
+            <option value="36">36p</option>
+          </select>
+        </label>
+        <label className="checkbox-label span-two">
+          <input
+            name="allowValuableParticipant"
+            type="checkbox"
+            defaultChecked
+          />
+          Luba üritusel väärtusliku esindaja valimine
+        </label>
         <EventThemePicker
           value={state.fields?.themeColor ?? defaultEventThemeColor}
         />
+        <label className="span-two">
+          Majutuse alusnimekiri
+          <AppSelect
+            name="lodgingCatalogId"
+            defaultValue={defaultLodgingCatalogId}
+            required
+          >
+            <option value="none">Üritusel ei pakuta majutust</option>
+            {lodgingCatalogs.map((catalog) => (
+              <option value={catalog.id} key={catalog.id}>
+                {catalog.name}
+              </option>
+            ))}
+          </AppSelect>
+        </label>
         <fieldset className="school-selection span-two">
           <legend>Üritusel osalevad kõrgkoolid</legend>
           <p>Valikut saab hiljem ürituse seadetes muuta.</p>
-          <Link href="/haldus/korgkoolid">Halda kõrgkoolide alusnimekirja</Link>
           <div className="school-selection-grid">
             {schools.map((school) => (
               <label key={school.id} className="checkbox-label">

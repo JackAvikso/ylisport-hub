@@ -93,8 +93,10 @@ export default async function AwardsPage({
       : "preliminary"
     : "hidden";
   const showActivity =
-    !selectedState || data.activityPublicationState === selectedState;
+    data.event.individualActivityTopEnabled &&
+    (!selectedState || data.activityPublicationState === selectedState);
   const showValuable = !selectedState || valuableState === selectedState;
+  const canPrintValuable = data.event.allowValuableParticipant !== false;
   const showPerformance =
     !selectedState || summaries.performanceState === selectedState;
   const showActivityRanking =
@@ -118,7 +120,7 @@ export default async function AwardsPage({
           initiallySelected={[
             ...shownSports.map((sport) => sport.id),
             ...(showActivity ? ["activity"] : []),
-            ...(showValuable ? ["valuable"] : []),
+            ...(canPrintValuable && showValuable ? ["valuable"] : []),
             ...(showPerformance ? ["performance"] : []),
             ...(showActivityRanking ? ["activity-ranking"] : []),
           ]}
@@ -129,18 +131,26 @@ export default async function AwardsPage({
               state: sport.publicationState,
               awardStatus: initialStatuses[sport.id] ?? "working",
             })),
-            {
-              id: "activity",
-              label: "Kõige aktiivsemad osalejad",
-              state: data.activityPublicationState,
-              awardStatus: initialStatuses.activity ?? "working",
-            },
-            {
-              id: "valuable",
-              label: "Väärtuslikumad osalejad",
-              state: valuableState,
-              awardStatus: initialStatuses.valuable ?? "working",
-            },
+            ...(data.event.individualActivityTopEnabled
+              ? [
+                  {
+                    id: "activity",
+                    label: "Individuaalse aktiivsuse TOP",
+                    state: data.activityPublicationState,
+                    awardStatus: initialStatuses.activity ?? "working",
+                  },
+                ]
+              : []),
+            ...(canPrintValuable
+              ? [
+                  {
+                    id: "valuable",
+                    label: "Väärtuslikumad osalejad",
+                    state: valuableState,
+                    awardStatus: initialStatuses.valuable ?? "working",
+                  },
+                ]
+              : []),
             {
               id: "performance",
               label: "Tulemusarvestus",
@@ -197,7 +207,8 @@ export default async function AwardsPage({
 
   return (
     <>
-      <AwardReviewBoard canManage={access.role === "admin" || access.role === "awarder"}
+      <AwardReviewBoard
+        canManage={access.role === "admin" || access.role === "awarder"}
         initialStatuses={initialStatuses}
         before={
           <>
@@ -370,7 +381,7 @@ export default async function AwardsPage({
             }
             reviewKey="activity"
             state={data.activityPublicationState}
-            title="Kõige aktiivsemad osalejad"
+            title="Individuaalse aktiivsuse TOP"
           >
             {data.activityPublicationState === "hidden" ? (
               <p className="empty-state">Tulemus puudub</p>
@@ -430,7 +441,9 @@ export default async function AwardsPage({
                 ? data.valuableParticipantMissingInstitutions.join(", ")
                 : "ei ole"}
             </p>
-            {data.valuableParticipants.length ? (
+            {data.event.allowValuableParticipant === false ? (
+              <p>Üritusel ei ole lubatud väärtusliku valimine</p>
+            ) : data.valuableParticipants.length ? (
               <div className="award-table-wrap">
                 <table className="award-table">
                   <thead>

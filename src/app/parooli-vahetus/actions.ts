@@ -14,6 +14,11 @@ export async function changePasswordAction(
   formData: FormData,
 ): Promise<PasswordChangeState> {
   const user = await requireCurrentUser();
+  if (!user.mustChangePassword)
+    return {
+      error:
+        "Oma parooli muutmiseks ava kasutajanime alt paroolivahetuse aken.",
+    };
   const password = String(formData.get("password") ?? "");
   const confirmation = String(formData.get("confirmation") ?? "");
 
@@ -29,18 +34,23 @@ export async function changePasswordAction(
     };
   }
 
-  await getDatabase().transaction(async (tx) => {
-    await tx
+  const changed = await getDatabase().transaction(async (tx) => {
+    const updated = await tx
       .update(users)
       .set({ passwordHash, mustChangePassword: false, updatedAt: new Date() })
-      .where(eq(users.id, user.id));
+      .where(and(eq(users.id, user.id), eq(users.mustChangePassword, true)))
+      .returning({ id: users.id });
+    if (!updated.length) return false;
     await tx.delete(passwordTokens).where(eq(passwordTokens.userId, user.id));
     await tx
       .delete(sessions)
       .where(
         and(eq(sessions.userId, user.id), ne(sessions.id, user.sessionId)),
       );
+    return true;
   });
+
+  if (!changed) return { error: "Parool on vahepeal muutunud. Proovi uuesti." };
 
   redirect("/haldus");
 }

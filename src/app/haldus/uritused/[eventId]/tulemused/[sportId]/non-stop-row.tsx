@@ -1,7 +1,7 @@
 "use client";
 
 import { AppSelect } from "@/components/app-select";
-import { preventNumberExponent } from "@/components/prevent-number-exponent";
+import { preventResultNumberStepping } from "@/components/prevent-number-exponent";
 
 import { saveNonStopResultAction } from "../actions";
 import { useResultBlurSave } from "@/components/use-result-blur-save";
@@ -45,7 +45,11 @@ function TimeFields({
           value % 100,
         ];
   return (
-    <fieldset disabled={!editable} className="non-stop-clock">
+    <fieldset
+      disabled={!editable}
+      className="non-stop-clock"
+      data-result-time-fields
+    >
       <legend>
         {prefix === "start"
           ? "Stardiaeg"
@@ -62,7 +66,7 @@ function TimeFields({
             min="0"
             max={index === 0 ? 23 : index === 3 ? 99 : 59}
             step="1"
-            onKeyDown={preventNumberExponent}
+            onKeyDown={preventResultNumberStepping}
             defaultValue={defaults[index]}
           />
         </label>
@@ -148,7 +152,7 @@ export function NonStopRow({
             type="number"
             min="0"
             step="0.01"
-            onKeyDown={preventNumberExponent}
+            onKeyDown={preventResultNumberStepping}
             defaultValue={
               result.shotPutCentimeters == null
                 ? ""
@@ -164,7 +168,7 @@ export function NonStopRow({
             type="number"
             min="0"
             step="0.01"
-            onKeyDown={preventNumberExponent}
+            onKeyDown={preventResultNumberStepping}
             defaultValue={
               result.longJumpCentimeters == null
                 ? ""

@@ -348,6 +348,7 @@ export function ResultEntryList({
                   sportId={common.sportId}
                   entryId={row.entryId}
                   label={row.label}
+                  resultEditor
                   team={row.isTeam}
                   neutral
                 />
