@@ -15,3 +15,7 @@
 Railway käivitab enne uue rakenduse avaldamist käsu `node scripts/migrate-runtime.mjs` ning kontrollib teed `/api/health`. Migratsioonid 0039–0041 lisavad spordiala lõpuaja, otsevaate seadistuse ja arvutavad olemasolevate alade järjekorranumbrid ümber. Demoandmete külvamist väljalase ei sisalda.
 
 Väljalaske alus on GitHubi `main` seis `46c937a`. Kohalikus Dockeris prooviti rakenduse ehitust, vahepealseid migratsioone ning rakenduse ja andmebaasi tervisekontrolli.
+
+## Ürituse avalehe paigutuse parandus
+
+Ürituse halduse avalehel on töölaual kuni 1480 px laiune paigutus. Ajakavaveerg algab statistikakaartidega samalt joonelt ja kellaajaveerg on mõlemas loendis sama lai.
