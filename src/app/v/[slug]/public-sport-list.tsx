@@ -5,7 +5,7 @@ type Sport = {
   name: string;
   tournamentUrl?: string | null;
   displayOrder: number;
-  state: "hidden" | "preliminary" | "final";
+  state: "hidden" | "editing" | "preliminary" | "final";
 };
 
 export function PublicSportList({
@@ -48,8 +48,10 @@ export function PublicSportList({
               {sport.state === "final"
                 ? "Lõplikud"
                 : sport.state === "preliminary"
-                  ? "Esialgsed"
-                  : null}
+                  ? "Esialgsed tulemused"
+                  : sport.state === "editing"
+                    ? "Sisestamisel"
+                    : null}
             </span>
             {sport.state === "hidden" ? (
               <span className="festival-unavailable">Pole avatud</span>

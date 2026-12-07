@@ -2,7 +2,7 @@
 
 import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
-import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { SportScheduleFields } from "@/components/sport-schedule-fields";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import {
   sportResultOptions,
@@ -116,16 +116,7 @@ export function SportForm({
             </label>
           </>
         ) : null}
-        <label>
-          Algusaeg *
-          <EstonianDateTimeInput
-            name="startsAt"
-            min={min}
-            max={max}
-            defaultValue={state.fields?.startsAt}
-            required
-          />
-        </label>
+        <SportScheduleFields min={min} max={max} required />
         <label className="checkbox-label span-two">
           <input
             type="checkbox"

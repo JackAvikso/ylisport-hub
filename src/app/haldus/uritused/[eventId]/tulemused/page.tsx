@@ -2,6 +2,7 @@ import { and, asc, eq, gt } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
+import { publicSportState } from "@/results/public-sport-state";
 import { publications, sportLocks, sports, users } from "@/db/schema";
 import { sportResultOptionLabel } from "@/domain/sport-result-option";
 import {
@@ -69,12 +70,17 @@ export default async function ResultsPage({
                 (item) => item.sportId === sport.id,
               );
               const lock = locks.find((item) => item.sportId === sport.id);
-              const publicLabel =
-                publication?.state === "final"
-                  ? "Avaldatud lõplikud"
-                  : publication?.state === "preliminary"
-                    ? "Avaldatud esialgsed"
-                    : "Avaldamata";
+              const publicState = publicSportState(
+                sport.showLivePreliminary,
+                publication?.state,
+                sport.resultLifecycle,
+              );
+              const publicLabel = {
+                final: "Avaldatud lõplikud",
+                preliminary: "Avaldatud esialgsed",
+                editing: "Avalik vaade: sisestamisel",
+                hidden: "Avaldamata",
+              }[publicState];
               const status = visibleResultStatus(
                 sport.resultLifecycle,
                 publication?.state ?? null,

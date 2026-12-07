@@ -55,6 +55,8 @@ export async function getEventOverviewData(eventId: string) {
         id: sports.id,
         name: sports.name,
         displayOrder: sports.displayOrder,
+        startsAt: sports.startsAt,
+        endsAt: sports.endsAt,
         resultLifecycle: sports.resultLifecycle,
       })
       .from(sports)

@@ -101,10 +101,13 @@ body:has(.management-shell[data-appearance="dark"]) {
 }
 
 .management-shell[data-appearance="dark"]
-  .staff-sports-page
-  .sport-list-row
+  :is(.staff-sports-page .sport-list-row, .staff-results-page .result-sport-row)
   small {
   color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"] .result-sport-row > .sport-order {
+  color: color-mix(in srgb, var(--green) 40%, var(--ink));
 }
 
 .management-shell[data-appearance="dark"]
@@ -921,30 +924,30 @@ body:has(.management-shell[data-appearance="dark"]) {
 }
 
 .management-shell[data-appearance="dark"]
-  .representative-lodging-content
+  :is(.representative-lodging-content, .staff-lodging-content)
   .lodging-room-summary-main
   strong,
 .management-shell[data-appearance="dark"]
-  .representative-lodging-content
+  :is(.representative-lodging-content, .staff-lodging-content)
   .lodging-room-summary-price {
   color: var(--ink);
 }
 
 .management-shell[data-appearance="dark"]
-  .representative-lodging-content
+  :is(.representative-lodging-content, .staff-lodging-content)
   .lodging-room-summary-main
   small {
   color: var(--muted);
 }
 
 .management-shell[data-appearance="dark"]
-  .representative-lodging-content
+  :is(.representative-lodging-content, .staff-lodging-content)
   .lodging-room-missing-guests {
   color: #ff7777;
 }
 
 .management-shell[data-appearance="dark"]
-  .representative-lodging-content
+  :is(.representative-lodging-content, .staff-lodging-content)
   .lodging-room-arrival {
   color: #b6f4ef;
   background: #153a39;

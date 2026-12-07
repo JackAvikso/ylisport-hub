@@ -38,6 +38,8 @@ const actionLabels: Record<string, string> = {
   "results.cleared": "Tulemused kustutati",
   "results.imported": "Tulemused imporditi",
   "results.locked": "Tulemuste sisestamine peatati",
+  "results.live_preliminary_enabled": "Esialgsed tulemused pandi otsevaatesse",
+  "results.live_preliminary_disabled": "Esialgsete tulemuste otsevaade peideti",
   "results.preliminary_published": "Esialgsed tulemused avaldati",
   "results.taken_down_for_editing": "Tulemused võeti muutmiseks maha",
   "results.finalized": "Lõplikud tulemused kinnitati",

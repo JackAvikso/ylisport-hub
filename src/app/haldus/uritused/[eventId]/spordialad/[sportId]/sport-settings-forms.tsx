@@ -2,7 +2,7 @@
 
 import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
-import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
+import { SportScheduleFields } from "@/components/sport-schedule-fields";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import {
   sportResultOptionFromSettings,
@@ -353,10 +353,12 @@ export function SportScheduleForm({
   eventId,
   sportId,
   startsAt,
+  endsAt,
 }: {
   eventId: string;
   sportId: string;
   startsAt: string;
+  endsAt?: string;
   min?: string;
   max?: string;
 }) {
@@ -373,16 +375,12 @@ export function SportScheduleForm({
     >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
-      <label>
-        Spordiala algusaeg
-        <EstonianDateTimeInput
-          name="startsAt"
-          defaultValue={startsAt}
-          min={min}
-          max={max}
-          required
-        />
-      </label>
+      <SportScheduleFields
+        startsAt={startsAt}
+        endsAt={endsAt}
+        min={min}
+        max={max}
+      />
       {state.error ? (
         <>
           <p className="form-error" role="alert">

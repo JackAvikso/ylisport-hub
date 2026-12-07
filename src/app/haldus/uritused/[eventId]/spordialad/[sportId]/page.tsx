@@ -151,6 +151,11 @@ export default async function SportPage({
               eventId={eventId}
               sportId={sportId}
               startsAt={formatEstonianDateTimeLocal(sport.startsAt)}
+              endsAt={
+                sport.endsAt
+                  ? formatEstonianDateTimeLocal(sport.endsAt)
+                  : undefined
+              }
               min={
                 event?.startsAt
                   ? formatEstonianDateTimeLocal(event.startsAt)

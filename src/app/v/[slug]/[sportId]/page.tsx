@@ -1,3 +1,5 @@
+import { publicSportState } from "@/results/public-sport-state";
+import { DashboardAutoRefresh } from "@/app/dashboard/[slug]/dashboard-auto-refresh";
 import { and, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,9 +41,15 @@ export default async function PublicSportPage({
       ),
     )
     .limit(1);
-  if (!publication || publication.state === "hidden") notFound();
   const data = await getSportResultData(event.id, sportId);
   if (!data) notFound();
+  const state = publicSportState(
+    data.sport.showLivePreliminary,
+    publication?.state,
+    data.sport.resultLifecycle,
+  );
+  if (state === "hidden") notFound();
+  const live = state !== "final" && data.sport.showLivePreliminary === true;
   const selectedCategory =
     data.sport.sexMode === "mixed"
       ? undefined
@@ -82,6 +90,7 @@ export default async function PublicSportPage({
     : [];
   return (
     <FestivalPublicLayout eventName={event.name} logoPath={event.logoPath}>
+      {live ? <DashboardAutoRefresh /> : null}
       <PublicResultHeader
         actions={
           <div className="public-export-actions">
@@ -95,12 +104,14 @@ export default async function PublicSportPage({
                 Turniiritabel
               </a>
             ) : null}
-            <ReportErrorForm
-              selectedSportId={sportId}
-              slug={slug}
-              sports={[{ id: sportId, name: data.sport.name }]}
-            />
-            {publication.state === "final" ? (
+            {publication && publication.state !== "hidden" ? (
+              <ReportErrorForm
+                selectedSportId={sportId}
+                slug={slug}
+                sports={[{ id: sportId, name: data.sport.name }]}
+              />
+            ) : null}
+            {state === "final" ? (
               <Link
                 className="primary-button"
                 href={`/api/public/${slug}/sports/${sportId}/pdf`}
@@ -113,9 +124,11 @@ export default async function PublicSportPage({
         backHref={`/v/${slug}`}
         backLabel="Kõik spordialad"
         note={
-          publication.state === "preliminary" ? (
+          state !== "final" ? (
             <p className="preliminary-note">
-              Esialgsed tulemused võivad veel muutuda.
+              {state === "editing"
+                ? "Salvestatud tulemused uuenevad automaatselt."
+                : "Esialgsed tulemused võivad veel muutuda."}
             </p>
           ) : null
         }
@@ -147,10 +160,12 @@ export default async function PublicSportPage({
       ) : null}
       <section className="data-panel public-report-panel">
         <div className="public-result-state-row">
-          <span className={`public-status ${publication.state}`}>
-            {publication.state === "final"
+          <span className={`public-status ${state}`}>
+            {state === "final"
               ? "Lõplikud tulemused"
-              : "Esialgsed tulemused"}
+              : state === "editing"
+                ? "Sisestamisel"
+                : "Esialgsed tulemused"}
           </span>
         </div>
         {selectedCategory ? (
