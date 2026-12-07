@@ -311,16 +311,6 @@ export default async function ResultSportPage({
         >
           Ekspordi Excel
         </Link>
-        {access.role !== "director" &&
-        data.sport.resultLifecycle !== "final" ? (
-          <LivePreliminaryToggle
-            initialValue={
-              data.sport.showLivePreliminary ??
-              publication?.state === "preliminary"
-            }
-            save={setLivePreliminaryAction.bind(null, eventId, sportId)}
-          />
-        ) : null}
         {access.role === "director" ? (
           <Link
             className="secondary-button"
@@ -370,7 +360,7 @@ export default async function ResultSportPage({
               <input name="eventId" type="hidden" value={eventId} />
               <input name="sportId" type="hidden" value={sportId} />
               <button className="primary-button" type="submit">
-                Kinnita ja avalda lõplikud tulemused
+                Kinnita lõplikud tulemused
               </button>
             </form>
           </>
@@ -391,6 +381,16 @@ export default async function ResultSportPage({
             </form>
           </>
         )}
+        {access.role !== "director" &&
+        data.sport.resultLifecycle !== "final" ? (
+          <LivePreliminaryToggle
+            initialValue={
+              data.sport.showLivePreliminary ??
+              publication?.state === "preliminary"
+            }
+            save={setLivePreliminaryAction.bind(null, eventId, sportId)}
+          />
+        ) : null}
       </div>
       <div
         className={`results-split${data.sport.resultType === "non_stop" ? " non-stop-results-split" : ""}`}

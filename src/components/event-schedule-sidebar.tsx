@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type ScheduledSport = {
   id: string;
@@ -16,25 +16,58 @@ const timeFormatter = new Intl.DateTimeFormat("et-EE", {
   timeZone: "Europe/Tallinn",
 });
 
+const weekdayFormatter = new Intl.DateTimeFormat("et-EE", {
+  weekday: "narrow",
+  timeZone: "Europe/Tallinn",
+});
+
 function ScheduleList({
   id,
   title,
   empty,
   rows,
+  showWeekday = false,
 }: {
   id: string;
   title: string;
   empty: string;
+  showWeekday?: boolean;
   rows: Array<{ id: string; name: string; time: number }>;
 }) {
+  const listRef = useRef<HTMLOListElement>(null);
+  const [visibleCount, setVisibleCount] = useState<number | null>(null);
+  const hasRows = rows.length > 0;
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const observer = new ResizeObserver(() => {
+      const style = getComputedStyle(list);
+      const rowHeight = Number.parseFloat(
+        style.getPropertyValue("--event-schedule-row-height"),
+      );
+      setVisibleCount(
+        style.overflowY === "hidden" && rowHeight > 0
+          ? Math.floor(list.clientHeight / rowHeight)
+          : null,
+      );
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [hasRows]);
+
+  const visibleRows =
+    visibleCount === null ? rows : rows.slice(0, visibleCount);
+
   return (
     <section className="event-overview-chart" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      {rows.length ? (
-        <ol className="event-schedule-list">
-          {rows.map(({ id: sportId, name, time }) => (
+      {hasRows ? (
+        <ol className="event-schedule-list" ref={listRef}>
+          {visibleRows.map(({ id: sportId, name, time }) => (
             <li key={sportId}>
               <time dateTime={new Date(time).toISOString()}>
+                {showWeekday ? weekdayFormatter.format(time) + " " : null}
                 {timeFormatter.format(time)}
               </time>
               <span>{name}</span>
@@ -69,14 +102,12 @@ export function EventScheduleSidebar({
   const upcoming = sports
     .filter((sport) => sport.startsAt > now)
     .map(({ id, name, startsAt }) => ({ id, name, time: startsAt }))
-    .sort((a, b) => a.time - b.time)
-    .slice(0, 8);
+    .sort((a, b) => a.time - b.time);
   const completed = sports
     .flatMap(({ id, name, endsAt }) =>
       endsAt !== null && endsAt <= now ? [{ id, name, time: endsAt }] : [],
     )
-    .sort((a, b) => b.time - a.time)
-    .slice(0, 8);
+    .sort((a, b) => b.time - a.time);
 
   return (
     <aside className="event-schedule" aria-label="Alade ajakava">
@@ -85,6 +116,7 @@ export function EventScheduleSidebar({
         title="Järgmisena algavad alad"
         empty="Ühtegi ala pole enam algamas."
         rows={upcoming}
+        showWeekday
       />
       <ScheduleList
         id="event-completed-sports"
