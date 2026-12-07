@@ -11279,7 +11279,7 @@ legend {
 
 .event-schedule-list li {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: 5ch minmax(0, 1fr);
   align-items: baseline;
   gap: 12px;
   padding: 8px 0;
@@ -11299,12 +11299,12 @@ legend {
 }
 
 @media (min-width: 1250px) {
-  .management-content:has(> .staff-event-overview-layout) {
-    width: min(1480px, calc(100% - 64px));
+  .management-content:has(.staff-event-overview-layout) {
+    width: min(1480px, calc(100% - 48px));
   }
 
-  .management-content:has(> .staff-event-overview-layout) > .page-header {
-    max-width: 1180px;
+  .staff-event-overview-layout > .event-schedule {
+    margin-top: 22px;
   }
 
   .staff-event-overview-layout {
