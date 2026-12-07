@@ -104,6 +104,7 @@ export async function getEventOverviewData(eventId: string) {
     (sport) => sport.publicationState !== "hidden",
   );
   return {
+    scheduleAsOf: Date.now(),
     participantCount: participantTotals[0]?.total ?? 0,
     participationCount: new Set(
       completedParticipations.map(

@@ -280,7 +280,7 @@ export default async function EventPage({
             <SportStatistics sports={staffOverview[0].sports} />
           </EventOverviewPanels>
           <EventScheduleSidebar
-            initialNow={Date.now()}
+            initialNow={staffOverview[0].scheduleAsOf}
             sports={staffOverview[0].sports.map(
               ({ id, name, startsAt, endsAt }) => ({
                 id,

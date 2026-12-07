@@ -79,7 +79,7 @@ export default async function PublicDashboardPage({
             }}
           />
           <EventScheduleSidebar
-            initialNow={Date.now()}
+            initialNow={statistics.scheduleAsOf}
             sports={statistics.sports.map(({ id, name, startsAt, endsAt }) => ({
               id,
               name,
