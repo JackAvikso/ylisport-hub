@@ -10,4 +10,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Projekti töökorraldus
 
-Kehtiv kasutajakorraldus: tee arendusmuudatused ainult lokaalselt ning ära küsi sihtkeskkonda iga ülesande eel uuesti. Kasutaja ütleb, kui seda muudab. Ära juuruta vaikimisi; avaldamine vajab uut selget korraldust. Railway avalikult ligipääsetav `test` keskkond on `https://ylisport-hub-test.up.railway.app/`; eraldi tootmiskeskkonda pole dokumenteeritud. Kui kasutaja ütleb „live“, täpsusta sihtkeskkond enne juurutamist. Vaata `docs/AVALDAMISE-TOOVOOG.md`.
+Alusta värskest GitHubi `main`-harust. Tee ja testi arendusmuudatused lokaalselt. Avalda Railway **Ylisport Hub Live** projekti `production` keskkonda alles kasutaja selge kinnituse järel. Vt [arendus- ja avaldamisjuhendit](docs/AVALDAMISE-TOOVOOG.md).

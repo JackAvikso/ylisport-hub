@@ -1,6 +1,21 @@
 # Kohaliku arenduse ja avaldamise kokkulepe
 
-Kehtiv arenduskokkulepe (dokumenteeritud 28.10.2026): arendusmuudatusi tehakse vaikimisi ainult lokaalselt. Kasutaja annab eraldi korralduse, kui soovib avaldamist. 29.10.2026 andis kasutaja korralduse luua uus tühi Railway live-keskkond ilma kohalike ürituste ja osalejate andmeid üle kandmata.
+## Kehtiv töövoog
+
+1. **Alusta GitHubi `main`-harust.** Too privaatsest repositooriumist `JackAvikso/ylisport-hub` värske `main` ja alusta muudatust selle seisu pealt. Säilita olemasolevad kohalikud muudatused ja seaded.
+2. **Tee ja testi muudatused lokaalselt.** Kasuta kohalikku andmebaasi ning kontrolli muudetud töövoogu. Enne avaldamist vaata üle ka tüübikontroll ja tootmisbuild. GitHubi pull request’i `main`-harusse liitmisel kontrolli, et selle automaatsed kontrollid oleksid läbinud.
+3. **Avalda live’i alles kasutaja selge kinnituse järel.** Juuruta kontrollitud versioon Railway projekti **Ylisport Hub Live** keskkonda `production`. Kontrolli pärast juurutamist teenuse olekut ja muudetud töövoogu ning märgi dokumentatsiooni GitHubi commit ja Railway juurutus.
+
+29.10.2026 andis kasutaja korralduse luua uus tühi Railway live-keskkond ilma kohalike ürituste ja osalejate andmeid üle kandmata.
+
+## Pooleli 26.11.2026
+
+Järgmised muudatused on kohalikus töökoopias ja ootavad kasutaja kinnitust. Neid pole GitHubi saadetud ega Railway live’i avaldatud.
+
+- Avalik dashboard värskendab andmeid iga 10 sekundi järel. Kohalikus demorakenduses kontrolliti andmete uuenemist ilma käsitsi värskendamata.
+- Avalik tulemusarvestus kuvab „Lõplikud tulemused”, kui kõigi alade tulemused on lõplikuna avaldatud. Kohalikult kontrolliti tulemus- ja aktiivsusarvestuse lõplikku ning esialgset olekut.
+- Tulemuste loendi tumedas vaates on reanumbrid, avaldamisolek ja alade kirjeldused heledamad. Värvikontrast kontrolliti arvutusega.
+- Kohaliku arenduse ja avaldamise töövoog on kirjas siin juhendis ning failis `AGENTS.md`.
 
 ## Sihtkeskkonnad
 
@@ -30,3 +45,7 @@ Dokumentatsiooni korrastamine ja read-only kontrollid ei ole avaldamine. Muudatu
 - Kohalik ja Railway PostgreSQL on eraldi. Pilves loodud kasutaja salvestatakse pilve ning kohalik kasutaja ei ilmu sinna iseenesest.
 - Railway proovikrediit on piiratud; jälgi kasutust ja seadista arveldus enne krediidi lõppu. Enne päris osalejate andmete sisestamist seadista automaatne varundamine ja tee taastamise proov.
 - Ära hoia live-keskkonnas ajutisi juurutusvõtmeid ega algparooli keskkonnamuutujana. `admin` algparool tuleb esimesel sisselogimisel vahetada.
+
+## 07.12.2026 väljalase
+
+Vt [muudatuste ja migratsioonide kirjeldust](MUUDATUSED-2026-12-07.md). Railway migratsioonikäsk ja tervisekontroll on kirjeldatud repositooriumi failis railway.toml.

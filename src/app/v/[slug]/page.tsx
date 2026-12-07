@@ -1,5 +1,7 @@
+import { publicSportState } from "@/results/public-sport-state";
+import { DashboardAutoRefresh } from "@/app/dashboard/[slug]/dashboard-auto-refresh";
 import { SchoolName } from "@/components/school-name";
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FestivalPublicLayout } from "@/components/festival-public-layout";
@@ -55,16 +57,27 @@ export default async function PublicEventPage({
       .orderBy(asc(sports.displayOrder)),
     db.select().from(publications).where(eq(publications.eventId, event.id)),
   ]);
-  const publishedSportIds = publicationRows
+  const publicationsBySport = new Map(
+    publicationRows
+      .filter((item) => item.kind === "sport")
+      .map((item) => [item.sportId, item.state]),
+  );
+  const publishedSportIds = sportRows
     .filter(
-      (publication) =>
-        publication.kind === "sport" &&
-        publication.state !== "hidden" &&
-        publication.sportId,
+      (sport) =>
+        publicSportState(
+          sport.showLivePreliminary,
+          publicationsBySport.get(sport.id),
+        ) !== "hidden",
     )
-    .map((publication) => publication.sportId!);
+    .map((sport) => sport.id);
   const reportableSports = sportRows
-    .filter((sport) => publishedSportIds.includes(sport.id))
+    .filter(
+      (sport) =>
+        publishedSportIds.includes(sport.id) &&
+        publicationsBySport.has(sport.id) &&
+        publicationsBySport.get(sport.id) !== "hidden",
+    )
     .map((sport) => ({ id: sport.id, name: sport.name }));
   const valuableParticipants =
     event.allowValuableParticipant && event.representativeAwardsLockedAt
@@ -132,14 +145,6 @@ export default async function PublicEventPage({
       .innerJoin(entries, eq(entries.id, entryMembers.entryId))
       .innerJoin(results, eq(results.entryId, entries.id))
       .innerJoin(sports, eq(sports.id, entries.sportId))
-      .innerJoin(
-        publications,
-        and(
-          eq(publications.sportId, sports.id),
-          eq(publications.kind, "sport"),
-          ne(publications.state, "hidden"),
-        ),
-      )
       .where(
         and(
           eq(participants.eventId, event.id),
@@ -170,6 +175,7 @@ export default async function PublicEventPage({
   );
   return (
     <FestivalPublicLayout eventName={event.name} logoPath={event.logoPath}>
+      <DashboardAutoRefresh />
       <div className="festival-toolbar">
         <PublicResultsNavigation active="sports" slug={slug} />
         <div className="festival-report-action">
@@ -281,9 +287,11 @@ export default async function PublicEventPage({
             name: sport.name,
             tournamentUrl: sport.tournamentUrl,
             displayOrder: sport.displayOrder,
-            state:
-              publicationRows.find((item) => item.sportId === sport.id)
-                ?.state ?? "hidden",
+            state: publicSportState(
+              sport.showLivePreliminary,
+              publicationsBySport.get(sport.id),
+              sport.resultLifecycle,
+            ),
           }))}
         />
       </section>

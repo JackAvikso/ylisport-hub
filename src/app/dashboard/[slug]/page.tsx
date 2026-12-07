@@ -1,12 +1,14 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { EventOverviewHeading } from "@/components/event-overview-heading";
+import { EventScheduleSidebar } from "@/components/event-schedule-sidebar";
 import { EventOverviewPanels } from "@/components/event-overview-panels";
 import { getDatabase } from "@/db/client";
 import { events, publications } from "@/db/schema";
 import { getEventOverviewData } from "@/reports/event-overview-service";
 import { buildSchoolActivityRanking } from "@/reports/school-activity-ranking";
 import { getActivityReport, getPerformanceReport } from "@/reports/service";
+import { DashboardAutoRefresh } from "./dashboard-auto-refresh";
 
 export default async function PublicDashboardPage({
   params,
@@ -65,15 +67,27 @@ export default async function PublicDashboardPage({
       className="event-theme public-event-dashboard"
       data-theme={event.themeColor}
     >
+      <DashboardAutoRefresh />
       <div className="public-event-dashboard-content">
         <EventOverviewHeading event={event} />
-        <EventOverviewPanels
-          statistics={statistics}
-          standings={{
-            activityRanking,
-            performanceRows: performance?.rows ?? null,
-          }}
-        />
+        <div className="public-event-dashboard-layout">
+          <EventOverviewPanels
+            statistics={statistics}
+            standings={{
+              activityRanking,
+              performanceRows: performance?.rows ?? null,
+            }}
+          />
+          <EventScheduleSidebar
+            initialNow={statistics.scheduleAsOf}
+            sports={statistics.sports.map(({ id, name, startsAt, endsAt }) => ({
+              id,
+              name,
+              startsAt: startsAt.getTime(),
+              endsAt: endsAt?.getTime() ?? null,
+            }))}
+          />
+        </div>
       </div>
     </main>
   );

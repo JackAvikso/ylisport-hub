@@ -1347,6 +1347,7 @@ select:focus {
 }
 
 .lodging-summary-total {
+  color: #173a2b;
   background: #e9f8f0;
   border-top: 2px solid #b9e4cc;
   font-weight: 800;
@@ -9706,6 +9707,13 @@ legend {
   border-color: #bddfcb;
 }
 
+.festival-results .festival-status.editing,
+.festival-results .public-status.editing {
+  color: #134247;
+  background: #e7f9f8;
+  border-color: #9cdbda;
+}
+
 .festival-results .festival-status.preliminary,
 .festival-results .public-status.preliminary,
 .festival-results .preliminary-note {
@@ -11165,4 +11173,172 @@ legend {
   line-height: 1.4;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
+}
+
+.staff-registration-page input[type="number"],
+.staff-sports-page input[type="number"] {
+  appearance: textfield;
+}
+
+:is(.staff-registration-page, .staff-sports-page)
+  input[type="number"]::-webkit-inner-spin-button,
+:is(.staff-registration-page, .staff-sports-page)
+  input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.sport-schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sport-schedule-fields legend {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.estonian-calendar {
+  position: relative;
+  min-width: 0;
+}
+
+.estonian-calendar button {
+  cursor: pointer;
+}
+
+.estonian-calendar-trigger {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.estonian-calendar-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  width: min(272px, 85vw);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.estonian-calendar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.estonian-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+
+.estonian-calendar-days button {
+  min-height: 32px;
+}
+
+.estonian-calendar-days button[aria-pressed="true"] {
+  background: Highlight;
+  color: HighlightText;
+}
+
+.staff-event-overview-layout {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.staff-event-overview-layout > .event-statistics {
+  min-width: 0;
+}
+
+.event-schedule {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.event-schedule-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-schedule-list li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.event-schedule-list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.event-schedule-list time {
+  color: var(--muted);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1250px) {
+  .management-content:has(> .staff-event-overview-layout) {
+    width: min(1480px, calc(100% - 64px));
+  }
+
+  .management-content:has(> .staff-event-overview-layout) > .page-header {
+    max-width: 1180px;
+  }
+
+  .staff-event-overview-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 22%, 284px);
+    align-items: start;
+  }
+}
+
+.public-event-dashboard-layout {
+  display: grid;
+  min-width: 0;
+}
+
+.public-event-dashboard-layout > .event-statistics {
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .public-event-dashboard-content:has(> .public-event-dashboard-layout) {
+    max-width: 1740px;
+  }
+
+  .public-event-dashboard-content:has(> .public-event-dashboard-layout)
+    > .page-header {
+    max-width: 1440px;
+  }
+
+  .public-event-dashboard-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 22%, 284px);
+    align-items: start;
+    gap: 16px;
+  }
+
+  .public-event-dashboard-layout > .event-schedule {
+    margin-top: 22px;
+  }
 }

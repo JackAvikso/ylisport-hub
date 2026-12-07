@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq, gt, lt, max } from "drizzle-orm";
+import { and, eq, max, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEventAdmin, requireEventEditor } from "@/auth/session";
@@ -14,7 +14,15 @@ import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 import { normalizeSportName, sportInputSchema } from "@/domain/sport";
 import { sportResultSettingsFromOption } from "@/domain/sport-result-option";
 
-async function scheduleError(eventId: string, startsAt: Date) {
+async function scheduleError(
+  eventId: string,
+  startsAt: Date,
+  endsAt: Date | null,
+) {
+  if (endsAt && Number.isNaN(endsAt.getTime()))
+    return "Sisesta korrektne lõpuaeg.";
+  if (endsAt && endsAt < startsAt)
+    return "Spordiala lõpp ei saa olla algusest varasem.";
   const [event] = await getDatabase()
     .select()
     .from(events)
@@ -24,6 +32,8 @@ async function scheduleError(eventId: string, startsAt: Date) {
     return "Määra esmalt ürituse seadetes algus- ja lõpuaeg.";
   if (startsAt < event.startsAt || startsAt > event.endsAt)
     return "Spordiala algus peab jääma ürituse alguse ja lõpu vahele.";
+  if (endsAt && endsAt > event.endsAt)
+    return "Spordiala lõpp peab jääma ürituse toimumisaja sisse.";
   return null;
 }
 
@@ -89,11 +99,17 @@ export async function createSportAction(
     };
   }
 
-  const error = await scheduleError(eventId, parsed.data.startsAt);
+  const endsAt = parseEstonianDateTimeLocal(
+    String(formData.get("endsAt") ?? ""),
+  );
+  const error = await scheduleError(eventId, parsed.data.startsAt, endsAt);
   if (error) return { error };
   const db = getDatabase();
   try {
     const sportId = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${"sport-order:" + eventId}))`,
+      );
       const [{ lastOrder }] = await tx
         .select({ lastOrder: max(sports.displayOrder) })
         .from(sports)
@@ -107,6 +123,7 @@ export async function createSportAction(
           normalizedName: normalizeSportName(parsed.data.name),
           displayOrder: (lastOrder ?? 0) + 1,
           startsAt: parsed.data.startsAt,
+          endsAt,
           form: parsed.data.form,
           sexMode: parsed.data.sexMode,
           teamMaxSize: parsed.data.teamMaxSize,
@@ -123,6 +140,7 @@ export async function createSportAction(
           openToRepresentatives: parsed.data.openToRepresentatives,
         })
         .returning({ id: sports.id });
+      await tx.execute(sql`select renumber_sports(${eventId}::uuid)`);
       await tx.insert(auditLogs).values({
         eventId,
         actorUserId: access.user.id,
@@ -229,7 +247,9 @@ export async function updateSportScheduleAction(
     .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
     .limit(1);
   if (!sport) return { error: "Spordiala ei leitud." };
-  const error = await scheduleError(eventId, startsAt);
+  const endValue = String(formData.get("endsAt") ?? "");
+  const endsAt = endValue ? parseEstonianDateTimeLocal(endValue) : null;
+  const error = await scheduleError(eventId, startsAt, endsAt);
   if (error) return { error };
   const deadlineOffset = sport.registrationDeadlineMinutes * 60 * 1000;
   const oldDeadline = sport.startsAt.getTime() - deadlineOffset;
@@ -246,23 +266,27 @@ export async function updateSportScheduleAction(
     };
   }
   await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${"sport-order:" + eventId}))`,
+    );
     await tx
       .update(sports)
-      .set({ startsAt, updatedAt: new Date() })
+      .set({ startsAt, endsAt, updatedAt: new Date() })
       .where(eq(sports.id, sportId));
+    await tx.execute(sql`select renumber_sports(${eventId}::uuid)`);
     await tx.insert(auditLogs).values({
       eventId,
       actorUserId: access.user.id,
       action: "sport.start_time_updated",
       entityType: "sport",
       entityId: sportId,
-      previousValue: { startsAt: sport.startsAt },
-      nextValue: { startsAt },
+      previousValue: { startsAt: sport.startsAt, endsAt: sport.endsAt },
+      nextValue: { startsAt, endsAt },
     });
   });
   revalidatePath(`/haldus/uritused/${eventId}/spordialad/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}/spordialad`);
-  return { success: "Algusaeg ja registreerimistähtaeg uuendatud." };
+  return { success: "Spordiala toimumisaeg salvestatud." };
 }
 
 export async function toggleSportRegistrationPauseAction(
@@ -336,72 +360,6 @@ export async function toggleEventRegistrationAction(
   revalidatePath(`/haldus/uritused/${eventId}/spordialad`);
 }
 
-export async function moveSportAction(formData: FormData): Promise<void> {
-  const eventId = String(formData.get("eventId") ?? "");
-  const sportId = String(formData.get("sportId") ?? "");
-  const direction = String(formData.get("direction") ?? "");
-  const access = await requireEventAdmin(eventId);
-  if (await eventIsFinished(eventId)) return;
-  const db = getDatabase();
-  const [current] = await db
-    .select()
-    .from(sports)
-    .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
-    .limit(1);
-  if (!current || (direction !== "up" && direction !== "down")) return;
-
-  const [neighbor] =
-    direction === "up"
-      ? await db
-          .select()
-          .from(sports)
-          .where(
-            and(
-              eq(sports.eventId, eventId),
-              lt(sports.displayOrder, current.displayOrder),
-            ),
-          )
-          .orderBy(desc(sports.displayOrder))
-          .limit(1)
-      : await db
-          .select()
-          .from(sports)
-          .where(
-            and(
-              eq(sports.eventId, eventId),
-              gt(sports.displayOrder, current.displayOrder),
-            ),
-          )
-          .orderBy(asc(sports.displayOrder))
-          .limit(1);
-  if (!neighbor) return;
-
-  await db.transaction(async (tx) => {
-    await tx
-      .update(sports)
-      .set({ displayOrder: -1 })
-      .where(eq(sports.id, current.id));
-    await tx
-      .update(sports)
-      .set({ displayOrder: current.displayOrder })
-      .where(eq(sports.id, neighbor.id));
-    await tx
-      .update(sports)
-      .set({ displayOrder: neighbor.displayOrder })
-      .where(eq(sports.id, current.id));
-    await tx.insert(auditLogs).values({
-      eventId,
-      actorUserId: access.user.id,
-      action: "sport.reordered",
-      entityType: "sport",
-      entityId: sportId,
-      previousValue: { displayOrder: current.displayOrder },
-      nextValue: { displayOrder: neighbor.displayOrder },
-    });
-  });
-  revalidatePath(`/haldus/uritused/${eventId}/spordialad`);
-}
-
 export async function deleteSportAction(formData: FormData): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
@@ -417,6 +375,9 @@ export async function deleteSportAction(formData: FormData): Promise<void> {
   if (!sport || confirmation !== sport.name) return;
 
   await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${"sport-order:" + eventId}))`,
+    );
     await tx.insert(auditLogs).values({
       eventId,
       actorUserId: access.user.id,
@@ -426,16 +387,7 @@ export async function deleteSportAction(formData: FormData): Promise<void> {
       previousValue: { name: sport.name, settings: sport },
     });
     await tx.delete(sports).where(eq(sports.id, sport.id));
-    const remaining = await tx
-      .select({ id: sports.id, displayOrder: sports.displayOrder })
-      .from(sports)
-      .where(eq(sports.eventId, eventId))
-      .orderBy(asc(sports.displayOrder));
-    for (let index = 0; index < remaining.length; index += 1)
-      await tx
-        .update(sports)
-        .set({ displayOrder: index + 1 })
-        .where(eq(sports.id, remaining[index].id));
+    await tx.execute(sql`select renumber_sports(${eventId}::uuid)`);
   });
   redirect(`/haldus/uritused/${eventId}/spordialad`);
 }

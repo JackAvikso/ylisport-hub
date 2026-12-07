@@ -274,6 +274,27 @@
       "when": 1794523817906,
       "tag": "0038_odd_exodus",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796659200000,
+      "tag": "0039_sport_end_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796662800000,
+      "tag": "0040_live_preliminary",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796666400000,
+      "tag": "0041_sport_order_by_start",
+      "breakpoints": true
     }
   ]
 }

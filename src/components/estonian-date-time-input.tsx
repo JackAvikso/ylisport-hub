@@ -1,5 +1,6 @@
 "use client";
 
+import { EstonianCalendar } from "./estonian-calendar";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 function splitInitial(value: string) {
@@ -34,40 +35,60 @@ export function EstonianDateTimeInput({
   required = false,
   min,
   max,
+  calendar = false,
+  dateFallback = "",
+  onValueChange,
+  rangeMessage = "Kuupäev ja kellaaeg jäävad lubatud vahemikust välja.",
 }: {
   name: string;
   defaultValue?: string;
   required?: boolean;
   min?: string;
   max?: string;
+  calendar?: boolean;
+  dateFallback?: string;
+  onValueChange?: (date: string, value: string) => void;
+  rangeMessage?: string;
 }) {
   const initial = useMemo(() => splitInitial(defaultValue), [defaultValue]);
-  const [date, setDate] = useState(initial.date);
+  const [selectedDate, setSelectedDate] = useState(initial.date);
+  const date = selectedDate || dateFallback;
   const [time, setTime] = useState(initial.time);
   const value = toLocalValue(date, time);
   const timeRef = useRef<HTMLInputElement>(null);
   const rangeError =
-    value && ((min && value < min) || (max && value > max))
-      ? "Spordiala algus peab jääma ürituse alguse ja lõpu vahele."
-      : "";
+    calendar && !date && (required || time)
+      ? "Vali kuupäev."
+      : value && ((min && value < min) || (max && value > max))
+        ? rangeMessage
+        : "";
   useEffect(() => {
     timeRef.current?.setCustomValidity(rangeError);
   }, [rangeError]);
 
+  function changeDate(next: string) {
+    setSelectedDate(next);
+    onValueChange?.(next, toLocalValue(next, time));
+  }
+
   return (
     <span className="estonian-date-time">
       <input name={name} type="hidden" value={value} />
-      <input
-        aria-label="Kuupäev"
-        lang="et-EE"
-        type="date"
-        min={min?.slice(0, 10)}
-        max={max?.slice(0, 10)}
-        required={required}
-        value={date}
-        onChange={(event) => setDate(event.target.value)}
-        onClick={(event) => event.currentTarget.showPicker?.()}
-      />
+      {calendar ? (
+        <EstonianCalendar value={date} onChange={changeDate} />
+      ) : (
+        <input
+          aria-label="Kuupäev"
+          lang="et-EE"
+          type="date"
+          min={min?.slice(0, 10)}
+          max={max?.slice(0, 10)}
+          required={required}
+          value={date}
+          onChange={(event) => changeDate(event.target.value)}
+          onClick={(event) => event.currentTarget.showPicker?.()}
+        />
+      )}
       <input
         aria-label="Kellaaeg (24 tunni formaat)"
         ref={timeRef}
@@ -75,11 +96,15 @@ export function EstonianDateTimeInput({
         maxLength={5}
         pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]"
         placeholder="hh:mm"
-        required={required}
+        required={required || (calendar && Boolean(date))}
         title="24 tunni formaat, näiteks 13:30"
         type="text"
         value={time}
-        onChange={(event) => setTime(formatTimeInput(event.target.value, time))}
+        onChange={(event) => {
+          const next = formatTimeInput(event.target.value, time);
+          setTime(next);
+          onValueChange?.(date, toLocalValue(date, next));
+        }}
       />
     </span>
   );

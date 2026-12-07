@@ -1848,7 +1848,11 @@ export async function takeDownAndEditAction(formData: FormData): Promise<void> {
       );
     await tx
       .update(sports)
-      .set({ resultLifecycle: "editing", updatedAt: new Date() })
+      .set({
+        resultLifecycle: "editing",
+        showLivePreliminary: false,
+        updatedAt: new Date(),
+      })
       .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)));
     await tx
       .update(exportJobs)
@@ -1877,23 +1881,9 @@ export async function finalizeResultsAction(formData: FormData): Promise<void> {
   const data = await getSportResultData(eventId, sportId);
   if (!data) return;
   const db = getDatabase();
-  const [publication] = await db
-    .select({ state: publications.state })
-    .from(publications)
-    .where(
-      and(
-        eq(publications.eventId, eventId),
-        eq(publications.sportId, sportId),
-        eq(publications.kind, "sport"),
-      ),
-    )
-    .limit(1);
-  if (
-    publication?.state !== "preliminary" ||
-    data.sport.resultLifecycle !== "locked"
-  )
+  if (data.sport.resultLifecycle !== "locked")
     redirect(
-      `/haldus/uritused/${eventId}/tulemused/${sportId}?error=${encodeURIComponent("Avalda enne esialgsed tulemused.")}`,
+      `/haldus/uritused/${eventId}/tulemused/${sportId}?error=${encodeURIComponent("Enne lõplikku kinnitamist peata sisestamine.")}`,
     );
   const [unresolvedImportError] = await db
     .select({ id: resultImportErrors.id })
@@ -1919,30 +1909,48 @@ export async function finalizeResultsAction(formData: FormData): Promise<void> {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${`publication:sport:${sportId}`}))`,
     );
-    const [updatedPublication] = await tx
-      .update(publications)
-      .set({
-        state: "final",
-        snapshot,
-        publishedAt: new Date(),
-        publishedByUserId: access.user.id,
-        version: sql`${publications.version} + 1`,
-        updatedAt: new Date(),
-      })
+    const [current] = await tx
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .for("update");
+    if (
+      current?.resultLifecycle !== "locked" ||
+      current.updatedAt.getTime() !== data.sport.updatedAt.getTime()
+    )
+      return false;
+    const [existing] = await tx
+      .select({ id: publications.id })
+      .from(publications)
       .where(
-        and(
-          eq(publications.eventId, eventId),
-          eq(publications.sportId, sportId),
-          eq(publications.kind, "sport"),
-          eq(publications.state, "preliminary"),
-        ),
+        and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
       )
-      .returning({ id: publications.id });
-    if (!updatedPublication) return false;
+      .limit(1);
+    const values = {
+      state: "final" as const,
+      snapshot,
+      publishedAt: new Date(),
+      publishedByUserId: access.user.id,
+      updatedAt: new Date(),
+    };
+    if (existing) {
+      await tx
+        .update(publications)
+        .set({ ...values, version: sql`${publications.version} + 1` })
+        .where(eq(publications.id, existing.id));
+    } else {
+      await tx
+        .insert(publications)
+        .values({ ...values, kind: "sport", sportId, eventId });
+    }
     await tx
       .update(sports)
-      .set({ resultLifecycle: "final", updatedAt: new Date() })
-      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)));
+      .set({
+        resultLifecycle: "final",
+        showLivePreliminary: false,
+        updatedAt: new Date(),
+      })
+      .where(eq(sports.id, sportId));
     await tx.insert(auditLogs).values([
       {
         eventId,
@@ -1963,7 +1971,7 @@ export async function finalizeResultsAction(formData: FormData): Promise<void> {
   });
   if (!finalized)
     redirect(
-      `/haldus/uritused/${eventId}/tulemused/${sportId}?error=${encodeURIComponent("Esialgsed tulemused ei ole enam avaldatud.")}`,
+      `/haldus/uritused/${eventId}/tulemused/${sportId}?error=${encodeURIComponent("Ala olek muutus. Kontrolli tulemusi ja proovi uuesti.")}`,
     );
   await releaseSportLock({
     sportId,
@@ -1989,5 +1997,36 @@ export async function heartbeatSportLockAction(
     sportId,
     userId: access.user.id,
     sessionId: access.user.sessionId,
+  });
+}
+
+export async function setLivePreliminaryAction(
+  eventId: string,
+  sportId: string,
+  visible: boolean,
+): Promise<boolean> {
+  const access = await requireEventEditor(eventId);
+  return getDatabase().transaction(async (tx) => {
+    const [sport] = await tx
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .for("update");
+    if (!sport || sport.resultLifecycle === "final") return false;
+    if (sport.showLivePreliminary === visible) return true;
+    await tx
+      .update(sports)
+      .set({ showLivePreliminary: visible })
+      .where(eq(sports.id, sportId));
+    await tx.insert(auditLogs).values({
+      eventId,
+      actorUserId: access.user.id,
+      action: visible
+        ? "results.live_preliminary_enabled"
+        : "results.live_preliminary_disabled",
+      entityType: "sport",
+      entityId: sportId,
+    });
+    return true;
   });
 }

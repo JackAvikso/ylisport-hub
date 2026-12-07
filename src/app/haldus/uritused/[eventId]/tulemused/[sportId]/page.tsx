@@ -1,3 +1,4 @@
+import { LivePreliminaryToggle } from "./live-preliminary-toggle";
 import { checkSportRegistration } from "@/domain/sport-registration-check";
 import { FinalRoundPanel, ResultRoundTabs } from "./final-round-panel";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
@@ -23,7 +24,7 @@ import {
   finalizeResultsAction,
   lockResultsAction,
   openResultEditorAction,
-  publishResultsAction,
+  setLivePreliminaryAction,
   takeDownAndEditAction,
 } from "../actions";
 import { ResultEntryList } from "./result-entry-list";
@@ -310,6 +311,16 @@ export default async function ResultSportPage({
         >
           Ekspordi Excel
         </Link>
+        {access.role !== "director" &&
+        data.sport.resultLifecycle !== "final" ? (
+          <LivePreliminaryToggle
+            initialValue={
+              data.sport.showLivePreliminary ??
+              publication?.state === "preliminary"
+            }
+            save={setLivePreliminaryAction.bind(null, eventId, sportId)}
+          />
+        ) : null}
         {access.role === "director" ? (
           <Link
             className="secondary-button"
@@ -353,24 +364,15 @@ export default async function ResultSportPage({
                     Jätka sisestamist
                   </button>
                 </form>
-                <form action={publishResultsAction}>
-                  <input name="eventId" type="hidden" value={eventId} />
-                  <input name="sportId" type="hidden" value={sportId} />
-                  <button className="primary-button" type="submit">
-                    Avalda esialgsed tulemused
-                  </button>
-                </form>
               </>
             )}
-            {publication?.state === "preliminary" ? (
-              <form action={finalizeResultsAction}>
-                <input name="eventId" type="hidden" value={eventId} />
-                <input name="sportId" type="hidden" value={sportId} />
-                <button className="primary-button" type="submit">
-                  Kinnita lõplikud tulemused
-                </button>
-              </form>
-            ) : null}
+            <form action={finalizeResultsAction}>
+              <input name="eventId" type="hidden" value={eventId} />
+              <input name="sportId" type="hidden" value={sportId} />
+              <button className="primary-button" type="submit">
+                Kinnita ja avalda lõplikud tulemused
+              </button>
+            </form>
           </>
         ) : (
           <>

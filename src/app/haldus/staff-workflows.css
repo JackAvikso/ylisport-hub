@@ -454,6 +454,7 @@
 }
 
 .staff-registration-page .limits-grid {
+  align-items: stretch;
   min-width: 0;
   gap: 0;
   padding: 0;
@@ -466,6 +467,11 @@
   min-width: 0;
   padding: 12px;
   border-bottom: 1px solid #dedede;
+}
+
+.staff-registration-page .limits-grid > span {
+  display: flex;
+  align-items: center;
 }
 
 .staff-registration-page .limits-grid > strong {

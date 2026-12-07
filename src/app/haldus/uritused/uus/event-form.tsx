@@ -53,6 +53,7 @@ export function EventForm({
           Algus *
           <EstonianDateTimeInput
             name="startsAt"
+            calendar
             defaultValue={state.fields?.startsAt}
             required
           />
@@ -61,6 +62,7 @@ export function EventForm({
           Lõpp *
           <EstonianDateTimeInput
             name="endsAt"
+            calendar
             defaultValue={state.fields?.endsAt}
             required
           />

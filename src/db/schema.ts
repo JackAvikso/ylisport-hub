@@ -357,6 +357,7 @@ export const sports = pgTable(
     normalizedName: varchar("normalized_name", { length: 240 }).notNull(),
     displayOrder: integer("display_order").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
     form: sportForm("form").notNull(),
     sexMode: sexMode("sex_mode").notNull(),
     teamMaxSize: integer("team_max_size"),
@@ -385,6 +386,7 @@ export const sports = pgTable(
       .notNull()
       .default(15),
     settingsLocked: boolean("settings_locked").notNull().default(false),
+    showLivePreliminary: boolean("show_live_preliminary"),
     resultLifecycle: resultLifecycle("result_lifecycle")
       .notNull()
       .default("empty"),

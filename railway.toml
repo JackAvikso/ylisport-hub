@@ -1,0 +1,3 @@
+[deploy]
+preDeployCommand = ["node scripts/migrate-runtime.mjs"]
+healthcheckPath = "/api/health"

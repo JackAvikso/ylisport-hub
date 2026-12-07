@@ -10,6 +10,7 @@ import { getRepresentativeDashboard } from "@/representatives/dashboard";
 import { getEventOverviewData } from "@/reports/event-overview-service";
 import { EventOverviewHeading } from "@/components/event-overview-heading";
 import { EventOverviewPanels } from "@/components/event-overview-panels";
+import { EventScheduleSidebar } from "@/components/event-schedule-sidebar";
 import { SportStatistics } from "./sport-statistics";
 
 export default async function EventPage({
@@ -271,12 +272,25 @@ export default async function EventPage({
         </section>
       ) : null}
       {staffOverview ? (
-        <EventOverviewPanels
-          statistics={staffOverview[0]}
-          standings={staffOverview[1]}
-        >
-          <SportStatistics sports={staffOverview[0].sports} />
-        </EventOverviewPanels>
+        <div className="staff-event-overview-layout">
+          <EventOverviewPanels
+            statistics={staffOverview[0]}
+            standings={staffOverview[1]}
+          >
+            <SportStatistics sports={staffOverview[0].sports} />
+          </EventOverviewPanels>
+          <EventScheduleSidebar
+            initialNow={staffOverview[0].scheduleAsOf}
+            sports={staffOverview[0].sports.map(
+              ({ id, name, startsAt, endsAt }) => ({
+                id,
+                name,
+                startsAt: startsAt.getTime(),
+                endsAt: endsAt?.getTime() ?? null,
+              }),
+            )}
+          />
+        </div>
       ) : null}
     </>
   );
