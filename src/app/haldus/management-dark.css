@@ -326,6 +326,7 @@ body:has(.management-shell[data-appearance="dark"]) {
   :is(
     .secondary-button,
     .report-tabs a:not(.active),
+    .staff-registration-page .sport-tabs a:not(.active),
     .lodging-view-tabs a:not([aria-current="page"]),
     .lodging-section-tabs a:not([aria-current="page"]),
     .lodging-unit-tabs a:not([aria-current="page"]),
@@ -1109,5 +1110,31 @@ body:has(.management-shell[data-appearance="dark"]) {
   .lodging-rooms-panel
   > .panel-heading-row
   p {
+  color: var(--muted);
+}
+
+.management-shell[data-appearance="dark"]
+  .management-content
+  .staff-lodging-content
+  :is(
+    .lodging-unit-header,
+    .lodging-unit-occupancy.representative-lodging-unit
+  ) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.management-shell[data-appearance="dark"]
+  .staff-lodging-content
+  .lodging-unit-header
+  h3 {
+  color: var(--ink);
+}
+
+.management-shell[data-appearance="dark"]
+  .management-content
+  .staff-lodging-content
+  .lodging-unit-room-count {
   color: var(--muted);
 }

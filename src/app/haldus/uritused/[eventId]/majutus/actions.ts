@@ -89,7 +89,6 @@ export async function updateLodgingBookingAction(
   const bookingId = String(formData.get("bookingId") ?? "");
   const schoolId = String(formData.get("lodgingSchoolId") ?? "");
   const specialRecipient = schoolId === "organizer" || schoolId === "sponsor";
-  const state = formData.get("state") === "reserved" ? "reserved" : "available";
   await requireEventAdmin(eventId);
   if (!(await isEventLodgingEnabled(eventId)))
     return { error: "Üritusel ei pakuta majutust." };
@@ -121,8 +120,7 @@ export async function updateLodgingBookingAction(
   await db
     .update(lodgingBookings)
     .set({
-      ...bookingOwnerUpdate(schoolId, state === "reserved"),
-      state,
+      ...bookingOwnerUpdate(schoolId),
       updatedAt: new Date(),
     })
     .where(eq(lodgingBookings.id, bookingId));

@@ -31,7 +31,7 @@ Funktsionaalsed üksikasjad: [28.10 koond](MUUDATUSED-2026-10-28.md) ja [tulemus
 
 ## Tubade jaotamine ja õiguste märgised
 
-- Tubade jaotamise kõrgkooli/korraldaja/sponsori ning Kasutuses/Reservis valikud salvestuvad rippmenüüst lahkumisel. Menüü sees liikumine ei käivita salvestamist; muutmata väärtusi ei salvestata uuesti. See puudutab jaotamise vormi, mitte ööbijate nimede vormi.
+- Tubade jaotamise saaja valik (kõrgkool, korraldaja, sponsor või Määramata) salvestub rippmenüüst lahkumisel. Määramata toad on majutuse kokkuvõttes eraldi real. Menüü sees liikumine ei käivita salvestamist; muutmata väärtusi ei salvestata uuesti. See puudutab jaotamise vormi, mitte ööbijate nimede vormi.
 - Jaotamise tavaline Salvesta nupp on eemaldatud. Salvestamise ajal kuvatakse „Salvestan…”, vea korral säilivad valikud ja ilmub „Proovi uuesti”. Järjestikused salvestused täidetakse järjekorras. Brauserist lahkumisel hoiatatakse poolelioleva või salvestamata muudatuse eest.
 - „Majutuse kõrgkoolid” kastis on pealkiri ja administraatori nupp „Muuda ürituse kõrgkoole”; kõrgkoolide nimede loendit seal ei kuvata.
 - Kasutajate õiguste tabeli kõik rolliveerud kasutavad ühist PermissionStatus-märgist. Esindaja on viimane veerg ning Autasustamise olekud on eraldi õigusterida.

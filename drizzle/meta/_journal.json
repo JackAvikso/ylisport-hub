@@ -295,6 +295,13 @@
       "when": 1796666400000,
       "tag": "0041_sport_order_by_start",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796667300000,
+      "tag": "0042_remove_lodging_reserve",
+      "breakpoints": true
     }
   ]
 }

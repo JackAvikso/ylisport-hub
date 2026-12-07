@@ -4,17 +4,14 @@ export type BookingOwner = {
   sponsorAssigned: boolean;
 };
 
-export function bookingOwnerUpdate(
-  selection: string,
-  reserved: boolean,
-): BookingOwner {
+export function bookingOwnerUpdate(selection: string): BookingOwner {
   return {
     lodgingSchoolId:
-      reserved || selection === "organizer" || selection === "sponsor"
+      selection === "organizer" || selection === "sponsor"
         ? null
         : selection || null,
-    organizerAssigned: !reserved && selection === "organizer",
-    sponsorAssigned: !reserved && selection === "sponsor",
+    organizerAssigned: selection === "organizer",
+    sponsorAssigned: selection === "sponsor",
   };
 }
 

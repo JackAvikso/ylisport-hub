@@ -3,22 +3,22 @@ import { bookingOwnerLabel, bookingOwnerUpdate } from "./booking-owner";
 
 describe("lodging booking owner", () => {
   it("assigns a school, organizer or sponsor exclusively", () => {
-    expect(bookingOwnerUpdate("school-id", false)).toEqual({
+    expect(bookingOwnerUpdate("school-id")).toEqual({
       lodgingSchoolId: "school-id",
       organizerAssigned: false,
       sponsorAssigned: false,
     });
-    expect(bookingOwnerUpdate("organizer", false)).toEqual({
+    expect(bookingOwnerUpdate("organizer")).toEqual({
       lodgingSchoolId: null,
       organizerAssigned: true,
       sponsorAssigned: false,
     });
-    expect(bookingOwnerUpdate("sponsor", false)).toEqual({
+    expect(bookingOwnerUpdate("sponsor")).toEqual({
       lodgingSchoolId: null,
       organizerAssigned: false,
       sponsorAssigned: true,
     });
-    expect(bookingOwnerUpdate("sponsor", true)).toEqual({
+    expect(bookingOwnerUpdate("")).toEqual({
       lodgingSchoolId: null,
       organizerAssigned: false,
       sponsorAssigned: false,
@@ -26,12 +26,12 @@ describe("lodging booking owner", () => {
   });
 
   it("shows the assigned owner in shared and exported room lists", () => {
-    expect(
-      bookingOwnerLabel(bookingOwnerUpdate("sponsor", false), new Map()),
-    ).toBe("Sponsor");
+    expect(bookingOwnerLabel(bookingOwnerUpdate("sponsor"), new Map())).toBe(
+      "Sponsor",
+    );
     expect(
       bookingOwnerLabel(
-        bookingOwnerUpdate("school-id", false),
+        bookingOwnerUpdate("school-id"),
         new Map([["school-id", "TÜ"]]),
       ),
     ).toBe("TÜ");

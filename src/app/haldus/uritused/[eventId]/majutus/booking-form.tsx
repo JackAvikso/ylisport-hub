@@ -16,7 +16,6 @@ type LodgingBookingFormProps = {
   organizerAssigned: boolean;
   sponsorAssigned: boolean;
   schools: Array<{ id: string; name: string }>;
-  state: "available" | "reserved";
   total: string;
   editable: boolean;
 };
@@ -30,7 +29,6 @@ export function LodgingBookingForm({
   organizerAssigned,
   sponsorAssigned,
   schools,
-  state: initialBookingState,
   total,
   editable,
 }: LodgingBookingFormProps) {
@@ -104,9 +102,6 @@ export function LodgingBookingForm({
           <small>{description}</small>
         </div>
         <span>{owner}</span>
-        <span>
-          {initialBookingState === "reserved" ? "Reservis" : "Kasutuses"}
-        </span>
         <span className="lodging-price">{total}</span>
       </div>
     );
@@ -148,33 +143,19 @@ export function LodgingBookingForm({
           </option>
         ))}
       </AppSelect>
-      <AppSelect
-        aria-label={`${label}: olek`}
-        defaultValue={initialBookingState}
-        name="state"
-        onBlur={() => void save()}
-      >
-        <option value="available">Kasutuses</option>
-        <option value="reserved">Reservis</option>
-      </AppSelect>
       <span className="lodging-price">{total}</span>
       {state.error ? (
         <button className="secondary-button" disabled={pending} type="submit">
           Proovi uuesti
         </button>
-      ) : (
-        <span aria-live="polite">{pending ? "Salvestan…" : ""}</span>
-      )}
-      <span
-        aria-live="polite"
-        className={
-          state.error
-            ? "form-error lodging-save-feedback"
-            : "inline-success lodging-save-feedback"
-        }
-      >
-        {state.error ?? ""}
-      </span>
+      ) : pending ? (
+        <span role="status">Salvestan…</span>
+      ) : null}
+      {state.error ? (
+        <span role="alert" className="form-error lodging-save-feedback">
+          {state.error}
+        </span>
+      ) : null}
     </form>
   );
 }
