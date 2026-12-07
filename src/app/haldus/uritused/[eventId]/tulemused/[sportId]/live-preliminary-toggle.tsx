@@ -27,7 +27,7 @@ export function LivePreliminaryToggle({
   }
 
   return (
-    <div>
+    <div className="live-preliminary-toggle">
       <label className="checkbox-label">
         <input
           type="checkbox"

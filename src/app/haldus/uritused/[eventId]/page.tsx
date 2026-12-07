@@ -276,9 +276,7 @@ export default async function EventPage({
           <EventOverviewPanels
             statistics={staffOverview[0]}
             standings={staffOverview[1]}
-          >
-            <SportStatistics sports={staffOverview[0].sports} />
-          </EventOverviewPanels>
+          />
           <EventScheduleSidebar
             initialNow={staffOverview[0].scheduleAsOf}
             sports={staffOverview[0].sports.map(
@@ -290,6 +288,9 @@ export default async function EventPage({
               }),
             )}
           />
+          <div className="staff-event-sport-statistics">
+            <SportStatistics sports={staffOverview[0].sports} />
+          </div>
         </div>
       ) : null}
     </>

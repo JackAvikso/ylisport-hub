@@ -2319,12 +2319,12 @@ select:focus {
 
 .event-overview-status-track .is-preliminary,
 .event-overview-status-list .is-preliminary {
-  background: #b485df;
+  background: #f5d547;
 }
 
 .event-overview-status-track .is-in-progress,
 .event-overview-status-list .is-in-progress {
-  background: #e8ae63;
+  background: #fb923c;
 }
 
 .event-overview-status-track .is-empty,
@@ -11118,6 +11118,11 @@ legend {
 .result-toolbar .clear-results-form {
   display: contents;
 }
+.result-toolbar > .live-preliminary-toggle {
+  align-self: center;
+  margin-inline-start: auto;
+}
+
 .result-toolbar-feedback {
   position: fixed;
   inset: 96px 20px auto auto;
@@ -11254,77 +11259,66 @@ legend {
   color: HighlightText;
 }
 
-.staff-event-overview-layout {
+.staff-event-overview-layout,
+.public-event-dashboard-layout {
   display: grid;
-  gap: 16px;
   min-width: 0;
 }
 
-.staff-event-overview-layout > .event-statistics {
+.staff-event-overview-layout > .event-statistics,
+.public-event-dashboard-layout > .event-statistics,
+.staff-event-sport-statistics {
   min-width: 0;
 }
 
 .event-schedule {
   display: grid;
-  align-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 12px;
   min-width: 0;
 }
 
 .event-schedule-list {
+  --event-schedule-row-height: 32px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .event-schedule-list li {
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: 5ch minmax(0, 1fr);
-  align-items: baseline;
-  gap: 12px;
-  padding: 8px 0;
+  grid-template-columns: 7.5ch minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  height: var(--event-schedule-row-height);
   border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
 }
 
 .event-schedule-list li:last-child {
   border-bottom: 0;
-  padding-bottom: 0;
+}
+
+.event-schedule-list li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .event-schedule-list time {
   color: var(--muted);
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-@media (min-width: 1250px) {
+@media (min-width: 1300px) {
   .management-content:has(.staff-event-overview-layout) {
-    width: min(1480px, calc(100% - 48px));
+    width: min(1696px, calc(100% - 48px));
   }
 
-  .staff-event-overview-layout > .event-schedule {
-    margin-top: 22px;
-  }
-
-  .staff-event-overview-layout {
-    grid-template-columns: minmax(0, 1fr) clamp(230px, 22%, 284px);
-    align-items: start;
-  }
-}
-
-.public-event-dashboard-layout {
-  display: grid;
-  min-width: 0;
-}
-
-.public-event-dashboard-layout > .event-statistics {
-  min-width: 0;
-}
-
-@media (min-width: 1100px) {
   .public-event-dashboard-content:has(> .public-event-dashboard-layout) {
-    max-width: 1740px;
+    max-width: 1956px;
   }
 
   .public-event-dashboard-content:has(> .public-event-dashboard-layout)
@@ -11332,13 +11326,32 @@ legend {
     max-width: 1440px;
   }
 
+  .staff-event-overview-layout,
   .public-event-dashboard-layout {
-    grid-template-columns: minmax(0, 1fr) clamp(230px, 22%, 284px);
-    align-items: start;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) clamp(432px, 30%, 500px);
+    column-gap: 16px;
   }
 
+  .staff-event-overview-layout > .event-schedule,
   .public-event-dashboard-layout > .event-schedule {
-    margin-top: 22px;
+    contain: size;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: 22px;
+  }
+
+  .event-schedule > section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .event-schedule-list {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .staff-event-sport-statistics {
+    grid-column: 1;
   }
 }
