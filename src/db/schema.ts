@@ -4,6 +4,7 @@ import {
   date,
   bigserial,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -571,12 +572,14 @@ export const lodgingBookings = pgTable(
     ),
     organizerAssigned: boolean("organizer_assigned").notNull().default(false),
     sponsorAssigned: boolean("sponsor_assigned").notNull().default(false),
+    // Kept during rolling deploys so the previous release can still read bookings.
     state: lodgingBookingState("state").notNull().default("available"),
     priceOverrideCents: integer("price_override_cents"),
     wantsThursday: boolean("wants_thursday").notNull().default(false),
     ...timestamps,
   },
   (table) => [
+    check("lodging_bookings_available_only", sql`${table.state} = 'available'`),
     uniqueIndex("lodging_bookings_event_room_unique")
       .on(table.eventId, table.roomId)
       .where(sql`${table.roomId} is not null`),

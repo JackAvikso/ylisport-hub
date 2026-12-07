@@ -1312,10 +1312,10 @@ select:focus {
   display: grid;
   grid-template-columns:
     minmax(190px, 1.2fr) minmax(180px, 1fr)
-    130px 100px auto;
+    100px auto;
   align-items: center;
   gap: 10px;
-  padding: 11px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -1323,6 +1323,10 @@ select:focus {
 .lodging-room-heading > div {
   display: grid;
   gap: 6px;
+}
+
+.lodging-allocation-room-label {
+  gap: 2px;
 }
 
 .lodging-allocation-room-label small {
@@ -1340,10 +1344,27 @@ select:focus {
   min-height: 1em;
 }
 
+.lodging-school-summary {
+  overflow-x: auto;
+}
+
 .lodging-school-summary .simple-table-row {
+  min-width: 970px;
   grid-template-columns:
     minmax(170px, 1.1fr) minmax(210px, 1.35fr) minmax(130px, 0.85fr)
-    repeat(3, minmax(90px, 0.65fr));
+    repeat(3, minmax(90px, 0.65fr)) 54px;
+}
+
+.lodging-summary-check-cell {
+  display: grid;
+  place-items: center;
+}
+
+.lodging-summary-check-cell input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--green);
 }
 
 .lodging-summary-total {
@@ -11354,4 +11375,9 @@ legend {
   .staff-event-sport-statistics {
     grid-column: 1;
   }
+}
+
+.lodging-unassigned-filter {
+  width: fit-content;
+  margin-block: 12px;
 }
