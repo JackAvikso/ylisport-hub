@@ -28,3 +28,5 @@ Väljalaske alus on GitHubi `main` seis `46c937a`. Kohalikus Dockeris prooviti r
 - Majutuse tubade jaotus kuvab hotelli ja hosteli korruseid eraldi. Kokkuvõttes saab filtreerida kinnitamata kõrgkoole ning näha määramata kohtade koguarvu. Haldusvaade järgib teiste halduslehtede laiust.
 - Kõrgkooli esindaja ülevaates on ajakava ning osalejate otsing filtreerib trükkimise ajal. Ürituse rolli määramisel kasutatakse majutuses sama kõrgkooli.
 - Railway rakendab migratsioonid 0043–0046 automaatselt. Need lisavad korraldaja teadaande, aja järjestuse suuna, kombineeritud tulemuste väljad ja kauguse ühiku.
+
+Juurutatud rakenduse lähtekood on GitHubi commit `a763feb40b7fa98f03efd7d064a7164479cf7de2`. Railway productioni juurutuse ID on `67e660fa-a445-4770-ad96-a07b8a6f1dba`.
