@@ -1,4 +1,5 @@
 import { displayBirthDate } from "@/lodging/guest";
+import { lodgingUnitName } from "@/lodging/room-name";
 import ExcelJS from "exceljs";
 import { lodgingRoomName } from "@/lodging/room-name";
 
@@ -109,7 +110,7 @@ export async function createLodgingXlsx(input: {
     let roomIndex = 0;
     for (const room of categoryRooms) {
       if (group.category !== "hotel" && room.unitName !== previousUnit) {
-        const section = sheet.addRow([room.unitName]);
+        const section = sheet.addRow([lodgingUnitName(room.unitName)]);
         sheet.mergeCells(section.number, 1, section.number, 7);
         section.fill = {
           type: "pattern",

@@ -117,7 +117,11 @@ export default async function PublicPerformancePage({
         {view === "medals" ? (
           <MedalLeaderboard leaders={leaders} />
         ) : report ? (
-          <SchoolReportTable columns={report.columns} rows={report.rows} />
+          <SchoolReportTable
+            columns={report.columns}
+            rows={report.rows}
+            logoOnly
+          />
         ) : (
           <p>Kõrgkoolide tulemusarvestust ei ole veel avaldatud.</p>
         )}

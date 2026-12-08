@@ -150,6 +150,7 @@ export default async function PublicActivityPage({
           <ActivityLeaderboard leaders={leaders} />
         ) : (
           <SchoolReportTable
+            logoOnly
             columns={report.columns}
             rows={report.schoolRows}
           />

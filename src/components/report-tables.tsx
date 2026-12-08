@@ -37,10 +37,12 @@ export function SchoolReportTable({
   columns,
   rows,
   compactSportColumns = false,
+  logoOnly,
 }: {
   columns: ReportColumn[];
   rows: SchoolReportRow[];
   compactSportColumns?: boolean;
+  logoOnly?: boolean;
 }) {
   return (
     <SchoolReportFrame>
@@ -69,7 +71,7 @@ export function SchoolReportTable({
             <tr key={row.institutionId}>
               <td>{row.place}</td>
               <td>
-                <SchoolName name={row.institutionName} />
+                <SchoolName name={row.institutionName} logoOnly={logoOnly} />
               </td>
               <td>
                 <strong>{row.total}</strong>

@@ -77,10 +77,7 @@ export function LodgingSummaryTable({
   }
 
   const visibleRows = onlyUnchecked
-    ? rows.filter(
-        ({ school }) =>
-          school.id !== "unassigned" && !checkedSchools.has(school.id),
-      )
+    ? rows.filter(({ school }) => !checkedSchools.has(school.id))
     : rows;
   const schoolCount = visibleRows.filter(
     ({ school }) => !["unassigned", "sponsor", "organizer"].includes(school.id),
@@ -121,17 +118,16 @@ export function LodgingSummaryTable({
           {visibleRows.map((row) => {
             const { id, name } = row.school;
             const schoolLabel = name + " (" + row.beds + ")";
-            const check =
-              id === "unassigned" ? null : (
-                <input
-                  type="checkbox"
-                  aria-label={name + ": korras"}
-                  checked={checkedSchools.has(id)}
-                  onChange={(event) =>
-                    markChecked(id, event.currentTarget.checked)
-                  }
-                />
-              );
+            const check = (
+              <input
+                type="checkbox"
+                aria-label={name + ": korras"}
+                checked={checkedSchools.has(id)}
+                onChange={(event) =>
+                  markChecked(id, event.currentTarget.checked)
+                }
+              />
+            );
 
             return (
               <tbody key={id}>
@@ -154,9 +150,14 @@ export function LodgingSummaryTable({
                         {typeRow.filled}/{typeRow.beds}
                       </td>
                       <td>{euro(typeRow.total)}</td>
-                      <td className="lodging-summary-check-cell">
-                        {index === 0 ? check : null}
-                      </td>
+                      {index === 0 ? (
+                        <td
+                          className="lodging-summary-check-cell"
+                          rowSpan={row.typeRows.length}
+                        >
+                          {check}
+                        </td>
+                      ) : null}
                     </tr>
                   ))
                 ) : (

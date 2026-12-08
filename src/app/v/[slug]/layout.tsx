@@ -25,6 +25,7 @@ export default async function PublicEventLayout({
   const schools = await getDatabase()
     .select({
       name: institutions.name,
+      shortName: institutions.shortName,
       logo: schoolCatalog.logoPath,
     })
     .from(institutions)
@@ -38,7 +39,14 @@ export default async function PublicEventLayout({
       className="event-theme public-event-results"
       data-theme={event.themeColor}
     >
-      <SchoolLogos logos={logos}>{children}</SchoolLogos>
+      <SchoolLogos
+        logos={logos}
+        shortNames={Object.fromEntries(
+          schools.map(({ name, shortName }) => [name, shortName]),
+        )}
+      >
+        {children}
+      </SchoolLogos>
     </div>
   );
 }

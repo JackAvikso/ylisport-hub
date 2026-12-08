@@ -37,6 +37,7 @@ export default async function EventSettingsPage({
     .where(eq(events.id, eventId))
     .limit(1);
   if (!event) notFound();
+  const resultsPath = `/v/${encodeURIComponent(event.publicSlug)}`;
   const dashboardPath = `/dashboard/${encodeURIComponent(event.publicSlug)}`;
   const qrPath = `/api/public/${encodeURIComponent(event.publicSlug)}/qr`;
   const [assignedGuest] = await getDatabase()
@@ -208,11 +209,11 @@ export default async function EventSettingsPage({
         <div>
           <h2>Avalik aadress</h2>
           <p>
-            <strong>Lühilink aktiivse ürituse tulemustele</strong>
+            <strong>Ürituse avalikud tulemused</strong>
           </p>
           <div className="organizer-link-cell">
-            <code>/tulemused</code>
-            <CopyPublicLink path="/tulemused" />
+            <code>{resultsPath}</code>
+            <CopyPublicLink path={resultsPath} />
           </div>
           <p>
             <strong>Avalik dashboard</strong>

@@ -508,6 +508,14 @@ body:has(.management-shell[data-appearance="dark"]) {
 }
 
 .management-shell[data-appearance="dark"]
+  .lodging-school-summary
+  tbody:hover
+  > tr
+  > :is(td, th) {
+  background: var(--green-soft);
+}
+
+.management-shell[data-appearance="dark"]
   :is(.award-accordion, .awards-completed) {
   color: var(--ink);
   background: var(--surface);

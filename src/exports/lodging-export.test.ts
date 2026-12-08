@@ -70,6 +70,8 @@ describe("majutuse Exceli eksport", () => {
     expect(workbook.getWorksheet("Hostel")!.getCell("A6").value).toBe(
       "Hostel 1",
     );
-    expect(workbook.getWorksheet("Majad")!.getCell("A6").value).toBe("Maja 1");
+    expect(workbook.getWorksheet("Majad")!.getCell("A6").value).toBe(
+      "Maja 1 (Sportland)",
+    );
   });
 });
