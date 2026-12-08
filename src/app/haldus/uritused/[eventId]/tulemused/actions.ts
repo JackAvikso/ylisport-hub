@@ -684,6 +684,11 @@ export async function saveResultAction(
         finishCentiseconds ?? null,
         sport.timeHasSeparateStart,
       );
+  const canMarkRector =
+    sport.resultType === "combined_stages" &&
+    sport.form === "individual" &&
+    sport.allowRectorDoublePoints;
+  const isRector = formData.get("isRector") === "on";
   const combinedValues =
     sport.combinedStages?.map((stage, index) =>
       clearValues
@@ -729,6 +734,7 @@ export async function saveResultAction(
             ? null
             : String(effectivePoints),
         pointSegments: clearValues ? null : (parsedSegments?.segments ?? null),
+        ...(canMarkRector ? { isRector } : {}),
         combinedValues: combinedValues?.map((value) => value ?? null) ?? null,
         manualPlace: clearValues || manualPlace == null ? null : manualPlace,
         startCentiseconds: clearValues ? null : startCentiseconds,
@@ -767,6 +773,7 @@ export async function saveResultAction(
         points: effectivePoints,
         pointSegments: parsedSegments?.segments ?? null,
         combinedValues,
+        ...(canMarkRector ? { isRector } : {}),
         manualPlace,
         startCentiseconds,
         finishCentiseconds,

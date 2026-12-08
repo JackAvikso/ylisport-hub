@@ -5,6 +5,7 @@ import {
 } from "@/domain/combined-stages";
 import { SchoolName } from "@/components/school-name";
 import {
+  formatPerformancePoints,
   formatCentiseconds,
   finalRoundComplete,
   hasCompleteResult,
@@ -461,7 +462,7 @@ export function PublicResultTable({
                           {data.sport.includeInPerformance
                             ? sharedCell(
                                 ranked.performancePoints != null
-                                  ? `${ranked.performancePoints} p`
+                                  ? formatPerformancePoints(ranked)
                                   : "",
                               )
                             : null}

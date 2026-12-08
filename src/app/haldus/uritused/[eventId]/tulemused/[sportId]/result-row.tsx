@@ -17,6 +17,7 @@ type ResultType =
 type RowResult = {
   status: "missing" | "valid" | "dsq" | "dns";
   points: string | null;
+  isRector?: boolean;
   combinedValues?: Array<number | null> | null;
   pointSegments: Array<string | null> | null;
   manualPlace: number | null;
@@ -112,6 +113,7 @@ export function ResultRow({
   result,
   resultType,
   combinedStages,
+  allowRectorDoublePoints,
   distanceUnit,
   pointsSegmentsCount,
   timeHasSeparateStart,
@@ -133,6 +135,7 @@ export function ResultRow({
   result: RowResult;
   resultType: ResultType;
   combinedStages?: CombinedStage[] | null;
+  allowRectorDoublePoints?: boolean;
   distanceUnit?: string | null;
   pointsSegmentsCount: number | null;
   timeHasSeparateStart: boolean;
@@ -228,6 +231,19 @@ export function ResultRow({
             <option value="dns">DNS</option>
           </AppSelect>
         </label>
+        {resultType === "combined_stages" &&
+        allowRectorDoublePoints &&
+        !isTeam ? (
+          <label className="checkbox-label">
+            <input
+              name="isRector"
+              type="checkbox"
+              defaultChecked={result.isRector}
+              onChange={retry}
+            />
+            Rektor
+          </label>
+        ) : null}
         {!terminal && combinedStages?.length ? (
           <div className="combined-stage-inputs">
             {combinedStages.map((stage, index) => (

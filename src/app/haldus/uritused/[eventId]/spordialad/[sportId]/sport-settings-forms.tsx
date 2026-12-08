@@ -24,6 +24,7 @@ type SportDefaults = {
   teamMinWomen: number | null;
   allowMixedInstitutions: boolean;
   hasFinalRound: boolean;
+  allowRectorDoublePoints: boolean;
   pointsSegmentsCount: number | null;
   resultType:
     | "points"
@@ -124,13 +125,19 @@ export function SportBaseSettingsForm({
               />
               Individuaal
             </label>
-            <label className="choice-card">
+            <label
+              className="choice-card"
+              hidden={resultOption === "combined_stages"}
+            >
               <input
                 name="form"
                 type="radio"
                 value="team"
                 checked={form === "team"}
-                disabled={resultOption === "non_stop"}
+                disabled={
+                  resultOption === "non_stop" ||
+                  resultOption === "combined_stages"
+                }
                 onChange={() => setForm("team")}
               />
               Võistkond
@@ -193,7 +200,8 @@ export function SportBaseSettingsForm({
               onChange={(event) => {
                 const option = event.target.value as SportResultOption;
                 setResultOption(option);
-                if (option === "non_stop") setForm("individual");
+                if (option === "non_stop" || option === "combined_stages")
+                  setForm("individual");
               }}
             >
               {sportResultOptions.map((option) => (
@@ -209,7 +217,17 @@ export function SportBaseSettingsForm({
             />
           ) : null}
           {resultOption === "combined_stages" ? (
-            <CombinedStageFields initial={sport.combinedStages} />
+            <>
+              <CombinedStageFields initial={sport.combinedStages} />
+              <label className="checkbox-label span-two">
+                <input
+                  type="checkbox"
+                  name="allowRectorDoublePoints"
+                  defaultChecked={sport.allowRectorDoublePoints}
+                />
+                Luba rektorile määrata topelt punktid
+              </label>
+            </>
           ) : null}
           {resultOption === "points" ? (
             <>

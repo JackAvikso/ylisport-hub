@@ -330,6 +330,13 @@
       "when": 1796753419133,
       "tag": "0046_distance_unit",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796756014394,
+      "tag": "0047_rector_double_points",
+      "breakpoints": true
     }
   ]
 }

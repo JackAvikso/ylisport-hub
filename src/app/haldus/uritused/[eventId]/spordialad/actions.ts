@@ -109,6 +109,7 @@ export async function createSportAction(
     combinedPrimary: formData.get("combinedPrimary")
       ? String(formData.get("combinedPrimary"))
       : undefined,
+    allowRectorDoublePoints: formData.get("allowRectorDoublePoints") === "on",
     includeInPerformance: formData.get("includeInPerformance") === "on",
     openToRepresentatives: formData.get("openToRepresentatives") === "on",
   };
@@ -162,6 +163,7 @@ export async function createSportAction(
           distanceUnit: parsed.data.distanceUnit,
           timeDirection: parsed.data.timeDirection,
           combinedStages: parsed.data.combinedStages,
+          allowRectorDoublePoints: parsed.data.allowRectorDoublePoints,
           combinedPrimary: parsed.data.combinedPrimary,
           timeHasSeparateStart: parsed.data.timeHasSeparateStart,
           includeInPerformance: parsed.data.includeInPerformance,
@@ -222,6 +224,7 @@ function sportRaw(formData: FormData) {
     combinedPrimary: formData.get("combinedPrimary")
       ? String(formData.get("combinedPrimary"))
       : undefined,
+    allowRectorDoublePoints: formData.get("allowRectorDoublePoints") === "on",
     includeInPerformance: formData.get("includeInPerformance") === "on",
     openToRepresentatives: formData.get("openToRepresentatives") === "on",
   };

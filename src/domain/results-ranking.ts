@@ -18,6 +18,7 @@ export type FinalRoundResult = {
 
 export type ResultRankingConfig = {
   hasFinalRound?: boolean;
+  allowRectorDoublePoints?: boolean;
   combinedStages?: CombinedStage[] | null;
   resultType:
     | "points"
@@ -35,6 +36,7 @@ export type ResultCandidate = {
   finalQualified?: boolean;
   finalResult?: FinalRoundResult | null;
   entryId: string;
+  isRector?: boolean;
   combinedValues?: Array<number | null> | null;
   institutionId: string | null;
   status: "missing" | "valid" | "dsq" | "dns";
@@ -51,8 +53,14 @@ export type RankedResult = ResultCandidate & {
     wins: number;
   };
   performancePoints: number | null;
+  rectorBonusApplied?: boolean;
   displayStatus: "ranked" | "missing" | "dsq" | "dns";
 };
+
+export function formatPerformancePoints(result: RankedResult) {
+  if (result.performancePoints === null) return "";
+  return `${result.performancePoints} p${result.rectorBonusApplied ? " · Rektor" : ""}`;
+}
 
 export function hasCompleteResult(
   result: ResultCandidate,
@@ -225,8 +233,16 @@ export function rankResults(
     const awardMap = new Map(
       awards.map((award) => [award.entryId, award.points]),
     );
-    for (const item of base)
-      item.performancePoints = awardMap.get(item.entryId) ?? null;
+    for (const item of base) {
+      const points = awardMap.get(item.entryId) ?? null;
+      item.rectorBonusApplied =
+        config.resultType === "combined_stages" &&
+        config.allowRectorDoublePoints === true &&
+        item.isRector === true &&
+        points !== null;
+      item.performancePoints =
+        item.rectorBonusApplied && points !== null ? points * 2 : points;
+    }
   }
   const missing = candidates
     .filter(

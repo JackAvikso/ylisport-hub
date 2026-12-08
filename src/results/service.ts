@@ -25,6 +25,7 @@ export type SportResultData = Awaited<ReturnType<typeof getSportResultData>>;
 
 function candidate(row: {
   entryId: string;
+  isRector?: boolean;
   combinedValues?: ResultCandidate["combinedValues"];
   institutionId: string | null;
   status: "missing" | "valid" | "dsq" | "dns";
@@ -38,6 +39,7 @@ function candidate(row: {
     finalQualified: row.finalQualified,
     finalResult: row.finalResult,
     entryId: row.entryId,
+    isRector: row.isRector,
     combinedValues: row.combinedValues,
     institutionId: row.institutionId,
     status: row.status,
@@ -49,6 +51,8 @@ function candidate(row: {
 
 export function rankingConfig(sport: {
   hasFinalRound?: boolean;
+  allowRectorDoublePoints?: boolean;
+  form?: "individual" | "team";
   resultType: ResultRankingConfig["resultType"];
   pointsDirection: ResultRankingConfig["pointsDirection"];
   timeDirection?: ResultRankingConfig["timeDirection"];
@@ -57,6 +61,8 @@ export function rankingConfig(sport: {
 }): ResultRankingConfig {
   return {
     hasFinalRound: sport.hasFinalRound,
+    allowRectorDoublePoints:
+      sport.form === "individual" && sport.allowRectorDoublePoints,
     resultType: sport.resultType,
     pointsDirection: sport.pointsDirection,
     timeDirection: sport.timeDirection,
@@ -73,6 +79,7 @@ export async function recalculateSportRankings(
     .select({
       entryId: entries.id,
       entryStatus: entries.status,
+      isRector: results.isRector,
       combinedValues: results.combinedValues,
       category: entries.category,
       institutionId: entries.representedInstitutionId,
@@ -189,6 +196,7 @@ export async function getSportResultData(
           .map((row) =>
             candidate({
               entryId: row.entry.id,
+              isRector: row.result.isRector,
               combinedValues: row.result.combinedValues,
               institutionId: row.entry.representedInstitutionId,
               finalQualified: row.result.finalQualified,

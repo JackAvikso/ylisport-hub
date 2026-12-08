@@ -4,7 +4,10 @@ import {
 } from "@/domain/combined-stages";
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { formatCentiseconds } from "@/domain/results-ranking";
+import {
+  formatCentiseconds,
+  formatPerformancePoints,
+} from "@/domain/results-ranking";
 import { formatPlace } from "@/domain/scoring";
 import type { SportResultData } from "@/results/service";
 import {
@@ -99,7 +102,9 @@ export function flattenSportResults(data: Data): FlatRow[] {
           finalLabel: finalRoundLabel(data, ranked.entryId),
           performance:
             index === 0 && ranked.performancePoints != null
-              ? String(ranked.performancePoints)
+              ? ranked.rectorBonusApplied
+                ? formatPerformancePoints(ranked)
+                : String(ranked.performancePoints)
               : "",
           status:
             ranked.displayStatus === "ranked"

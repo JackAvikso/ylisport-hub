@@ -66,13 +66,19 @@ export function SportForm({
             />
             Individuaal
           </label>
-          <label className="choice-card">
+          <label
+            className="choice-card"
+            hidden={resultOption === "combined_stages"}
+          >
             <input
               name="form"
               type="radio"
               value="team"
               checked={form === "team"}
-              disabled={resultOption === "non_stop"}
+              disabled={
+                resultOption === "non_stop" ||
+                resultOption === "combined_stages"
+              }
               onChange={() => setForm("team")}
             />
             Võistkond
@@ -130,7 +136,8 @@ export function SportForm({
             onChange={(event) => {
               const option = event.target.value as SportResultOption;
               setResultOption(option);
-              if (option === "non_stop") setForm("individual");
+              if (option === "non_stop" || option === "combined_stages")
+                setForm("individual");
             }}
           >
             {sportResultOptions.map((option) => (
@@ -143,7 +150,15 @@ export function SportForm({
         {resultOption === "time" || resultOption === "time_separate_start" ? (
           <SportTimeDirectionField />
         ) : null}
-        {resultOption === "combined_stages" ? <CombinedStageFields /> : null}
+        {resultOption === "combined_stages" ? (
+          <>
+            <CombinedStageFields />
+            <label className="checkbox-label span-two">
+              <input type="checkbox" name="allowRectorDoublePoints" />
+              Luba rektorile määrata topelt punktid
+            </label>
+          </>
+        ) : null}
         {resultOption === "points" ? (
           <>
             <label>
