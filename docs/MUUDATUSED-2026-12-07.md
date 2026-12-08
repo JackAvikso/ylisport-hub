@@ -7,7 +7,7 @@
 - Ürituse loomise kalender algab esmaspäevast ja kuvab kuupäeva kujul pp.kk.aaaa.
 - Eelregistreerimise arvuväljadelt eemaldati muutmisnooled ja limiitide tabeli read joondati.
 - Majutuse kokkuvõtte, toanumbrite, hindade ja toatüüpide kontrasti parandati tumedas vaates.
-- Ala tulemuste juures lubab „Kuva esialgsed tulemused” salvestatud tulemusi avalikul lehel kuvada ka sisestamise ajal. Avalik vaade värskendab andmeid iga 10 sekundi järel ning eristab olekuid „Sisestamisel”, „Esialgsed tulemused” ja „Lõplikud tulemused”. Lõplikuks avaldamiseks tuleb sisestamine peatada ja tulemused kinnitada. Otsevaate linnuke ei lisa ala koondarvestusse.
+- Ala tulemuste juures lubab „Näita esialgseid tulemusi veebis” salvestatud tulemusi avalikul lehel kuvada ka sisestamise ajal. Avalik vaade värskendab andmeid iga 10 sekundi järel ning eristab olekuid „Sisestamisel”, „Esialgsed tulemused” ja „Lõplikud tulemused”. Lõplikuks avaldamiseks tuleb sisestamine peatada ja tulemused kinnitada. Sisestamise ajal näitab lüliti ainult ala jooksvaid tulemusi. Kui sisestamine peatatakse sisselülitatud lülitiga, lähevad esialgsed tulemused ka avalikku koondarvestusse.
 - Ürituse halduse avalehel ja jagataval dashboard’il kuvatakse paremal kuni kaheksa järgmisena algavat ja kaheksa viimati lõppenud ala. Loendis on kellaaeg ja ala nimi. Lõppenute loend kasutab määratud lõpuaega, mitte tulemuste olekut. Puuduva lõpuajaga ala lõppenute loendis ei kuvata.
 
 ## Juurutamine
@@ -19,3 +19,14 @@ Väljalaske alus on GitHubi `main` seis `46c937a`. Kohalikus Dockeris prooviti r
 ## Ürituse avalehe paigutuse parandus
 
 Ürituse halduse avalehel on töölaual kuni 1480 px laiune paigutus. Ajakavaveerg algab statistikakaartidega samalt joonelt ja kellaajaveerg on mõlemas loendis sama lai.
+
+## 08.12.2026 väljalase
+
+- Ürituse haldus ja avalik dashboard kasutavad ühist ülevaadet. Lisandusid korraldaja teadaanded, tulemuste olekuring, viimati avaldatud tulemused ning meeste ja naiste medali- ja aktiivsusarvestuse TOP 3.
+- Esialgseid tulemusi saab avaldada ka sisestamise ajal. Sisselülitatud veebikuvamisega sisestamise peatamisel lisandub ala avalikku koondarvestusse. Lõplikud tulemused on sama ala esialgsete ees ülimuslikud.
+- Spordialadel saab määrata aja ja kauguse paremusjärjestuse suuna. „Kombineeri“ toetab nimega vahetulemusi ning kohapunktide liitmist. Kauguse ühik on cm või m.
+- Majutuse tubade jaotus kuvab hotelli ja hosteli korruseid eraldi. Kokkuvõttes saab filtreerida kinnitamata kõrgkoole ning näha määramata kohtade koguarvu. Haldusvaade järgib teiste halduslehtede laiust.
+- Kõrgkooli esindaja ülevaates on ajakava ning osalejate otsing filtreerib trükkimise ajal. Ürituse rolli määramisel kasutatakse majutuses sama kõrgkooli.
+- Railway rakendab migratsioonid 0043–0046 automaatselt. Need lisavad korraldaja teadaande, aja järjestuse suuna, kombineeritud tulemuste väljad ja kauguse ühiku.
+
+Juurutatud rakenduse lähtekood on GitHubi commit `a763feb40b7fa98f03efd7d064a7164479cf7de2`. Railway productioni juurutuse ID on `67e660fa-a445-4770-ad96-a07b8a6f1dba`.

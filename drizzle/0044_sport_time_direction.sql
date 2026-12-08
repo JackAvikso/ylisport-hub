@@ -1,0 +1,1 @@
+ALTER TABLE "sports" ADD COLUMN "time_direction" "sort_direction";

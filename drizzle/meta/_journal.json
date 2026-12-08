@@ -302,6 +302,34 @@
       "when": 1796667300000,
       "tag": "0042_remove_lodging_reserve",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796746595974,
+      "tag": "0043_organizer_announcement",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796751746793,
+      "tag": "0044_sport_time_direction",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1796752389689,
+      "tag": "0045_combined_stages",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796753419133,
+      "tag": "0046_distance_unit",
+      "breakpoints": true
     }
   ]
 }

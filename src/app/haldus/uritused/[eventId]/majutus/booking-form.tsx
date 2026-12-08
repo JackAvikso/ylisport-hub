@@ -43,23 +43,12 @@ export function LodgingBookingForm({
   useEffect(() => {
     if (formRef.current)
       saved.current = fingerprint(new FormData(formRef.current));
-    const warn = (event: BeforeUnloadEvent) => {
-      if (
-        busy.current ||
-        (formRef.current &&
-          saved.current !== fingerprint(new FormData(formRef.current)))
-      ) {
-        event.preventDefault();
-        event.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
   async function save() {
     if (!formRef.current || !editable) return;
     queued.current = new FormData(formRef.current);
+    formRef.current.dataset.dirty = "true";
     if (busy.current) return;
     busy.current = true;
     setPending(true);
@@ -85,6 +74,10 @@ export function LodgingBookingForm({
       queued.current = null;
     } finally {
       busy.current = false;
+      const form = formRef.current;
+      if (form && fingerprint(new FormData(form)) === saved.current) {
+        delete form.dataset.dirty;
+      }
       setPending(false);
     }
   }
@@ -115,6 +108,7 @@ export function LodgingBookingForm({
         void save();
       }}
       className="lodging-allocation-row"
+      data-no-unsaved-warning
     >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="bookingId" type="hidden" value={bookingId} />
@@ -132,7 +126,7 @@ export function LodgingBookingForm({
               : (schoolId ?? "")
         }
         name="lodgingSchoolId"
-        onBlur={() => void save()}
+        onChange={() => void save()}
       >
         <option value="">Määramata</option>
         <option value="organizer">Korraldaja</option>

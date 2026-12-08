@@ -3,7 +3,7 @@ import { completeGuest } from "@/lodging/guest";
 import { AppSelect } from "@/components/app-select";
 import { and, asc, eq } from "drizzle-orm";
 import Link from "next/link";
-import { LodgingSummaryCheck } from "./lodging-summary-check";
+import { LodgingSummaryTable } from "./lodging-summary-table";
 import { UnassignedRoomsFilter } from "./unassigned-rooms-filter";
 import { redirect } from "next/navigation";
 import { requireEventAccess } from "@/auth/session";
@@ -18,6 +18,7 @@ import {
   lodgingRoomDetails,
   lodgingSchools,
   lodgingSettings,
+  schoolCatalog,
 } from "@/db/schema";
 import {
   extraBedPriceCents,
@@ -84,10 +85,11 @@ export default async function LodgingPage({
       .where(eq(lodgingSettings.eventId, eventId))
       .limit(1),
     db
-      .select()
+      .select({ id: lodgingSchools.id, name: schoolCatalog.shortName })
       .from(lodgingSchools)
+      .innerJoin(schoolCatalog, eq(schoolCatalog.id, lodgingSchools.schoolId))
       .where(eq(lodgingSchools.eventId, eventId))
-      .orderBy(asc(lodgingSchools.name)),
+      .orderBy(asc(schoolCatalog.shortName)),
     db
       .select()
       .from(lodgingEventPrices)
@@ -447,11 +449,9 @@ export default async function LodgingPage({
         <div>
           <span className="eyebrow">MAJUTUS</span>
           <h1>Majutus</h1>
-          <p>
-            {access.role === "representative"
-              ? "Täida oma kõrgkoolile määratud tubade ööbijate nimed."
-              : "Jaga majutuskohad koolidele, jälgi täitmist ja ekspordi majutusnimekiri."}
-          </p>
+          {access.role === "representative" ? (
+            <p>Täida oma kõrgkoolile määratud tubade ööbijate nimed.</p>
+          ) : null}
         </div>
         <div className="header-actions">
           <span
@@ -540,7 +540,7 @@ export default async function LodgingPage({
             ) : null}
           </article>
 
-          <article className="data-panel lodging-school-quick">
+          <article className="data-panel lodging-school-quick lodging-control-panel">
             <h2>Majutuse kõrgkoolid</h2>
             {access.role === "admin" ? (
               <Link
@@ -688,38 +688,97 @@ export default async function LodgingPage({
               </p>
             ) : null}
             <div className="lodging-allocation-list">
-              {allocationUnits.map(({ unit, bookings: unitBookings }) => (
-                <div className="lodging-unit-block" key={unit.id}>
-                  <h3>{unit.name}</h3>
-                  {unitBookings.map((booking) => {
-                    const room = booking.roomId
-                      ? rooms.find((item) => item.id === booking.roomId)
-                      : null;
-                    return (
-                      <LodgingBookingForm
-                        bookingId={booking.id}
-                        description={
-                          room
-                            ? `${room.capacity} kohta`
-                            : `${bookingRooms(booking).length} tuba · ${bookingRooms(booking).reduce((sum, item) => sum + item.capacity, 0)} kohta`
-                        }
-                        editable={access.role === "admin"}
-                        eventId={eventId}
-                        key={booking.id}
-                        label={room ? lodgingRoomName(room) : unit.name}
-                        organizerAssigned={booking.organizerAssigned}
-                        sponsorAssigned={booking.sponsorAssigned}
-                        schoolId={booking.lodgingSchoolId}
-                        schools={schools.map(({ id, name }) => ({
-                          id,
-                          name,
-                        }))}
-                        total={euro(bookingTotal(booking))}
-                      />
-                    );
-                  })}
-                </div>
-              ))}
+              {allocationUnits.map(({ unit, bookings: unitBookings }) => {
+                const unitRooms = new Map(
+                  rooms
+                    .filter((room) => room.unitId === unit.id)
+                    .map((room) => [room.id, room]),
+                );
+                const roomForBooking = (
+                  booking: (typeof unitBookings)[number],
+                ) =>
+                  booking.roomId ? unitRooms.get(booking.roomId) : undefined;
+                const renderBooking = (
+                  booking: (typeof unitBookings)[number],
+                ) => {
+                  const room = roomForBooking(booking);
+                  const bookedRooms = room ? [] : bookingRooms(booking);
+                  return (
+                    <LodgingBookingForm
+                      bookingId={booking.id}
+                      description={
+                        room
+                          ? `${room.capacity} kohta`
+                          : `${bookedRooms.length} tuba · ${bookedRooms.reduce((sum, item) => sum + item.capacity, 0)} kohta`
+                      }
+                      editable={access.role === "admin"}
+                      eventId={eventId}
+                      key={booking.id}
+                      label={room ? lodgingRoomName(room) : unit.name}
+                      organizerAssigned={booking.organizerAssigned}
+                      sponsorAssigned={booking.sponsorAssigned}
+                      schoolId={booking.lodgingSchoolId}
+                      schools={schools}
+                      total={euro(bookingTotal(booking))}
+                    />
+                  );
+                };
+                const floors = { first: [], second: [], other: [] } as Record<
+                  "first" | "second" | "other",
+                  typeof unitBookings
+                >;
+                if (unit.kind !== "house") {
+                  for (const booking of unitBookings) {
+                    const floor =
+                      roomForBooking(booking)?.floor?.trim().toLowerCase() ??
+                      "";
+                    if (/^(?:i|1)(?:[. ]+korrus|\.)?$/.test(floor))
+                      floors.first.push(booking);
+                    else if (/^(?:ii|2)(?:[. ]+korrus|\.)?$/.test(floor))
+                      floors.second.push(booking);
+                    else floors.other.push(booking);
+                  }
+                }
+
+                return (
+                  <div className="lodging-unit-block" key={unit.id}>
+                    <h3>{unit.name}</h3>
+                    {unit.kind === "house" ? (
+                      unitBookings.map(renderBooking)
+                    ) : (
+                      <div className="lodging-allocation-floors">
+                        {(
+                          [
+                            ["first", "1. korrus"],
+                            ["second", "2. korrus"],
+                            ["other", "Muu või määramata korrus"],
+                          ] as const
+                        ).map(([key, title]) =>
+                          key === "other" && !floors.other.length ? null : (
+                            <section
+                              className={
+                                key === "other"
+                                  ? "lodging-allocation-floor lodging-allocation-floor-other"
+                                  : "lodging-allocation-floor"
+                              }
+                              key={key}
+                            >
+                              <h4>{title}</h4>
+                              {floors[key].length ? (
+                                floors[key].map(renderBooking)
+                              ) : (
+                                <p className="form-note">
+                                  Sellel korrusel pole kuvatavaid tube.
+                                </p>
+                              )}
+                            </section>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </section>
         </>
@@ -745,104 +804,15 @@ export default async function LodgingPage({
               ))}
             </nav>
           </div>
-          {summaryRows.length === 0 ? (
-            <p className="empty-state">Seda tüüpi majutust ei ole.</p>
-          ) : null}
-          <div className="simple-table lodging-school-summary">
-            <div className="simple-table-row simple-table-head">
-              <span>Kõrgkool (kokku kohti)</span>
-              <span>Majutuse tüüp</span>
-              <span>Hulk</span>
-              <span>Kohti</span>
-              <span>Täidetud</span>
-              <span>Hind</span>
-              <span className="lodging-summary-check-cell">Korras</span>
-            </div>
-            {summaryRows.flatMap((row) => {
-              const name =
-                row.school.id === "unassigned"
-                  ? row.school.name
-                  : row.school.name + " (" + row.beds + ")";
-              const check =
-                row.school.id === "unassigned" ? null : (
-                  <LodgingSummaryCheck
-                    label={row.school.name}
-                    storageKey={`lodging-summary:${access.user.id}:${eventId}:${row.school.id}`}
-                  />
-                );
-              return row.typeRows.length
-                ? row.typeRows.map((typeRow, index) => (
-                    <div
-                      className="simple-table-row"
-                      key={`${row.school.id}-${typeRow.priceGroup}`}
-                    >
-                      <strong>{index === 0 ? name : ""}</strong>
-                      <span>{typeRow.label}</span>
-                      <span>
-                        {typeRow.priceGroup === "house"
-                          ? `${typeRow.units} maja / ${typeRow.rooms} tuba`
-                          : `${typeRow.rooms} tuba`}
-                      </span>
-                      <span>{typeRow.beds}</span>
-                      <span>
-                        {typeRow.filled}/{typeRow.beds}
-                      </span>
-                      <span>{euro(typeRow.total)}</span>
-                      <span className="lodging-summary-check-cell">
-                        {index === 0 ? check : null}
-                      </span>
-                    </div>
-                  ))
-                : [
-                    <div
-                      className="simple-table-row"
-                      key={`${row.school.id}-empty`}
-                    >
-                      <strong>{name}</strong>
-                      <span className="muted-text">
-                        {row.school.id === "unassigned"
-                          ? "Määramata tube ei ole"
-                          : row.school.id === "sponsor" ||
-                              row.school.id === "organizer"
-                            ? "Tube ei ole määratud"
-                            : "Majutus määramata"}
-                      </span>
-                      <span>0 tuba</span>
-                      <span>0</span>
-                      <span>0/0</span>
-                      <span>{euro(0)}</span>
-                      <span className="lodging-summary-check-cell">
-                        {check}
-                      </span>
-                    </div>,
-                  ];
-            })}
-            {summaryRows.length ? (
-              <div className="simple-table-row lodging-summary-total">
-                <strong>Kokku</strong>
-                <span>
-                  {summaryKind === "all"
-                    ? schools.length
-                    : schoolSummaries.filter((row) => row.units > 0)
-                        .length}{" "}
-                  kõrgkooli
-                </span>
-                <span>
-                  {summaryRows.reduce((sum, row) => sum + row.rooms, 0)} tuba
-                </span>
-                <span>
-                  {summaryRows.reduce((sum, row) => sum + row.beds, 0)}
-                </span>
-                <span>
-                  {summaryRows.reduce((sum, row) => sum + row.filled, 0)}/
-                  {summaryRows.reduce((sum, row) => sum + row.beds, 0)}
-                </span>
-                <span>
-                  {euro(summaryRows.reduce((sum, row) => sum + row.total, 0))}
-                </span>
-              </div>
-            ) : null}
-          </div>
+          <LodgingSummaryTable
+            rows={summaryRows}
+            storagePrefix={[
+              "lodging-summary",
+              access.user.id,
+              eventId,
+              "",
+            ].join(":")}
+          />
         </section>
       ) : null}
 

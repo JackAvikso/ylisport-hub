@@ -1,15 +1,23 @@
 "use client";
 
+import {
+  combinedStageLabel,
+  combinedStageName,
+  formatCombinedStageValue,
+  type CombinedStage,
+} from "@/domain/combined-stages";
 import { AppSelect } from "@/components/app-select";
 import { preventResultNumberStepping } from "@/components/prevent-number-exponent";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { saveResultAction } from "../actions";
 import { useResultBlurSave } from "@/components/use-result-blur-save";
 
-type ResultType = "points" | "manual_place" | "time" | "points_and_time";
+type ResultType =
+  "points" | "manual_place" | "time" | "points_and_time" | "combined_stages";
 type RowResult = {
   status: "missing" | "valid" | "dsq" | "dns";
   points: string | null;
+  combinedValues?: Array<number | null> | null;
   pointSegments: Array<string | null> | null;
   manualPlace: number | null;
   startCentiseconds: number | null;
@@ -103,6 +111,8 @@ export function ResultRow({
   isTeam,
   result,
   resultType,
+  combinedStages,
+  distanceUnit,
   pointsSegmentsCount,
   timeHasSeparateStart,
   editable,
@@ -122,6 +132,8 @@ export function ResultRow({
   isTeam: boolean;
   result: RowResult;
   resultType: ResultType;
+  combinedStages?: CombinedStage[] | null;
+  distanceUnit?: string | null;
   pointsSegmentsCount: number | null;
   timeHasSeparateStart: boolean;
   editable: boolean;
@@ -135,6 +147,8 @@ export function ResultRow({
     result.status === "missing" ? "valid" : result.status,
   );
   const terminal = status === "dsq" || status === "dns";
+  const placeHelpId = useId();
+  const showPlaceHelp = !terminal && resultType === "manual_place";
   const [segments, setSegments] = useState<string[]>(() =>
     Array.from(
       { length: pointsSegmentsCount ?? 0 },
@@ -148,7 +162,7 @@ export function ResultRow({
   return (
     <form
       {...formProps}
-      className={`result-entry-row ${isTeam ? "result-entry-team" : ""} ${error ? "row-error" : ""}`}
+      className={`result-entry-row ${isTeam ? "result-entry-team" : ""} ${error ? "row-error" : ""} ${showPlaceHelp ? "has-place-help" : ""}`}
     >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
@@ -180,6 +194,26 @@ export function ResultRow({
           <small>{detail}</small>
         )}
       </div>
+      {showPlaceHelp ? (
+        <span className="live-preliminary-help result-place-help">
+          <button
+            type="button"
+            className="live-preliminary-help-icon"
+            aria-label="Jagatud koha sisestamise juhis"
+            aria-describedby={placeHelpId}
+          >
+            i
+          </button>
+          <span
+            id={placeHelpId}
+            role="tooltip"
+            className="live-preliminary-help-text"
+          >
+            Jagatud koha korral sisesta sama koht. Näiteks kolm 15. kohta
+            jagavad kohti 15.–17.; järgmine koht on 18.
+          </span>
+        </span>
+      ) : null}
       <fieldset disabled={!editable} className="result-entry-fields">
         <label>
           Olek
@@ -194,6 +228,28 @@ export function ResultRow({
             <option value="dns">DNS</option>
           </AppSelect>
         </label>
+        {!terminal && combinedStages?.length ? (
+          <div className="combined-stage-inputs">
+            {combinedStages.map((stage, index) => (
+              <label key={index}>
+                {combinedStageName(stage, index)} (
+                {stage.kind === "distance"
+                  ? (stage.unit ?? "m")
+                  : combinedStageLabel(stage.kind).toLocaleLowerCase("et-EE")}
+                )
+                <input
+                  name={"combinedStage" + index}
+                  inputMode={stage.kind === "place" ? "numeric" : "decimal"}
+                  placeholder={stage.kind === "time" ? "0:00,00" : undefined}
+                  defaultValue={formatCombinedStageValue(
+                    result.combinedValues?.[index] ?? null,
+                    stage.kind,
+                  )}
+                />
+              </label>
+            ))}
+          </div>
+        ) : null}
         {!terminal && pointsSegmentsCount ? (
           <div className="point-segments">
             {segments.map((value, index) => (
@@ -228,7 +284,7 @@ export function ResultRow({
         ) : !terminal &&
           (resultType === "points" || resultType === "points_and_time") ? (
           <label>
-            Punktid
+            {distanceUnit ? `Kaugus (${distanceUnit})` : "Punktid"}
             <input
               name="points"
               type="number"
@@ -268,12 +324,6 @@ export function ResultRow({
             />
           </>
         ) : null}
-        {!terminal && resultType === "manual_place" && (
-          <p className="form-hint result-place-hint">
-            Jagatud koha korral sisesta sama koht. Näiteks kolm 15. kohta
-            jagavad kohti 15.–17.; järgmine koht on 18.
-          </p>
-        )}
       </fieldset>
       {error && (
         <p className="form-error" role="alert">

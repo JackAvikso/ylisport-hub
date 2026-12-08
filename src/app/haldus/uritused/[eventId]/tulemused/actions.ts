@@ -1,4 +1,5 @@
 "use server";
+import { parseCombinedStageValue } from "@/domain/combined-stages";
 import { checkSportRegistration } from "@/domain/sport-registration-check";
 import { resolveTeamSchool, teamWomenError } from "@/domain/team-composition";
 
@@ -59,6 +60,7 @@ import {
   getSportResultData,
   recalculateSportRankings,
   validateSportForFinalization,
+  type Transaction,
 } from "@/results/service";
 
 export type ResultActionState = {
@@ -521,7 +523,11 @@ export async function openResultEditorAction(
       and(eq(publications.sportId, sportId), eq(publications.kind, "sport")),
     )
     .limit(1);
-  if (publication && publication.state !== "hidden")
+  if (
+    publication &&
+    publication.state !== "hidden" &&
+    !(publication.state === "preliminary" && sport.showLivePreliminary === true)
+  )
     redirect(
       `/haldus/uritused/${eventId}/tulemused?error=${encodeURIComponent("Avaldatud tulemused tuleb enne avalikust maha võtta.")}`,
     );
@@ -537,10 +543,73 @@ export async function openResultEditorAction(
       `/haldus/uritused/${eventId}/tulemused?error=${encodeURIComponent(error instanceof SportLockError ? error.message : "Muutmislukku ei õnnestunud võtta.")}`,
     );
   }
-  await getDatabase()
-    .update(sports)
-    .set({ resultLifecycle: "editing", updatedAt: new Date() })
-    .where(eq(sports.id, sportId));
+  const opened = await getDatabase().transaction(async (tx) => {
+    await acquirePublicationTransactionLock(tx, sportId);
+    const [current] = await tx
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .for("update");
+    if (!current || current.resultLifecycle === "final") return false;
+
+    const [currentPublication] = await tx
+      .select({ state: publications.state })
+      .from(publications)
+      .where(
+        and(
+          eq(publications.eventId, eventId),
+          eq(publications.sportId, sportId),
+          eq(publications.kind, "sport"),
+        ),
+      )
+      .limit(1);
+    if (currentPublication?.state === "final") return false;
+    if (currentPublication?.state === "preliminary") {
+      if (current.showLivePreliminary !== true) return false;
+      // The public sport view continues to use live results while its formal
+      // publication is suspended for the public standings.
+      await setLockedPreliminaryPublication(
+        tx,
+        eventId,
+        sportId,
+        access.user.id,
+        false,
+      );
+      await tx
+        .update(exportJobs)
+        .set({ invalidatedAt: new Date() })
+        .where(
+          and(
+            eq(exportJobs.eventId, eventId),
+            or(eq(exportJobs.sportId, sportId), isNull(exportJobs.sportId)),
+          ),
+        );
+      await tx.insert(auditLogs).values({
+        eventId,
+        actorUserId: access.user.id,
+        action: "results.reopened_with_live_preliminary",
+        entityType: "sport",
+        entityId: sportId,
+      });
+    }
+    await tx
+      .update(sports)
+      .set({ resultLifecycle: "editing", updatedAt: new Date() })
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)));
+    return true;
+  });
+  if (!opened) {
+    await releaseSportLock({
+      sportId,
+      userId: access.user.id,
+      sessionId: access.user.sessionId,
+    });
+    redirect(
+      `/haldus/uritused/${eventId}/tulemused?error=${encodeURIComponent("Ala avaldamise olek muutus. Ava ala uuesti.")}`,
+    );
+  }
+  revalidatePath(`/haldus/uritused/${eventId}`);
+  revalidatePath("/tulemused");
   redirect(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
 }
 
@@ -615,7 +684,22 @@ export async function saveResultAction(
         finishCentiseconds ?? null,
         sport.timeHasSeparateStart,
       );
+  const combinedValues =
+    sport.combinedStages?.map((stage, index) =>
+      clearValues
+        ? null
+        : parseCombinedStageValue(
+            String(formData.get("combinedStage" + index) ?? ""),
+            stage.kind,
+          ),
+    ) ?? null;
+  if (combinedValues?.includes(undefined))
+    return {
+      error:
+        "Kontrolli vahetulemusi. Aja saab sisestada sekundites või kujul minutid:sekundid,sajandikud.",
+    };
   const hasAnyValue =
+    combinedValues?.some((value) => value != null) ||
     effectivePoints != null ||
     manualPlace != null ||
     startCentiseconds != null ||
@@ -631,6 +715,11 @@ export async function saveResultAction(
   ) as "missing" | "valid" | "dsq" | "dns";
   let conflict = false;
   await db.transaction(async (tx) => {
+    if (sport.resultType === "combined_stages") {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${"sport:" + sportId}, 0))`,
+      );
+    }
     const updated = await tx
       .update(results)
       .set({
@@ -640,6 +729,7 @@ export async function saveResultAction(
             ? null
             : String(effectivePoints),
         pointSegments: clearValues ? null : (parsedSegments?.segments ?? null),
+        combinedValues: combinedValues?.map((value) => value ?? null) ?? null,
         manualPlace: clearValues || manualPlace == null ? null : manualPlace,
         startCentiseconds: clearValues ? null : startCentiseconds,
         finishCentiseconds: clearValues ? null : finishCentiseconds,
@@ -676,6 +766,7 @@ export async function saveResultAction(
         status,
         points: effectivePoints,
         pointSegments: parsedSegments?.segments ?? null,
+        combinedValues,
         manualPlace,
         startCentiseconds,
         finishCentiseconds,
@@ -981,6 +1072,7 @@ export async function clearSportResultsAction(
           elapsedCentiseconds: null,
           shotPutCentimeters: null,
           longJumpCentimeters: null,
+          combinedValues: null,
           rankFrom: null,
           rankTo: null,
           performancePoints: null,
@@ -1214,6 +1306,10 @@ async function importParsedRows(input: {
         points:
           terminal || parsed.points == null ? null : String(parsed.points),
         pointSegments: terminal ? null : parsed.pointSegments,
+        combinedValues:
+          terminal || parsed.status === "missing"
+            ? null
+            : (parsed.combinedValues ?? null),
         manualPlace: terminal ? null : parsed.manualPlace,
         startCentiseconds: terminal ? null : parsed.startCentiseconds,
         finishCentiseconds: terminal ? null : parsed.finishCentiseconds,
@@ -1656,6 +1752,77 @@ export async function resolveImportErrorAction(
   revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
 }
 
+async function acquirePublicationTransactionLock(
+  tx: Transaction,
+  sportId: string,
+) {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`publication:sport:${sportId}`}))`,
+  );
+}
+
+async function setLockedPreliminaryPublication(
+  tx: Transaction,
+  eventId: string,
+  sportId: string,
+  userId: string,
+  visible: boolean,
+) {
+  const match = and(
+    eq(publications.eventId, eventId),
+    eq(publications.sportId, sportId),
+    eq(publications.kind, "sport"),
+  );
+  const [existing] = await tx.select().from(publications).where(match).limit(1);
+  if (existing?.state === "final") return;
+
+  if (!visible) {
+    if (existing?.state === "preliminary") {
+      await tx
+        .update(publications)
+        .set({
+          state: "hidden",
+          snapshot: null,
+          version: sql`${publications.version} + 1`,
+          updatedAt: new Date(),
+        })
+        .where(eq(publications.id, existing.id));
+    }
+    return;
+  }
+  if (existing?.state === "preliminary") return;
+
+  const snapshot = await publicationSnapshot(eventId, sportId, tx);
+  const now = new Date();
+  const values = {
+    state: "preliminary" as const,
+    snapshot,
+    publishedAt: now,
+    publishedByUserId: userId,
+    updatedAt: now,
+  };
+  if (existing) {
+    await tx
+      .update(publications)
+      .set({
+        ...values,
+        version: sql`${publications.version} + 1`,
+      })
+      .where(eq(publications.id, existing.id));
+  } else {
+    await tx
+      .insert(publications)
+      .values({ ...values, eventId, sportId, kind: "sport" });
+  }
+  await tx.insert(auditLogs).values({
+    eventId,
+    actorUserId: userId,
+    action: "results.preliminary_published",
+    entityType: "sport",
+    entityId: sportId,
+  });
+}
+
 export async function lockResultsAction(formData: FormData): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
@@ -1663,6 +1830,13 @@ export async function lockResultsAction(formData: FormData): Promise<void> {
   if (!(await hasOwnLock(sportId, access.user.id, access.user.sessionId)))
     return;
   await getDatabase().transaction(async (tx) => {
+    await acquirePublicationTransactionLock(tx, sportId);
+    const [sport] = await tx
+      .select()
+      .from(sports)
+      .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
+      .for("update");
+    if (sport?.resultLifecycle !== "editing") return;
     await tx
       .update(sports)
       .set({ resultLifecycle: "locked", updatedAt: new Date() })
@@ -1674,6 +1848,17 @@ export async function lockResultsAction(formData: FormData): Promise<void> {
       entityType: "sport",
       entityId: sportId,
     });
+    if (sport.resultType === "combined_stages")
+      await recalculateSportRankings(tx, sport);
+    if (sport.showLivePreliminary === true) {
+      await setLockedPreliminaryPublication(
+        tx,
+        eventId,
+        sportId,
+        access.user.id,
+        true,
+      );
+    }
   });
   await releaseSportLock({
     sportId,
@@ -1681,10 +1866,16 @@ export async function lockResultsAction(formData: FormData): Promise<void> {
     sessionId: access.user.sessionId,
   });
   revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
+  revalidatePath(`/haldus/uritused/${eventId}`);
+  revalidatePath(`/tulemused`);
 }
 
-async function publicationSnapshot(eventId: string, sportId: string) {
-  const data = await getSportResultData(eventId, sportId);
+async function publicationSnapshot(
+  eventId: string,
+  sportId: string,
+  tx?: Transaction,
+) {
+  const data = await getSportResultData(eventId, sportId, tx);
   if (!data) return null;
   return {
     generatedAt: new Date().toISOString(),
@@ -2006,7 +2197,8 @@ export async function setLivePreliminaryAction(
   visible: boolean,
 ): Promise<boolean> {
   const access = await requireEventEditor(eventId);
-  return getDatabase().transaction(async (tx) => {
+  const saved = await getDatabase().transaction(async (tx) => {
+    await acquirePublicationTransactionLock(tx, sportId);
     const [sport] = await tx
       .select()
       .from(sports)
@@ -2016,8 +2208,17 @@ export async function setLivePreliminaryAction(
     if (sport.showLivePreliminary === visible) return true;
     await tx
       .update(sports)
-      .set({ showLivePreliminary: visible })
+      .set({ showLivePreliminary: visible, updatedAt: new Date() })
       .where(eq(sports.id, sportId));
+    if (sport.resultLifecycle === "locked") {
+      await setLockedPreliminaryPublication(
+        tx,
+        eventId,
+        sportId,
+        access.user.id,
+        visible,
+      );
+    }
     await tx.insert(auditLogs).values({
       eventId,
       actorUserId: access.user.id,
@@ -2029,4 +2230,9 @@ export async function setLivePreliminaryAction(
     });
     return true;
   });
+  if (saved) {
+    revalidatePath(`/haldus/uritused/${eventId}`);
+    revalidatePath(`/tulemused`);
+  }
+  return saved;
 }

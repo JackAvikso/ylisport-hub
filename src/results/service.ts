@@ -25,6 +25,7 @@ export type SportResultData = Awaited<ReturnType<typeof getSportResultData>>;
 
 function candidate(row: {
   entryId: string;
+  combinedValues?: ResultCandidate["combinedValues"];
   institutionId: string | null;
   status: "missing" | "valid" | "dsq" | "dns";
   points: string | null;
@@ -37,6 +38,7 @@ function candidate(row: {
     finalQualified: row.finalQualified,
     finalResult: row.finalResult,
     entryId: row.entryId,
+    combinedValues: row.combinedValues,
     institutionId: row.institutionId,
     status: row.status,
     points: row.points == null ? null : Number(row.points),
@@ -49,12 +51,16 @@ export function rankingConfig(sport: {
   hasFinalRound?: boolean;
   resultType: ResultRankingConfig["resultType"];
   pointsDirection: ResultRankingConfig["pointsDirection"];
+  timeDirection?: ResultRankingConfig["timeDirection"];
+  combinedStages?: ResultRankingConfig["combinedStages"];
   combinedPrimary: ResultRankingConfig["combinedPrimary"];
 }): ResultRankingConfig {
   return {
     hasFinalRound: sport.hasFinalRound,
     resultType: sport.resultType,
     pointsDirection: sport.pointsDirection,
+    timeDirection: sport.timeDirection,
+    combinedStages: sport.combinedStages,
     combinedPrimary: sport.combinedPrimary,
   };
 }
@@ -66,6 +72,8 @@ export async function recalculateSportRankings(
   const rows = await tx
     .select({
       entryId: entries.id,
+      entryStatus: entries.status,
+      combinedValues: results.combinedValues,
       category: entries.category,
       institutionId: entries.representedInstitutionId,
       finalQualified: results.finalQualified,
@@ -79,7 +87,12 @@ export async function recalculateSportRankings(
     .innerJoin(results, eq(results.entryId, entries.id))
     .where(eq(entries.sportId, sport.id));
   for (const category of ["M", "N", "mixed"] as const) {
-    const categoryRows = rows.filter((row) => row.category === category);
+    const categoryRows = rows.filter(
+      (row) =>
+        row.category === category &&
+        (sport.resultType !== "combined_stages" ||
+          row.entryStatus === "registered"),
+    );
     const ranked = rankResults(
       categoryRows.map(candidate),
       rankingConfig(sport),
@@ -89,6 +102,13 @@ export async function recalculateSportRankings(
       await tx
         .update(results)
         .set({
+          ...(sport.resultType === "combined_stages"
+            ? {
+                points: item.combinedScore
+                  ? String(item.combinedScore.totalTwice / 2)
+                  : null,
+              }
+            : {}),
           rankFrom: item.place?.from ?? null,
           rankTo: item.place?.to ?? null,
           performancePoints:
@@ -101,8 +121,11 @@ export async function recalculateSportRankings(
   }
 }
 
-export async function getSportResultData(eventId: string, sportId: string) {
-  const db = getDatabase();
+export async function getSportResultData(
+  eventId: string,
+  sportId: string,
+  db: Pick<Database, "select"> = getDatabase(),
+) {
   const [sport] = await db
     .select()
     .from(sports)
@@ -125,10 +148,15 @@ export async function getSportResultData(eventId: string, sportId: string) {
     )
     .where(eq(entries.sportId, sportId))
     .orderBy(asc(entries.createdAt));
-  const rows = rawRows.map(({ warnings, ...row }) => ({
-    ...row,
-    entry: { ...row.entry, registrationWarningCodes: warnings },
-  }));
+  const rows = rawRows
+    .filter(
+      ({ entry }) =>
+        sport.resultType !== "combined_stages" || entry.status === "registered",
+    )
+    .map(({ warnings, ...row }) => ({
+      ...row,
+      entry: { ...row.entry, registrationWarningCodes: warnings },
+    }));
   const entryIds = rows.map((row) => row.entry.id);
   const members = entryIds.length
     ? await db
@@ -161,6 +189,7 @@ export async function getSportResultData(eventId: string, sportId: string) {
           .map((row) =>
             candidate({
               entryId: row.entry.id,
+              combinedValues: row.result.combinedValues,
               institutionId: row.entry.representedInstitutionId,
               finalQualified: row.result.finalQualified,
               finalResult: row.result.finalResult,
@@ -183,6 +212,38 @@ export function validateSportForFinalization(
 ): string[] {
   const errors: string[] = [];
   const config = rankingConfig(data.sport);
+  if (data.sport.combinedStages) {
+    for (const [category, ranked] of Object.entries(data.rankedByCategory)) {
+      for (const [index, stage] of data.sport.combinedStages.entries()) {
+        if (stage.kind !== "place") continue;
+        const ranges = ranked
+          .flatMap((row) => {
+            const score = row.combinedScore?.stages[index];
+            return score?.from != null && score.to != null
+              ? [{ from: score.from, to: score.to }]
+              : [];
+          })
+          .sort((a, b) => a.from - b.from);
+        let last = { from: 0, to: 0 };
+        for (const range of ranges) {
+          if (range.from === last.from) continue;
+          if (range.from <= last.to || range.to > ranked.length) {
+            const group =
+              category === "M"
+                ? "mehed"
+                : category === "N"
+                  ? "naised"
+                  : "segaarvestus";
+            errors.push(
+              `Vahetulemus ${index + 1} (${group}): sisestatud kohad kattuvad või ületavad osalejate arvu.`,
+            );
+            break;
+          }
+          last = range;
+        }
+      }
+    }
+  }
   for (const row of data.rows) {
     if (row.entry.status !== "withdrawn")
       for (const problem of checkSportRegistration(

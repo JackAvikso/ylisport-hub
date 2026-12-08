@@ -43,7 +43,6 @@ export default async function SportsPage({
         <div>
           <span className="eyebrow">ÜRITUS</span>
           <h1>Spordialad</h1>
-          <p>Alade avalik järjekord, ajakava ja põhiseaded.</p>
         </div>
         {canEdit ? (
           <Link
@@ -88,6 +87,7 @@ export default async function SportsPage({
                       {sportResultOptionLabel(
                         sport.resultType,
                         sport.timeHasSeparateStart,
+                        sport.distanceUnit,
                       )}
                     </small>
                   </div>

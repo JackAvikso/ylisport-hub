@@ -21,7 +21,7 @@ Administraatori kunagine eraldi „Esindaja vaade“ lugemismoodul on eemaldatud
 
 ## Komponendid ja teekonnad
 
-- **Ülevaade:** statistika on ühtsetes õhukese raamiga kaartides; täitmata ja täidetud tegevustel on vastav olekuvärv. „Tähtajad“ on eraldusjoontega loend, mille täituvus on kirjas ka arvudena.
+- **Ülevaade:** põhinäitajad on laial ekraanil ühes reas. Nende all on algavad ja lõppenud alad kahes veerus, järjestatuna ajakava algus- ja lõpuaegade järgi. Kummaski veerus mahub korraga näha kuni kaheksa ala, ülejäänuteni saab kerida. Statistika on ühtsetes õhukese raamiga kaartides; täitmata ja täidetud tegevustel on vastav olekuvärv. „Tähtajad“ on eraldusjoontega loend, mille täituvus on kirjas ka arvudena.
 - **Registreerimine:** spordiala valik on lihtne vahekaardirida. Võistkonna lisamine ja registreeringud on akordionid; avatud võistkonna liikmed on eraldi alamkastis. Otsing, koosseisu muutmine, piirangud ja hoiatused säilitavad olemasoleva tööloogika.
 - **Väärtuslik osaleja:** valik ja eemaldamine salvestuvad kohe. Valiku olek ning kinnitusteated kasutavad sama kaardi- ja värvikeelt; eraldi salvestusnuppu pole.
 - **Majutus:** majutuskohtade vahekaardid näitavad ainult määratud kohti. Toad on eraldusjoontega akordionis. Avatud toa sisestusvorm on oma õhukese raamiga; täielikult nimedega täidetud tuba on heleroheline. Saabumine neljapäeval kuvatakse toa real, kui see on valitud.
@@ -44,3 +44,7 @@ Esindaja oma kõrgkooli tulemused on spordialade kaupa avatavates akkordionides.
 ### Ööbija sünniaeg
 
 Iga ööbija kohta sisestatakse nimi ja sünniaeg. Mõlemad väljad salvestuvad lahtrist lahkudes. Poolik kirje säilib, kuid täidetud koht ja roheline tuba nõuavad nime ning sünniaega kõigil kohtadel. Puuduv sünniaeg kuvatakse hoiatusena. Sünniaja kalender toetab kuupäeva valimist; tulevikukuupäev pole lubatud. Lisainfo on töölaual 50% laiune, mobiilis täislaiune. Hotellilingil ja Exceli majutusnimekirjas on sünniaeg eraldi veerus.
+
+Kõrgkooli osalejate otsing näitab trükkimise ajal nime või ID vasteid. Tühjendusnupp taastab kogu nimekirja. Otsing ei tekita salvestamata muudatuste hoiatust.
+
+Esindaja ühise päise paremas servas kuvatakse tema kõrgkooli alusnimekirja logo ilma taustaplaadita, kui logo on lisatud.

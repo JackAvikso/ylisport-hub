@@ -1,4 +1,9 @@
 import {
+  scoreCombinedStages,
+  type CombinedStage,
+  type CombinedStageScore,
+} from "./combined-stages";
+import {
   assignPlaceRanges,
   calculatePerformanceAwards,
   type PlaceRange,
@@ -13,9 +18,16 @@ export type FinalRoundResult = {
 
 export type ResultRankingConfig = {
   hasFinalRound?: boolean;
+  combinedStages?: CombinedStage[] | null;
   resultType:
-    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
+    | "points"
+    | "manual_place"
+    | "time"
+    | "points_and_time"
+    | "non_stop"
+    | "combined_stages";
   pointsDirection: "ascending" | "descending" | null;
+  timeDirection?: "ascending" | "descending" | null;
   combinedPrimary: "points" | "time" | null;
 };
 
@@ -23,6 +35,7 @@ export type ResultCandidate = {
   finalQualified?: boolean;
   finalResult?: FinalRoundResult | null;
   entryId: string;
+  combinedValues?: Array<number | null> | null;
   institutionId: string | null;
   status: "missing" | "valid" | "dsq" | "dns";
   points: number | null;
@@ -32,6 +45,11 @@ export type ResultCandidate = {
 
 export type RankedResult = ResultCandidate & {
   place: PlaceRange | null;
+  combinedScore?: {
+    stages: CombinedStageScore[];
+    totalTwice: number;
+    wins: number;
+  };
   performancePoints: number | null;
   displayStatus: "ranked" | "missing" | "dsq" | "dns";
 };
@@ -40,6 +58,8 @@ export function hasCompleteResult(
   result: ResultCandidate,
   config: ResultRankingConfig,
 ): boolean {
+  if (config.resultType === "combined_stages")
+    return result.status === "valid" || result.status === "missing";
   if (result.status !== "valid") return false;
   if (config.resultType === "points" || config.resultType === "non_stop")
     return result.points != null;
@@ -70,7 +90,11 @@ function compare(
       config.pointsDirection ?? "descending",
     );
   if (config.resultType === "time")
-    return left.elapsedCentiseconds! - right.elapsedCentiseconds!;
+    return numericCompare(
+      left.elapsedCentiseconds!,
+      right.elapsedCentiseconds!,
+      config.timeDirection ?? "ascending",
+    );
   if (config.combinedPrimary === "time") {
     return (
       left.elapsedCentiseconds! - right.elapsedCentiseconds! ||
@@ -130,6 +154,22 @@ export function rankResults(
   config: ResultRankingConfig,
   includePerformance: boolean,
 ): RankedResult[] {
+  const combined =
+    config.resultType === "combined_stages"
+      ? scoreCombinedStages(
+          config.combinedStages ?? [],
+          candidates.map((row) => ({
+            entryId: row.entryId,
+            values: row.combinedValues,
+            eligible: hasCompleteResult(row, config),
+          })),
+        )
+      : null;
+  const compareCombined = (left: ResultCandidate, right: ResultCandidate) => {
+    const a = combined!.get(left.entryId)!;
+    const b = combined!.get(right.entryId)!;
+    return b.totalTwice - a.totalTwice || b.wins - a.wins;
+  };
   const finalsComplete = finalRoundComplete(candidates, config);
   const inFinal = (row: ResultCandidate) =>
     finalsComplete && row.finalQualified && row.finalResult?.status === "valid";
@@ -140,16 +180,21 @@ export function rankResults(
     .sort(
       (left, right) =>
         Number(Boolean(inFinal(right))) - Number(Boolean(inFinal(left))) ||
-        compare(effective(left), effective(right), config),
+        (combined
+          ? compareCombined(left, right)
+          : compare(effective(left), effective(right), config)),
     );
   const places = assignPlaceRanges(
     rankedCandidates,
     (left, right) =>
       Boolean(inFinal(left)) === Boolean(inFinal(right)) &&
-      tied(effective(left), effective(right), config),
+      (combined
+        ? compareCombined(left, right) === 0
+        : tied(effective(left), effective(right), config)),
   );
   const base: RankedResult[] = rankedCandidates.map((candidate, index) => ({
     ...candidate,
+    combinedScore: combined?.get(candidate.entryId),
     place:
       config.resultType === "manual_place" && !finalsComplete
         ? {
@@ -186,7 +231,7 @@ export function rankResults(
   const missing = candidates
     .filter(
       (candidate) =>
-        candidate.status === "missing" ||
+        (!combined && candidate.status === "missing") ||
         (candidate.status === "valid" && !hasCompleteResult(candidate, config)),
     )
     .map((candidate) => ({

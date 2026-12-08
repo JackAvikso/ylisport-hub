@@ -42,6 +42,7 @@ export const resultType = pgEnum("result_type", [
   "time",
   "points_and_time",
   "non_stop",
+  "combined_stages",
 ]);
 export const sortDirection = pgEnum("sort_direction", [
   "ascending",
@@ -213,6 +214,7 @@ export const events = pgTable(
     name: varchar("name", { length: 240 }).notNull(),
     publicSlug: varchar("public_slug", { length: 160 }).notNull(),
     description: text("description"),
+    organizerAnnouncement: text("organizer_announcement"),
     location: varchar("location", { length: 240 }),
     logoPath: text("logo_path"),
     themeColor: varchar("theme_color", { length: 7 })
@@ -370,7 +372,13 @@ export const sports = pgTable(
       .default(false),
     pointsSegmentsCount: integer("points_segments_count"),
     resultType: resultType("result_type").notNull(),
+    distanceUnit: text("distance_unit").$type<"cm" | "m">(),
     pointsDirection: sortDirection("points_direction"),
+    timeDirection: sortDirection("time_direction"),
+    combinedStages:
+      jsonb("combined_stages").$type<
+        import("@/domain/combined-stages").CombinedStage[]
+      >(),
     combinedPrimary: combinedPrimary("combined_primary"),
     timeHasSeparateStart: boolean("time_has_separate_start")
       .notNull()
@@ -774,6 +782,7 @@ export const results = pgTable(
         import("@/domain/results-ranking").FinalRoundResult
       >(),
     pointSegments: jsonb("point_segments").$type<Array<string | null>>(),
+    combinedValues: jsonb("combined_values").$type<Array<number | null>>(),
     points: numeric("points", { precision: 18, scale: 4 }),
     manualPlace: integer("manual_place"),
     startCentiseconds: integer("start_centiseconds"),

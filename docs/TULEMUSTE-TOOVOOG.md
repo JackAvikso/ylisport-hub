@@ -5,15 +5,15 @@ Seis: kohalik versioon 28.10.2026. Juhend ei kinnita sama versiooni olemasolu Ra
 ## Sisestamine ja avaldamine
 
 1. Ava spordiala tulemuste sisestamine. Muutmiseks peab kasutajal olema vastav õigus ning ala aktiivne muutmislukk.
-2. Sisesta tulemused. Päises on „Sisestamiseks avatud“ ja eraldi avaldamise olek.
+2. Sisesta tulemused. Käsitsi kohtade sisestamisel leiad jagatud koha juhise tulemusekaardi ülemise parema nurga infomärgi alt. Ala nime kõrval näed eraldi sisestamise ja avaldamise olekumärgiseid.
 3. Lahku muudetud lahtrist Tab-klahviga või klõpsuga mujale. Rea andmed salvestuvad automaatselt. Taimerit ei ole; iga klahvivajutus ei salvesta.
 4. Vea korral paranda sisend või kasuta „Proovi uuesti“. Eduka salvestamise teadet ei kuvata.
-5. Vali „Peata sisestamine“. Päises on „Sisestamiseks suletud“ ning ilmub „Avalda esialgsed tulemused“.
-6. Avalda esialgsed tulemused. Puuduvaid tulemusi võib olla; käsitsi kohtade jada peab vastama kontrollidele.
-7. Parandamiseks kasuta „Võta avalikust maha ja muuda“. Ala ei ole muutmise ajal avalik. Peata sisestamine ja avalda pärast parandusi uuesti.
+5. Vali „Peata sisestamine“. Päises on „Sisestamine suletud“. Kui „Näita esialgseid tulemusi veebis“ on sees, avaldatakse esialgsed tulemused ja ala läheb avalikku koondarvestusse.
+6. Kui lüliti on väljas, saad selle ka suletud sisestamise juures sisse lülitada. Lüliti väljalülitamine eemaldab esialgsed tulemused avalikust vaatest ja koondarvestusest.
+7. Kui „Näita esialgseid tulemusi veebis“ on sees, ava ala parandamiseks nupuga „Muuda“. Tulemused jäävad veebis nähtavaks ja ala naaseb avalikku koondarvestusse pärast sisestamise peatamist. „Võta avalikust maha ja muuda“ eemaldab tulemused nii avalikust vaatest kui ka koondarvestusest.
 8. Lõplik kinnitamine kontrollib tulemuste täielikkust, registreeringuid ja vajadusel finaaliandmeid. Ürituse lõpetamisel kehtivad lisaks ürituse enda kontrollid.
 
-Avaldamisnuppu avatud sisestamisel ei peideta ainult kasutajaliideses: server kontrollib samuti, et sisestamine oleks peatatud või ala juba lõplik.
+Avatud sisestamise ajal on lülitil ainult avaliku kuvamise mõju. Avaliku koondarvestuse jaoks avaldatakse esialgsed tulemused pärast sisestamise peatamist.
 
 ### Avaliku vaate andmeallikas
 
@@ -78,3 +78,17 @@ Tühi või ainult tühikutega „Olek (tulemus/DSQ/DNS)” lahter tähendab vaik
 Kui tulemusväärtus puudub, imporditakse osaleja või võistkonna rida siiski, kuid tulemus jääb olekusse „Sisestamata”. See ei tähenda rea vahelejätmist. Null punkti on sisestatud tulemus. Poolikud vahetulemused jäävad lõpetamata; tavapärane vigaste andmete kontroll säilib.
 
 Kontrollitud impordi ja näidisfailide 17 testiga, sealhulgas individuaal- ja tiimiridade, tühikute, nullpunktide ning DSQ/DNS juhtumitega.
+
+Ajapõhise ala seadetes saab valida „Kiirem aeg parem“ või „Aeglasem aeg parem“. See valik kehtib nii ainult lõpuaja kui ka stardi- ja lõpuaega kasutavale alale ning määrab, kas lühem või pikem netoaeg annab parema koha. Vaikimisi on parem kiirem aeg.
+
+## Kaugus
+
+Vali ühik „m“ või „cm“ ja määra, kas parem on suurem või väiksem tulemus. Sisesta ainult arv. Tulemuste juures kuvatakse valitud ühik, näiteks 5,42 m või 542 cm. Ühiku muutmisel jäävad sisestatud arvud samaks.
+
+## Kombineeri
+
+Vali tulemuse tüübiks „Kombineeri“ ja määra 2–30 vahetulemust. Igaühele saab anda oma nime, näiteks „Noolevise“. Tühja nime korral kuvatakse „Vahetulemus 1“ jne. Iga vahetulemus on sisestatud koht, aeg, punktid või kaugus. Koha korral on parem väiksem kohanumber; aja, punktide ja kauguse korral valib korraldaja järjestuse suuna. Kauguse vahetulemusele vali ka mõõtühik. Aega saab sisestada sekundites või kujul minutid:sekundid,sajandikud. Kombineeritud alal kasutatakse üht üldarvestust, ilma eraldi finaalita.
+
+Iga arvestuse (segaarvestus või eraldi meeste ja naiste arvestus) vahetulemustes annab 1. koht nii palju kohapunkte, kui on selles arvestuses registreeritud osalejaid või võistkondi. Iga järgmine koht annab ühe punkti vähem. Puuduv vahetulemus annab 1 punkti. Jagatud kohtade puhul saavad jagajad hõivatud kohtade punktide keskmise. DNS ja DSQ jäävad järjestusest välja ega saa kohapunkte.
+
+Üldarvestuses võidab suurim vahetulemuste kohapunktide summa. Võrdsete punktide korral otsustab esikohtade arv; jagatud esikoht loeb esikohana kõigile selle jagajatele. Kui ka esikohti on võrdselt, jääb üldkoht jagatuks. Avalikus tabelis, esindaja tulemuste vaates ja Exceli ekspordis on näha nimega vahetulemus, selle koht, kohapunktid ja kogusumma. Esikohtade arvu kasutatakse ainult viigi lahendamiseks.

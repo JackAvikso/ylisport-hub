@@ -47,6 +47,7 @@ export async function createRepresentativeResultsXlsx(input: {
         { length: segmentCount },
         (_, index) => `Vahetulemus ${index + 1}`,
       ),
+      ...(rows[0]?.combinedStages?.map((stage) => stage.name) ?? []),
       "Lõppskoor / tulemus",
       "Avaldamine",
     ];
@@ -64,6 +65,7 @@ export async function createRepresentativeResultsXlsx(input: {
             ? ""
             : Number(row.pointSegments[index]),
         ),
+        ...(row.combinedStages?.map((stage) => stage.result) ?? []),
         row.resultNumeric ?? row.result,
         row.publication,
       ]);

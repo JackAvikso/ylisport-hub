@@ -33,15 +33,12 @@ export async function assignEventUserAction(
   const userId = String(formData.get("userId") ?? "");
   const role = String(formData.get("role") ?? "");
   const institutionId = String(formData.get("institutionId") ?? "");
-  const lodgingSchoolId = String(formData.get("lodgingSchoolId") ?? "");
   const access = await requireEventAdmin(eventId);
 
   if (!userId || !allowedRoles.has(role))
     return { error: "Vali kasutaja ja roll." };
-  if (role === "representative" && !institutionId && !lodgingSchoolId)
-    return {
-      error: "Esindajale tuleb valida Ylisport Hubi või majutuse kõrgkool.",
-    };
+  if (role === "representative" && !institutionId)
+    return { error: "Esindajale tuleb valida kõrgkool." };
 
   const db = getDatabase();
   const [event] = await db
@@ -59,10 +56,15 @@ export async function assignEventUserAction(
   if (!target || target.status !== "active")
     return { error: "Aktiivset kasutajat ei leitud." };
 
-  if (role === "representative") {
-    if (institutionId) {
-      const [institution] = await db
-        .select({ id: institutions.id })
+  const assignmentError = await db.transaction(async (tx) => {
+    let lodgingSchoolId: string | null = null;
+    if (role === "representative") {
+      const [institution] = await tx
+        .select({
+          schoolId: institutions.schoolId,
+          name: institutions.name,
+          normalizedName: institutions.normalizedName,
+        })
         .from(institutions)
         .where(
           and(
@@ -71,28 +73,33 @@ export async function assignEventUserAction(
           ),
         )
         .limit(1);
-      if (!institution)
-        return { error: "Kõrgkool ei kuulu sellele üritusele." };
-    }
-    if (lodgingSchoolId && !event.lodgingEnabled)
-      return { error: "Üritusel ei pakuta majutust." };
-    if (lodgingSchoolId) {
-      const [lodgingSchool] = await db
-        .select({ id: lodgingSchools.id })
-        .from(lodgingSchools)
-        .where(
-          and(
-            eq(lodgingSchools.id, lodgingSchoolId),
-            eq(lodgingSchools.eventId, eventId),
-          ),
-        )
-        .limit(1);
-      if (!lodgingSchool)
-        return { error: "Majutuse kõrgkool ei kuulu sellele üritusele." };
-    }
-  }
+      if (!institution) return "Kõrgkool ei kuulu sellele üritusele.";
 
-  await db.transaction(async (tx) => {
+      if (event.lodgingEnabled) {
+        const match = and(
+          eq(lodgingSchools.eventId, eventId),
+          eq(lodgingSchools.schoolId, institution.schoolId),
+        );
+        let [lodgingSchool] = await tx
+          .select({ id: lodgingSchools.id })
+          .from(lodgingSchools)
+          .where(match);
+        if (!lodgingSchool) {
+          await tx
+            .insert(lodgingSchools)
+            .values({ eventId, ...institution })
+            .onConflictDoNothing();
+          [lodgingSchool] = await tx
+            .select({ id: lodgingSchools.id })
+            .from(lodgingSchools)
+            .where(match);
+        }
+        if (!lodgingSchool)
+          return "Sama kõrgkooli majutuskirjet ei saanud luua.";
+        lodgingSchoolId = lodgingSchool.id;
+      }
+    }
+
     await tx
       .insert(eventUsers)
       .values({
@@ -185,7 +192,9 @@ export async function assignEventUserAction(
       },
       metadata: { username: target.username },
     });
+    return null;
   });
+  if (assignmentError) return { error: assignmentError };
 
   revalidatePath(`/haldus/uritused/${eventId}/kasutajad`);
   return { success: `Kasutaja ${target.username} roll salvestati.` };

@@ -7,12 +7,37 @@ type ScheduledSport = {
   name: string;
   startsAt: number;
   endsAt: number | null;
+  isFinal?: boolean;
+  publicationState?: "hidden" | "preliminary" | "final";
+  publishedAt?: number | null;
 };
+
+type Podium = {
+  id: string;
+  sportId: string;
+  isTeam: boolean;
+  category: "M" | "N" | "mixed";
+  place: number;
+  placeLabel: string;
+  name: string;
+  school: string | null;
+  value: string;
+};
+
+const categories = { M: "Mehed", N: "Naised", mixed: "Sega" } as const;
 
 const timeFormatter = new Intl.DateTimeFormat("et-EE", {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
+  timeZone: "Europe/Tallinn",
+});
+
+const publicationTime = new Intl.DateTimeFormat("et-EE", {
+  day: "numeric",
+  month: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
   timeZone: "Europe/Tallinn",
 });
 
@@ -60,14 +85,24 @@ function ScheduleList({
     visibleCount === null ? rows : rows.slice(0, visibleCount);
 
   return (
-    <section className="event-overview-chart" aria-labelledby={id}>
+    <section
+      className={
+        id === "event-upcoming-sports"
+          ? "event-overview-chart event-chart-upcoming"
+          : "event-overview-chart"
+      }
+      aria-labelledby={id}
+    >
       <h2 id={id}>{title}</h2>
       {hasRows ? (
         <ol className="event-schedule-list" ref={listRef}>
           {visibleRows.map(({ id: sportId, name, time }) => (
             <li key={sportId}>
               <time dateTime={new Date(time).toISOString()}>
-                {showWeekday ? weekdayFormatter.format(time) + " " : null}
+                {showWeekday
+                  ? weekdayFormatter.format(time).toLocaleUpperCase("et-EE") +
+                    " "
+                  : null}
                 {timeFormatter.format(time)}
               </time>
               <span>{name}</span>
@@ -84,11 +119,14 @@ function ScheduleList({
 export function EventScheduleSidebar({
   sports,
   initialNow,
+  podiums,
 }: {
   sports: ScheduledSport[];
   initialNow: number;
+  podiums?: Podium[];
 }) {
   const [now, setNow] = useState(initialNow);
+  const podiumListRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const updateTime = () => setNow(Date.now());
     const timer = window.setInterval(updateTime, 15_000);
@@ -100,7 +138,7 @@ export function EventScheduleSidebar({
   }, []);
 
   const upcoming = sports
-    .filter((sport) => sport.startsAt > now)
+    .filter((sport) => !sport.isFinal && sport.startsAt > now)
     .map(({ id, name, startsAt }) => ({ id, name, time: startsAt }))
     .sort((a, b) => a.time - b.time);
   const completed = sports
@@ -109,21 +147,150 @@ export function EventScheduleSidebar({
     )
     .sort((a, b) => b.time - a.time);
 
+  const latestPublications = sports
+    .filter(
+      ({ publicationState }) =>
+        publicationState === "preliminary" || publicationState === "final",
+    )
+    .sort(
+      (a, b) =>
+        (b.publishedAt ?? 0) - (a.publishedAt ?? 0) ||
+        a.name.localeCompare(b.name, "et"),
+    );
+
+  useEffect(() => {
+    const list = podiumListRef.current;
+    if (!list) return;
+    const blocks = Array.from(list.children).filter(
+      (child): child is HTMLElement => child instanceof HTMLElement,
+    );
+    const updateVisibility = () => {
+      const limited = getComputedStyle(list).overflowY === "hidden";
+      const bottom = list.getBoundingClientRect().bottom;
+      for (const block of blocks) {
+        const fits =
+          !limited || block.getBoundingClientRect().bottom <= bottom + 0.5;
+        block.style.visibility = fits ? "" : "hidden";
+      }
+    };
+    const observer = new ResizeObserver(updateVisibility);
+    observer.observe(list);
+    for (const block of blocks) observer.observe(block);
+    updateVisibility();
+    return () => observer.disconnect();
+  }, [sports, podiums]);
+
   return (
     <aside className="event-schedule" aria-label="Alade ajakava">
       <ScheduleList
         id="event-upcoming-sports"
-        title="Järgmisena algavad alad"
+        title={podiums ? "Järgmisena algavad alad" : "Algavad alad"}
         empty="Ühtegi ala pole enam algamas."
         rows={upcoming}
         showWeekday
       />
-      <ScheduleList
-        id="event-completed-sports"
-        title="Lõppenud alad"
-        empty="Ühtegi ala pole ajakava järgi veel lõppenud."
-        rows={completed}
-      />
+      {podiums ? (
+        <section
+          className="event-overview-chart"
+          aria-labelledby="event-completed-sports"
+        >
+          <h2 id="event-completed-sports">Viimati avaldatud tulemused</h2>
+          <div className="event-podiums" ref={podiumListRef}>
+            {latestPublications.map((sport) => {
+              const rows = podiums.filter((row) => row.sportId === sport.id);
+              const groups = [...new Set(rows.map((row) => row.category))];
+              return (
+                <section key={sport.id} className="event-podium">
+                  <h3>
+                    {sport.name}{" "}
+                    <span className="event-podium-heading-meta">
+                      (
+                      {sport.publicationState === "final"
+                        ? "Lõplikud"
+                        : "Esialgsed"}
+                      {sport.publishedAt != null ? (
+                        <>
+                          {", "}
+                          <time
+                            dateTime={new Date(sport.publishedAt).toISOString()}
+                          >
+                            {publicationTime.format(sport.publishedAt)}
+                          </time>
+                        </>
+                      ) : null}
+                      )
+                    </span>
+                  </h3>
+                  {groups.length === 0 ? (
+                    <p>Esikolmikut pole veel avaldatud.</p>
+                  ) : null}
+                  {groups.map((category) => (
+                    <div key={category}>
+                      {category !== "mixed" ? (
+                        <h4>{categories[category]}</h4>
+                      ) : null}
+                      <ol>
+                        {rows
+                          .filter((row) => row.category === category)
+                          .map((row) => (
+                            <li key={row.id}>
+                              <span
+                                className="event-podium-place"
+                                data-place={row.place}
+                              >
+                                {row.placeLabel}
+                              </span>
+                              <span
+                                className={
+                                  row.isTeam ? "event-podium-team" : undefined
+                                }
+                              >
+                                <span
+                                  className={
+                                    row.isTeam
+                                      ? "event-podium-team-name"
+                                      : undefined
+                                  }
+                                  title={row.isTeam ? row.name : undefined}
+                                >
+                                  {row.name}
+                                </span>
+                                {row.school ? (
+                                  <span
+                                    className={
+                                      row.isTeam
+                                        ? "event-podium-team-school"
+                                        : undefined
+                                    }
+                                  >
+                                    {" "}
+                                    ({row.school})
+                                  </span>
+                                ) : null}
+                              </span>
+                              <strong>{row.value}</strong>
+                            </li>
+                          ))}
+                      </ol>
+                    </div>
+                  ))}
+                </section>
+              );
+            })}
+            {latestPublications.length === 0 ? (
+              <p>Ühegi ala tulemusi pole veel avaldatud.</p>
+            ) : null}
+          </div>
+        </section>
+      ) : (
+        <ScheduleList
+          id="event-completed-sports"
+          title="Lõppenud alad"
+          empty="Ühtegi ala pole ajakava järgi veel lõppenud."
+          rows={completed}
+          showWeekday
+        />
+      )}
     </aside>
   );
 }

@@ -1,3 +1,7 @@
+import {
+  combinedStageHeader,
+  combinedStageResultText,
+} from "@/domain/combined-stages";
 import ExcelJS from "exceljs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { formatCentiseconds } from "@/domain/results-ranking";
@@ -22,6 +26,7 @@ type FlatRow = {
   team: string;
   points: string;
   pointSegments: string[];
+  combinedBreakdown: string[];
   time: string;
   result: string;
   preliminary: string;
@@ -69,6 +74,13 @@ export function flattenSportResults(data: Data): FlatRow[] {
             ranked.displayStatus === "ranked"
               ? numeric(source.result.points)
               : "",
+          combinedBreakdown:
+            data.sport.combinedStages?.map((stage, index) =>
+              combinedStageResultText(
+                stage,
+                ranked.combinedScore?.stages[index],
+              ),
+            ) ?? [],
           pointSegments: Array.from(
             { length: data.sport.pointsSegmentsCount ?? 0 },
             (_, segmentIndex) =>
@@ -205,6 +217,7 @@ export function createSportWorkbook(
     ...(data.sport.sexMode === "mixed" ? ["Sugu"] : []),
     "Kõrgkool",
     ...(data.sport.form === "team" ? ["Võistkond"] : []),
+    ...(data.sport.combinedStages?.map(combinedStageHeader) ?? []),
     ...Array.from(
       { length: data.sport.pointsSegmentsCount ?? 0 },
       (_, index) => `Vahetulemus ${index + 1}`,
@@ -215,7 +228,11 @@ export function createSportWorkbook(
         ? ["Punktid", "Aeg"]
         : data.sport.resultType === "manual_place"
           ? []
-          : ["Tulemus"]),
+          : [
+              data.sport.resultType === "combined_stages"
+                ? "Kohapunkte kokku"
+                : "Tulemus",
+            ]),
     ...(data.sport.includeInPerformance ? ["Tulemusarvestus"] : []),
     ...(options.operational
       ? [
@@ -235,6 +252,7 @@ export function createSportWorkbook(
       ...(data.sport.sexMode === "mixed" ? [row.sex] : []),
       data.sport.form === "team" ? row.representedInstitution : row.institution,
       ...(data.sport.form === "team" ? [row.team] : []),
+      ...row.combinedBreakdown,
       ...row.pointSegments.map((value) =>
         value === "" ? "" : Number(value.replace(",", ".")),
       ),

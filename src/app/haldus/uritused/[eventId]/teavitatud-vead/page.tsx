@@ -206,8 +206,10 @@ export default async function ReportedErrorsPage({
     return (
       <div className="page-stack reported-errors-page">
         <header className="page-header">
-          <span className="eyebrow">HALDUS</span>
-          <h1>Lahenduse ootel</h1>
+          <div>
+            <span className="eyebrow">HALDUS</span>
+            <h1>Lahenduse ootel</h1>
+          </div>
           <p>{open.length} süsteemi veateadet</p>
         </header>
         {tabs}
@@ -376,8 +378,10 @@ export default async function ReportedErrorsPage({
   return (
     <div className="page-stack reported-errors-page">
       <header className="page-header">
-        <span className="eyebrow">TULEMUSED</span>
-        <h1>Lahenduse ootel</h1>
+        <div>
+          <span className="eyebrow">TULEMUSED</span>
+          <h1>Lahenduse ootel</h1>
+        </div>
         <p>{openReports.length} lahendamata teadet</p>
       </header>
       {tabs}

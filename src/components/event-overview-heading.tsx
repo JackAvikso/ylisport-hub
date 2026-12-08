@@ -1,8 +1,10 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
 export function EventOverviewHeading({
   event,
   representative = false,
+  aside,
 }: {
   event: {
     name: string;
@@ -10,9 +12,14 @@ export function EventOverviewHeading({
     status: "draft" | "active" | "finished";
   };
   representative?: boolean;
+  aside?: ReactNode;
 }) {
   return (
-    <header className="page-header">
+    <header
+      className={
+        aside ? "page-header event-overview-heading-with-aside" : "page-header"
+      }
+    >
       <div className="event-overview-heading">
         {event.logoPath ? (
           <Image
@@ -31,15 +38,16 @@ export function EventOverviewHeading({
           <h1>{representative ? "Ülevaade" : event.name}</h1>
         </div>
       </div>
-      {!representative || event.status !== "active" ? (
-        <span className={`state state-${event.status}`}>
-          {event.status === "draft"
-            ? "Ettevalmistamisel"
-            : event.status === "active"
-              ? "Aktiivne"
-              : "Lõpetatud"}
-        </span>
-      ) : null}
+      {aside ??
+        (!representative || event.status !== "active" ? (
+          <span className={`state state-${event.status}`}>
+            {event.status === "draft"
+              ? "Ettevalmistamisel"
+              : event.status === "active"
+                ? "Aktiivne"
+                : "Lõpetatud"}
+          </span>
+        ) : null)}
     </header>
   );
 }

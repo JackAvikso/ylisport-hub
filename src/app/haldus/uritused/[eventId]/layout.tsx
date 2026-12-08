@@ -3,7 +3,12 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { events, institutions, representativeAssignments } from "@/db/schema";
+import {
+  events,
+  institutions,
+  representativeAssignments,
+  schoolCatalog,
+} from "@/db/schema";
 
 export default async function EventLayout({
   children,
@@ -27,12 +32,17 @@ export default async function EventLayout({
   const [representativeSchool] =
     access.role === "representative"
       ? await getDatabase()
-          .select({ name: institutions.name })
+          .select({
+            name: institutions.name,
+            shortName: institutions.shortName,
+            logoPath: schoolCatalog.logoPath,
+          })
           .from(representativeAssignments)
           .innerJoin(
             institutions,
             eq(institutions.id, representativeAssignments.institutionId),
           )
+          .leftJoin(schoolCatalog, eq(schoolCatalog.id, institutions.schoolId))
           .where(
             and(
               eq(representativeAssignments.eventId, eventId),
@@ -64,9 +74,18 @@ export default async function EventLayout({
                 <span>YLISPORT HUB · ESINDAJA VAADE</span>
                 <strong>{event.name}</strong>
               </div>
-              {representativeSchool ? (
+              {representativeSchool?.logoPath ? (
+                <Image
+                  alt={representativeSchool.name + " logo"}
+                  className="representative-portal-school-logo"
+                  height={88}
+                  src={representativeSchool.logoPath}
+                  unoptimized
+                  width={172}
+                />
+              ) : representativeSchool ? (
                 <strong className="representative-results-school-name">
-                  {representativeSchool.name}
+                  {representativeSchool.shortName}
                 </strong>
               ) : null}
             </div>

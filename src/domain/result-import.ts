@@ -1,4 +1,9 @@
 import ExcelJS from "exceljs";
+import {
+  combinedStageHeader,
+  parseCombinedStageValue,
+  type CombinedStage,
+} from "./combined-stages";
 import { timePartsToCentiseconds } from "./results-ranking";
 import { parsePointSegments } from "./point-segments";
 
@@ -6,9 +11,15 @@ export type ResultImportConfig = {
   form: "individual" | "team";
   teamMaxSize: number | null;
   teamMinSize?: number | null;
+  combinedStages?: CombinedStage[] | null;
   pointsSegmentsCount?: number | null;
   resultType:
-    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
+    | "points"
+    | "manual_place"
+    | "time"
+    | "points_and_time"
+    | "non_stop"
+    | "combined_stages";
   timeHasSeparateStart: boolean;
 };
 
@@ -19,6 +30,7 @@ export type ParsedResultRow = {
   memberExternalIds: string[];
   status: "missing" | "valid" | "dsq" | "dns";
   points: number | null;
+  combinedValues?: Array<number | null> | null;
   pointSegments: Array<string | null> | null;
   manualPlace: number | null;
   startCentiseconds: number | null;
@@ -99,6 +111,14 @@ export async function parseResultWorkbook(
     for (let index = 1; index <= config.pointsSegmentsCount; index += 1)
       if (!columns.has(`Vahetulemus ${index}`))
         headerErrors.push(`Puudub veerg Vahetulemus ${index}.`);
+  const stageHeaders = config.combinedStages?.map((stage, index) => {
+    const header = combinedStageHeader(stage, index);
+    const legacy = combinedStageHeader({ ...stage, name: undefined }, index);
+    return columns.has(header) ? header : columns.has(legacy) ? legacy : header;
+  });
+  stageHeaders?.forEach((header) => {
+    if (!columns.has(header)) headerErrors.push("Puudub veerg " + header + ".");
+  });
   const rows: ParsedResultRow[] = [];
   for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber += 1) {
     const row = sheet.getRow(rowNumber);
@@ -179,7 +199,16 @@ export async function parseResultWorkbook(
       errors.push("Stardiaeg ei ole korrektne.");
     if (finishCentiseconds === undefined)
       errors.push("Lõpuaeg ei ole korrektne.");
+    const combinedValues =
+      config.combinedStages?.map((stage, index) => {
+        const header =
+          stageHeaders?.[index] ?? combinedStageHeader(stage, index);
+        const parsed = parseCombinedStageValue(value(header), stage.kind);
+        if (parsed === undefined) errors.push(header + ": vigane väärtus.");
+        return parsed ?? null;
+      }) ?? null;
     const hasValue =
+      combinedValues?.some((value) => value != null) ||
       points != null ||
       manualPlace != null ||
       startCentiseconds != null ||
@@ -208,6 +237,7 @@ export async function parseResultWorkbook(
       status,
       points: points != null && !Number.isNaN(points) ? points : null,
       pointSegments: parsedSegments?.segments ?? null,
+      combinedValues,
       manualPlace:
         manualPlace != null && Number.isInteger(manualPlace)
           ? manualPlace

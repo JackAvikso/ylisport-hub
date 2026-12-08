@@ -52,10 +52,10 @@ export default async function RegistrationSportPage({
       .limit(1),
     db.select().from(events).where(eq(events.id, eventId)).limit(1),
     db
-      .select({ id: institutions.id, name: institutions.name })
+      .select({ id: institutions.id, name: institutions.shortName })
       .from(institutions)
       .where(eq(institutions.eventId, eventId))
-      .orderBy(asc(institutions.name)),
+      .orderBy(asc(institutions.shortName)),
   ]);
   if (!sport || !event || !sport.openToRepresentatives) notFound();
   const [assignment] =
@@ -118,7 +118,7 @@ export default async function RegistrationSportPage({
     .select({
       entry: entries,
       warnings: effectiveRegistrationWarnings(),
-      institutionName: institutions.name,
+      institutionName: institutions.shortName,
       resultStatus: results.status,
     })
     .from(entries)
@@ -151,7 +151,7 @@ export default async function RegistrationSportPage({
           fullName: participants.fullName,
           sex: participants.sex,
           institutionId: participants.institutionId,
-          institutionName: institutions.name,
+          institutionName: institutions.shortName,
           memberOrder: entryMembers.memberOrder,
         })
         .from(entryMembers)

@@ -15,6 +15,7 @@ export async function getRepresentativeParticipants(
     .select({
       institutionId: representativeAssignments.institutionId,
       institutionName: institutions.name,
+      institutionShortName: institutions.shortName,
     })
     .from(representativeAssignments)
     .innerJoin(
@@ -47,5 +48,5 @@ export async function getRepresentativeParticipants(
       sql`case when ${participants.externalId} ~ '^[0-9]+$' then ${participants.externalId}::numeric end`,
       asc(participants.externalId),
     );
-  return { institutionName: assignment.institutionName, rows };
+  return { ...assignment, rows };
 }

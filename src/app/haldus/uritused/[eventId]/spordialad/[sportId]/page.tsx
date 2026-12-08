@@ -91,6 +91,7 @@ export default async function SportPage({
             {sportResultOptionLabel(
               sport.resultType,
               sport.timeHasSeparateStart,
+              sport.distanceUnit,
             )}
           </strong>
         </div>
@@ -196,7 +197,10 @@ export default async function SportPage({
                 hasFinalRound: sport.hasFinalRound,
                 pointsSegmentsCount: sport.pointsSegmentsCount,
                 resultType: sport.resultType,
+                distanceUnit: sport.distanceUnit,
                 pointsDirection: sport.pointsDirection,
+                timeDirection: sport.timeDirection,
+                combinedStages: sport.combinedStages,
                 combinedPrimary: sport.combinedPrimary,
                 timeHasSeparateStart: sport.timeHasSeparateStart,
                 includeInPerformance: sport.includeInPerformance,

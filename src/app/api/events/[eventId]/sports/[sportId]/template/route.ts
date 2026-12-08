@@ -1,3 +1,7 @@
+import {
+  combinedStageHeader,
+  formatCombinedStageValue,
+} from "@/domain/combined-stages";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { requireEventStaffAccess } from "@/auth/session";
@@ -98,6 +102,13 @@ export async function GET(
         sport.resultType === "points_and_time"
       )
         Object.assign(row, timeTemplateColumns("", result.finishCentiseconds));
+      sport.combinedStages?.forEach((stage, index) => {
+        const value = result.combinedValues?.[index] ?? null;
+        row[combinedStageHeader(stage, index)] =
+          stage.kind === "time"
+            ? formatCombinedStageValue(value, "time")
+            : (value ?? "");
+      });
       row["Olek (tulemus/DSQ/DNS)"] =
         result.status === "dsq"
           ? "DSQ"

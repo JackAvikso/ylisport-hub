@@ -1,3 +1,8 @@
+import {
+  combinedStageName,
+  combinedStageResultText,
+  formatCombinedNumber,
+} from "@/domain/combined-stages";
 import { SchoolName } from "@/components/school-name";
 import {
   formatCentiseconds,
@@ -73,12 +78,21 @@ export function resultText(
       return "Punktid puudu";
     return "Tulemus puudub";
   }
+  if (data.sport.resultType === "combined_stages") {
+    const score = data.rankedByCategory[row.entry.category].find(
+      (item) => item.entryId === entryId,
+    )?.combinedScore;
+    return score ? formatCombinedNumber(score.totalTwice / 2) + " p" : "";
+  }
   if (data.sport.resultType === "manual_place") return "";
   if (data.sport.resultType === "time")
     return formatCentiseconds(row.result.elapsedCentiseconds);
   if (data.sport.resultType === "points_and_time")
     return `${numberText(row.result.points)} · ${formatCentiseconds(row.result.elapsedCentiseconds)}`;
-  return numberText(row.result.points);
+  const result = numberText(row.result.points);
+  return row.result.points != null && data.sport.distanceUnit
+    ? `${result} ${data.sport.distanceUnit}`
+    : result;
 }
 
 export function finalRoundText(
@@ -104,7 +118,9 @@ export function finalRoundText(
   const points = numberText(final.points == null ? null : String(final.points));
   if (data.sport.resultType === "points_and_time")
     return points + " · " + formatCentiseconds(final.elapsedCentiseconds);
-  return points;
+  return final.points != null && data.sport.distanceUnit
+    ? `${points} ${data.sport.distanceUnit}`
+    : points;
 }
 export function finalRoundLabel(
   data: NonNullable<SportResultData>,
@@ -192,6 +208,11 @@ export function PublicResultTable({
                     {data.sport.sexMode === "mixed" ? <th>Sugu</th> : null}
                     <th>Kõrgkool</th>
                     {data.sport.form === "team" ? <th>Võistkond</th> : null}
+                    {data.sport.combinedStages?.map((stage, index) => (
+                      <th key={"combined-" + index}>
+                        {combinedStageName(stage, index)}
+                      </th>
+                    ))}
                     {data.sport.pointsSegmentsCount
                       ? Array.from(
                           { length: data.sport.pointsSegmentsCount },
@@ -221,7 +242,11 @@ export function PublicResultTable({
                         <th>Aeg</th>
                       </>
                     ) : data.sport.resultType !== "manual_place" ? (
-                      <th>Tulemus</th>
+                      <th>
+                        {data.sport.resultType === "combined_stages"
+                          ? "Kohapunkte kokku"
+                          : "Tulemus"}
+                      </th>
                     ) : null}
                     {data.sport.includeInPerformance ? (
                       <th>Tulemusarvestus</th>
@@ -311,6 +336,15 @@ export function PublicResultTable({
                                 </strong>,
                               )
                             : null}
+                          {data.sport.combinedStages?.map((stage, index) =>
+                            sharedCell(
+                              combinedStageResultText(
+                                stage,
+                                ranked.combinedScore?.stages[index],
+                              ),
+                              index,
+                            ),
+                          )}
                           {data.sport.pointsSegmentsCount
                             ? Array.from(
                                 { length: data.sport.pointsSegmentsCount },

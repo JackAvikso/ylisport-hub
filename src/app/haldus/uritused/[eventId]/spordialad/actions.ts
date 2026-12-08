@@ -14,6 +14,25 @@ import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 import { normalizeSportName, sportInputSchema } from "@/domain/sport";
 import { sportResultSettingsFromOption } from "@/domain/sport-result-option";
 
+function combinedStagesFromForm(data: FormData) {
+  if (data.get("resultType") !== "combined_stages") return undefined;
+  const count = Number(data.get("combinedStageCount"));
+  if (!Number.isInteger(count) || count < 2 || count > 30) return [];
+  return Array.from({ length: count }, (_, index) => {
+    const kind = data.get("stageKind" + index);
+    return {
+      kind,
+      unit:
+        kind === "distance"
+          ? (data.get("stageUnit" + index) ?? "m")
+          : undefined,
+      name: String(data.get("stageName" + index) ?? "").trim() || undefined,
+      direction:
+        kind === "place" ? "ascending" : data.get("stageDirection" + index),
+    };
+  });
+}
+
 async function scheduleError(
   eventId: string,
   startsAt: Date,
@@ -81,6 +100,12 @@ export async function createSportAction(
     pointsDirection: formData.get("pointsDirection")
       ? String(formData.get("pointsDirection"))
       : undefined,
+    distanceUnit:
+      formData.get("resultType") === "distance"
+        ? (formData.get("distanceUnit") ?? "m")
+        : undefined,
+    timeDirection: formData.get("timeDirection") || undefined,
+    combinedStages: combinedStagesFromForm(formData),
     combinedPrimary: formData.get("combinedPrimary")
       ? String(formData.get("combinedPrimary"))
       : undefined,
@@ -134,6 +159,9 @@ export async function createSportAction(
           pointsSegmentsCount: parsed.data.pointsSegmentsCount,
           resultType: parsed.data.resultType,
           pointsDirection: parsed.data.pointsDirection,
+          distanceUnit: parsed.data.distanceUnit,
+          timeDirection: parsed.data.timeDirection,
+          combinedStages: parsed.data.combinedStages,
           combinedPrimary: parsed.data.combinedPrimary,
           timeHasSeparateStart: parsed.data.timeHasSeparateStart,
           includeInPerformance: parsed.data.includeInPerformance,
@@ -185,6 +213,12 @@ function sportRaw(formData: FormData) {
     pointsDirection: formData.get("pointsDirection")
       ? String(formData.get("pointsDirection"))
       : undefined,
+    distanceUnit:
+      formData.get("resultType") === "distance"
+        ? (formData.get("distanceUnit") ?? "m")
+        : undefined,
+    timeDirection: formData.get("timeDirection") || undefined,
+    combinedStages: combinedStagesFromForm(formData),
     combinedPrimary: formData.get("combinedPrimary")
       ? String(formData.get("combinedPrimary"))
       : undefined,

@@ -2,16 +2,15 @@ import Link from "next/link";
 import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { requireEventAccess } from "@/auth/session";
-import { getAwardSummaryData } from "@/awards/summary-service";
 import { getDatabase } from "@/db/client";
 import { entries, events, registrationLimits, sports } from "@/db/schema";
 import { registrationDeadline } from "@/domain/sport";
 import { getRepresentativeDashboard } from "@/representatives/dashboard";
-import { getEventOverviewData } from "@/reports/event-overview-service";
-import { EventOverviewHeading } from "@/components/event-overview-heading";
-import { EventOverviewPanels } from "@/components/event-overview-panels";
 import { EventScheduleSidebar } from "@/components/event-schedule-sidebar";
-import { SportStatistics } from "./sport-statistics";
+import { EventOverviewHeading } from "@/components/event-overview-heading";
+import { SharedEventOverview } from "@/components/shared-event-overview";
+import { getSharedEventOverview } from "@/reports/shared-event-overview";
+import { saveOrganizerAnnouncement } from "./organizer-announcement-actions";
 
 export default async function EventPage({
   params,
@@ -125,20 +124,38 @@ export default async function EventPage({
         a.name.localeCompare(b.name, "et"),
     );
 
+  const representativeSchedule = representativeDashboard
+    ? await db
+        .select({
+          id: sports.id,
+          name: sports.name,
+          startsAt: sports.startsAt,
+          endsAt: sports.endsAt,
+        })
+        .from(sports)
+        .where(eq(sports.eventId, eventId))
+    : [];
+
   const staffOverview =
     access.role === "representative"
       ? null
-      : await Promise.all([
-          getEventOverviewData(eventId),
-          getAwardSummaryData(eventId),
-        ]);
+      : await getSharedEventOverview(event);
 
   return (
     <>
-      <EventOverviewHeading
-        event={event}
-        representative={access.role === "representative"}
-      />
+      {staffOverview ? (
+        <SharedEventOverview
+          event={event}
+          overview={staffOverview}
+          announcementAction={
+            access.role === "admin"
+              ? saveOrganizerAnnouncement.bind(null, eventId)
+              : undefined
+          }
+        />
+      ) : (
+        <EventOverviewHeading event={event} representative />
+      )}
       {access.role === "representative" ? (
         representativeDashboard ? (
           <section
@@ -150,52 +167,59 @@ export default async function EventPage({
               <h2>{representativeDashboard.institutionName}</h2>
             </div>
             <div className="representative-dashboard-grid">
-              <div className="representative-dashboard-priority">
-                {event.lodgingEnabled ? (
-                  <div
-                    className={`representative-dashboard-card representative-dashboard-card-progress ${roomsComplete ? "is-complete" : "is-pending"}`}
-                  >
-                    <span>Täidetud toad</span>
-                    <strong>
-                      {representativeDashboard.roomsWithGuests} /{" "}
-                      {representativeDashboard.assignedRooms}
-                    </strong>
-                  </div>
-                ) : null}
+              {event.lodgingEnabled ? (
                 <div
-                  className={`representative-dashboard-card representative-dashboard-card-progress ${teamsComplete ? "is-complete" : "is-pending"}`}
+                  className={`representative-dashboard-card representative-dashboard-card-progress ${roomsComplete ? "is-complete" : "is-pending"}`}
                 >
-                  <span>Registreeritud võistkondi</span>
+                  <span>Täidetud toad</span>
                   <strong>
-                    {representativeDashboard.registeredTeams} /{" "}
-                    {representativeDashboard.teamSlots}
+                    {representativeDashboard.roomsWithGuests} /{" "}
+                    {representativeDashboard.assignedRooms}
                   </strong>
                 </div>
+              ) : null}
+              <div
+                className={`representative-dashboard-card representative-dashboard-card-progress ${teamsComplete ? "is-complete" : "is-pending"}`}
+              >
+                <span>Registreeritud võistkondi</span>
+                <strong>
+                  {representativeDashboard.registeredTeams} /{" "}
+                  {representativeDashboard.teamSlots}
+                </strong>
               </div>
-              <div className="representative-dashboard-secondary">
-                <div className="representative-dashboard-card">
-                  <span>Osalejaid nimekirjas</span>
-                  <strong>{representativeDashboard.participantCount}</strong>
-                  <small>
-                    Siin on ka korraldusmeeskonna liikmed sinu kõrgkoolist.
-                  </small>
-                </div>
-                <div className="representative-dashboard-card">
-                  <span>Sooritatud osalusi</span>
-                  <strong>{representativeDashboard.participationCount}</strong>
-                </div>
-                {event.allowValuableParticipant ? (
-                  <div
-                    className={`representative-dashboard-card representative-dashboard-card-mvp ${representativeDashboard.mvpName ? "is-complete" : "is-pending"}`}
-                  >
-                    <span>Väärtuslik osaleja</span>
-                    <strong className="representative-dashboard-name">
-                      {representativeDashboard.mvpName ?? "Valimata"}
-                    </strong>
-                  </div>
-                ) : null}
+              <div className="representative-dashboard-card">
+                <span>Osalejaid nimekirjas</span>
+                <strong>{representativeDashboard.participantCount}</strong>
+                <small>
+                  Siin on ka korraldusmeeskonna liikmed sinu kõrgkoolist.
+                </small>
+              </div>
+              <div className="representative-dashboard-card">
+                <span>Sooritatud osalusi</span>
+                <strong>{representativeDashboard.participationCount}</strong>
               </div>
             </div>
+            <div className="representative-event-schedule">
+              <EventScheduleSidebar
+                initialNow={representativeDashboard.scheduleAsOf}
+                sports={representativeSchedule.map((sport) => ({
+                  id: sport.id,
+                  name: sport.name,
+                  startsAt: sport.startsAt.getTime(),
+                  endsAt: sport.endsAt?.getTime() ?? null,
+                }))}
+              />
+            </div>
+            {event.allowValuableParticipant ? (
+              <div
+                className={`representative-dashboard-card representative-dashboard-card-mvp ${representativeDashboard.mvpName ? "is-complete" : "is-pending"}`}
+              >
+                <span>Väärtuslik osaleja</span>
+                <strong className="representative-dashboard-name">
+                  {representativeDashboard.mvpName ?? "Valimata"}
+                </strong>
+              </div>
+            ) : null}
           </section>
         ) : (
           <p className="data-panel empty-state">
@@ -270,28 +294,6 @@ export default async function EventPage({
             <p className="empty-state">Tähtaja ootel tegevusi ei ole.</p>
           )}
         </section>
-      ) : null}
-      {staffOverview ? (
-        <div className="staff-event-overview-layout">
-          <EventOverviewPanels
-            statistics={staffOverview[0]}
-            standings={staffOverview[1]}
-          />
-          <EventScheduleSidebar
-            initialNow={staffOverview[0].scheduleAsOf}
-            sports={staffOverview[0].sports.map(
-              ({ id, name, startsAt, endsAt }) => ({
-                id,
-                name,
-                startsAt: startsAt.getTime(),
-                endsAt: endsAt?.getTime() ?? null,
-              }),
-            )}
-          />
-          <div className="staff-event-sport-statistics">
-            <SportStatistics sports={staffOverview[0].sports} />
-          </div>
-        </div>
       ) : null}
     </>
   );

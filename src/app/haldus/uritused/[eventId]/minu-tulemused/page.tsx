@@ -14,6 +14,12 @@ export default async function RepresentativeResultsPage({
   const data = await getRepresentativeResults(eventId, access.user.id);
   if (!data) notFound();
   const sports = [...new Set(data.rows.map((row) => row.sportId))];
+  const stageNamesBySport = new Map(
+    data.rows.map((row) => [
+      row.sportId,
+      row.combinedStages?.map((stage) => stage.name) ?? [],
+    ]),
+  );
   return (
     <>
       <header className="page-header representative-results-page">
@@ -67,6 +73,9 @@ export default async function RepresentativeResultsPage({
                             ? "Osaleja"
                             : "Võistkond / osaleja"}
                         </th>
+                        {stageNamesBySport.get(sportId)?.map((name, index) => (
+                          <th key={index}>{name}</th>
+                        ))}
                         <th>Tulemus</th>
                         <th>Olek</th>
                       </tr>
@@ -93,6 +102,9 @@ export default async function RepresentativeResultsPage({
                                 row.participants
                               )}
                             </td>
+                            {row.combinedStages?.map((stage, index) => (
+                              <td key={index}>{stage.result}</td>
+                            ))}
                             <td>
                               {row.pointSegments.length ? (
                                 <>

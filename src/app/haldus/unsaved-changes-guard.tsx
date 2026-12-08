@@ -23,8 +23,14 @@ export function UnsavedChangesGuard() {
       ))
         return;
       const form = target.closest("form");
-      if (form && !form.hasAttribute("data-no-unsaved-warning"))
+      // Explicit GET forms only change the query, so they have nothing to save.
+      if (
+        form &&
+        form.getAttribute("method")?.toLowerCase() !== "get" &&
+        !form.hasAttribute("data-no-unsaved-warning")
+      ) {
         form.dataset.dirty = "true";
+      }
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (dirtyForms().length === 0) return;
