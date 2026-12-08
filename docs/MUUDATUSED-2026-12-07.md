@@ -46,3 +46,14 @@ Järelparanduste rakenduse commit: bcc5d0a9235dd0680283bee4adaceafa39126cad. Rai
 - Migratsioon 0047 lisab ala seadistuse ja osaleja märke. Mõlemad on olemasolevatel kirjetel vaikimisi väljas.
 
 Rakenduse commit: 7365ab4ec2582b33fceea12b5f7edf776b068b8b. Railway productioni juurutuse ID: 67b8ce06-a090-495e-bf54-81d65f3522ac.
+
+## Kohalik avaldamata pakett
+
+[Ülevaade ja jätkamisjuhis](TOO-JATKAMINE.md).
+
+### Avalikud tulemused ja majutuse kokkuvõte
+
+- Avalikes kõrgkoolide arvestustabelites kuvatakse logo või logo puudumisel lühend. Ürituse seadetes kopeeritakse selle ürituse tulemuste aadress.
+- Majutuse kokkuvõttes on igal rühmal üks ridade keskele joondatud „Korras“ märkeruut. Filtriga kuvatakse ka märkimata „Määramata“ rühm.
+- Majade kuvamisel kasutatakse nimesid „Maja 1 (Sportland)“ ja „Maja 2 (Tartu Ülikool)“.
+- Ülevaate tulemuste staatuse nimetused täpsustavad, kas tulemused on avaldatud või sisestamisel.

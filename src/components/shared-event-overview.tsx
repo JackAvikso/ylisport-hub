@@ -21,7 +21,7 @@ export function SharedEventOverview({
 }) {
   const { statistics, standings, podiums, leaders } = overview;
   return (
-    <>
+    <div className="event-overview-dashboard">
       <EventOverviewHeading
         event={event}
         aside={
@@ -39,6 +39,8 @@ export function SharedEventOverview({
         <EventScheduleSidebar
           initialNow={statistics.scheduleAsOf}
           podiums={podiums}
+          upcomingLimit={5}
+          publicationLimit={3}
           sports={statistics.sports.map((sport) => ({
             id: sport.id,
             name: sport.name,
@@ -51,6 +53,6 @@ export function SharedEventOverview({
         />
         <EventOverviewLeaders leaders={leaders} />
       </div>
-    </>
+    </div>
   );
 }

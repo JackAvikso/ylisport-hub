@@ -28,7 +28,7 @@ import {
 } from "@/lodging/catalog";
 import { effectiveBookingPrice, ensureEventLodging } from "@/lodging/service";
 import { bookingOwnerLabel } from "@/lodging/booking-owner";
-import { lodgingRoomName } from "@/lodging/room-name";
+import { lodgingRoomName, lodgingUnitName } from "@/lodging/room-name";
 import {
   setLodgingOpenAction,
   setRoomExtraBedAction,
@@ -544,7 +544,7 @@ export default async function LodgingPage({
             <h2>Majutuse kõrgkoolid</h2>
             {access.role === "admin" ? (
               <Link
-                className="secondary-button"
+                className="primary-button"
                 href={`/haldus/uritused/${eventId}/seaded`}
               >
                 Muuda ürituse kõrgkoole
@@ -714,7 +714,11 @@ export default async function LodgingPage({
                       editable={access.role === "admin"}
                       eventId={eventId}
                       key={booking.id}
-                      label={room ? lodgingRoomName(room) : unit.name}
+                      label={
+                        room
+                          ? lodgingRoomName(room)
+                          : lodgingUnitName(unit.name)
+                      }
                       organizerAssigned={booking.organizerAssigned}
                       sponsorAssigned={booking.sponsorAssigned}
                       schoolId={booking.lodgingSchoolId}
@@ -742,7 +746,7 @@ export default async function LodgingPage({
 
                 return (
                   <div className="lodging-unit-block" key={unit.id}>
-                    <h3>{unit.name}</h3>
+                    <h3>{lodgingUnitName(unit.name)}</h3>
                     {unit.kind === "house" ? (
                       unitBookings.map(renderBooking)
                     ) : (
@@ -876,7 +880,7 @@ export default async function LodgingPage({
                   }
                   key={unit.id}
                 >
-                  {unit.name}
+                  {lodgingUnitName(unit.name)}
                 </Link>
               ))}
               {access.role === "representative" ? (
@@ -904,14 +908,14 @@ export default async function LodgingPage({
                     <div className="lodging-unit-header">
                       <div>
                         <span className="eyebrow">MAJUTUSKOHT</span>
-                        <h3>{unit.name}</h3>
+                        <h3>{lodgingUnitName(unit.name)}</h3>
                       </div>
                       <span className="lodging-unit-room-count">
                         {roomCount} tuba
                       </span>
                     </div>
                   ) : (
-                    <h3>{unit.name}</h3>
+                    <h3>{lodgingUnitName(unit.name)}</h3>
                   )}
                   {unitBookings.flatMap((booking) =>
                     bookingRooms(booking).map((room, roomIndex) => {
@@ -1068,7 +1072,9 @@ export default async function LodgingPage({
                           <div className="lodging-room-heading">
                             <div>
                               <strong>
-                                {focusedRoomView ? `${unit.name} · ` : ""}
+                                {focusedRoomView
+                                  ? `${lodgingUnitName(unit.name)} · `
+                                  : ""}
                                 {lodgingRoomName(room)}
                               </strong>
                               <span>

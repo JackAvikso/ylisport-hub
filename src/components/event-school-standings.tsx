@@ -31,7 +31,7 @@ export function EventSchoolStandings({
   return (
     <div className="event-overview-charts">
       <section
-        className="event-overview-chart"
+        className="event-overview-chart event-chart-activity"
         aria-labelledby="event-overview-activity"
       >
         <h2 id="event-overview-activity">Aktiivsusarvestus</h2>
@@ -76,7 +76,7 @@ export function EventSchoolStandings({
         )}
       </section>
       <section
-        className="event-overview-chart"
+        className="event-overview-chart event-chart-performance"
         aria-labelledby="event-overview-performance"
       >
         <h2 id="event-overview-performance">Tulemusarvestus</h2>

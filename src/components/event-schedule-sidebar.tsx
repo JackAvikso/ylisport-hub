@@ -120,10 +120,14 @@ export function EventScheduleSidebar({
   sports,
   initialNow,
   podiums,
+  upcomingLimit,
+  publicationLimit,
 }: {
   sports: ScheduledSport[];
   initialNow: number;
   podiums?: Podium[];
+  upcomingLimit?: number;
+  publicationLimit?: number;
 }) {
   const [now, setNow] = useState(initialNow);
   const podiumListRef = useRef<HTMLDivElement>(null);
@@ -178,7 +182,7 @@ export function EventScheduleSidebar({
     for (const block of blocks) observer.observe(block);
     updateVisibility();
     return () => observer.disconnect();
-  }, [sports, podiums]);
+  }, [sports, podiums, publicationLimit]);
 
   return (
     <aside className="event-schedule" aria-label="Alade ajakava">
@@ -186,7 +190,7 @@ export function EventScheduleSidebar({
         id="event-upcoming-sports"
         title={podiums ? "Järgmisena algavad alad" : "Algavad alad"}
         empty="Ühtegi ala pole enam algamas."
-        rows={upcoming}
+        rows={upcoming.slice(0, upcomingLimit ?? upcoming.length)}
         showWeekday
       />
       {podiums ? (
@@ -196,87 +200,95 @@ export function EventScheduleSidebar({
         >
           <h2 id="event-completed-sports">Viimati avaldatud tulemused</h2>
           <div className="event-podiums" ref={podiumListRef}>
-            {latestPublications.map((sport) => {
-              const rows = podiums.filter((row) => row.sportId === sport.id);
-              const groups = [...new Set(rows.map((row) => row.category))];
-              return (
-                <section key={sport.id} className="event-podium">
-                  <h3>
-                    {sport.name}{" "}
-                    <span className="event-podium-heading-meta">
-                      (
-                      {sport.publicationState === "final"
-                        ? "Lõplikud"
-                        : "Esialgsed"}
-                      {sport.publishedAt != null ? (
-                        <>
-                          {", "}
-                          <time
-                            dateTime={new Date(sport.publishedAt).toISOString()}
-                          >
-                            {publicationTime.format(sport.publishedAt)}
-                          </time>
-                        </>
-                      ) : null}
-                      )
-                    </span>
-                  </h3>
-                  {groups.length === 0 ? (
-                    <p>Esikolmikut pole veel avaldatud.</p>
-                  ) : null}
-                  {groups.map((category) => (
-                    <div key={category}>
-                      {category !== "mixed" ? (
-                        <h4>{categories[category]}</h4>
-                      ) : null}
-                      <ol>
-                        {rows
-                          .filter((row) => row.category === category)
-                          .map((row) => (
-                            <li key={row.id}>
-                              <span
-                                className="event-podium-place"
-                                data-place={row.place}
-                              >
-                                {row.placeLabel}
-                              </span>
-                              <span
-                                className={
-                                  row.isTeam ? "event-podium-team" : undefined
-                                }
-                              >
-                                <span
-                                  className={
-                                    row.isTeam
-                                      ? "event-podium-team-name"
-                                      : undefined
-                                  }
-                                  title={row.isTeam ? row.name : undefined}
-                                >
-                                  {row.name}
-                                </span>
-                                {row.school ? (
+            {latestPublications
+              .slice(0, publicationLimit ?? latestPublications.length)
+              .map((sport) => {
+                const rows = podiums.filter((row) => row.sportId === sport.id);
+                const groups = [...new Set(rows.map((row) => row.category))];
+                return (
+                  <section key={sport.id} className="event-podium">
+                    <h3>
+                      {sport.name}{" "}
+                      <span className="event-podium-heading-meta">
+                        (
+                        {sport.publicationState === "final"
+                          ? "Lõplikud"
+                          : "Esialgsed"}
+                        {sport.publishedAt != null ? (
+                          <>
+                            {", "}
+                            <time
+                              dateTime={new Date(
+                                sport.publishedAt,
+                              ).toISOString()}
+                            >
+                              {publicationTime.format(sport.publishedAt)}
+                            </time>
+                          </>
+                        ) : null}
+                        )
+                      </span>
+                    </h3>
+                    {groups.length === 0 ? (
+                      <p>Esikolmikut pole veel avaldatud.</p>
+                    ) : null}
+                    <div className="event-podium-categories">
+                      {groups.map((category) => (
+                        <div key={category}>
+                          {category !== "mixed" ? (
+                            <h4>{categories[category]}</h4>
+                          ) : null}
+                          <ol>
+                            {rows
+                              .filter((row) => row.category === category)
+                              .map((row) => (
+                                <li key={row.id}>
+                                  <span
+                                    className="event-podium-place"
+                                    data-place={row.place}
+                                  >
+                                    {row.placeLabel}
+                                  </span>
                                   <span
                                     className={
                                       row.isTeam
-                                        ? "event-podium-team-school"
+                                        ? "event-podium-team"
                                         : undefined
                                     }
                                   >
-                                    {" "}
-                                    ({row.school})
+                                    <span
+                                      className={
+                                        row.isTeam
+                                          ? "event-podium-team-name"
+                                          : undefined
+                                      }
+                                      title={row.isTeam ? row.name : undefined}
+                                    >
+                                      {row.name}
+                                    </span>
+                                    {row.school ? (
+                                      <span
+                                        className={
+                                          row.isTeam
+                                            ? "event-podium-team-school"
+                                            : undefined
+                                        }
+                                      >
+                                        {" "}
+                                        ({row.school})
+                                      </span>
+                                    ) : null}
                                   </span>
-                                ) : null}
-                              </span>
-                              <strong>{row.value}</strong>
-                            </li>
-                          ))}
-                      </ol>
+                                  <strong>{row.value}</strong>
+                                </li>
+                              ))}
+                          </ol>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </section>
-              );
-            })}
+                  </section>
+                );
+              })}
             {latestPublications.length === 0 ? (
               <p>Ühegi ala tulemusi pole veel avaldatud.</p>
             ) : null}

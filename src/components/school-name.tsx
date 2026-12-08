@@ -23,15 +23,22 @@ export function SchoolLogos({
     </Logos.Provider>
   );
 }
-export function SchoolName({ name }: { name: string | null | undefined }) {
+export function SchoolName({
+  name,
+  logoOnly: logoOnlyOverride,
+}: {
+  name: string | null | undefined;
+  logoOnly?: boolean;
+}) {
   const logos = useContext(Logos);
-  const logoOnly = useContext(LogoOnly);
+  const defaultLogoOnly = useContext(LogoOnly);
+  const logoOnly = logoOnlyOverride ?? defaultLogoOnly;
   const shortNames = useContext(ShortNames);
   const logo = name ? logos[name] : undefined;
   if (logoOnly && !logo)
     return (
       <span className="school-short-name">
-        {name ? (shortNames[name] ?? "") : ""}
+        {name ? (shortNames[name] ?? name) : ""}
       </span>
     );
   return (

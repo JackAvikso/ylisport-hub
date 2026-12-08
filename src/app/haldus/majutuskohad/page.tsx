@@ -11,6 +11,7 @@ import {
   lodgingRooms,
   lodgingUnits,
 } from "@/db/schema";
+import { lodgingUnitName } from "@/lodging/room-name";
 import { lodgingPriceGroups } from "@/lodging/catalog";
 import { ensureLodgingCatalog } from "@/lodging/service";
 import { createLodgingRoomAction, createLodgingUnitAction } from "./actions";
@@ -139,7 +140,7 @@ export default async function LodgingCatalogPage({
             <AppSelect name="unitId" required disabled={!units.length}>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
-                  {unit.name}
+                  {lodgingUnitName(unit.name)}
                 </option>
               ))}
             </AppSelect>
@@ -183,7 +184,7 @@ export default async function LodgingCatalogPage({
         <p>Tubade valikute muudatused salvestuvad automaatselt.</p>
         {units.map((unit) => (
           <section className="data-panel" key={unit.id}>
-            <h2>{unit.name}</h2>
+            <h2>{lodgingUnitName(unit.name)}</h2>
             <div className="simple-table lodging-catalog-table">
               <div className="simple-table-row simple-table-head">
                 <span>Tuba</span>
