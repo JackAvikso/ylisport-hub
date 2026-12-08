@@ -36,3 +36,5 @@ Juurutatud rakenduse lähtekood on GitHubi commit `a763feb40b7fa98f03efd7d064a71
 - Tubade jaotuses on hinna jaoks ühise laiusega veerg, nii et kõrgkooli valikud on korruse kaupa ühel joonel.
 - Majutuse kokkuvõttes ulatub kõrgkooli nime ja kohtade koguarvu lahter üle kõigi selle kooli majutustüüpide ridade.
 - Ühisel dashboardil kuvatakse aktiivsusarvestuses ainult tingimustele vastavad kõrgkoolid. Tühjas „Populaarseimad alad“ kaardis kuvatakse „Spordialade tulemusi veel ei ole“.
+
+Järelparanduste rakenduse commit: bcc5d0a9235dd0680283bee4adaceafa39126cad. Railway productioni juurutuse ID: 9c92ff64-83a0-468a-9e9e-cb0bfe0a8e09.
