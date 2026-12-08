@@ -39,3 +39,8 @@ Kohalik lint, 225 testi ning tootmisbuild koos tüübikontrolliga läbisid. Test
 - Andmebaasimigratsiooni pole vaja.
 - PR #12 liideti `main`-i squash merge'iga: `f59832949dfde8647cfd1944eff371be4b9dbf57` (muudatuste commit `4de7da3186929132a511c085265278af3b0e6e64`). CI käivitused `48164820309` ja `48164772326` läbisid.
 - Railway juurutus `9fd5827b-2e20-4fcf-b93d-36e0c594320d` jõudis olekusse `SUCCESS`. `/api/health` vastas `status: ok`, `database: ok`. `/v/ylipall/aktiivsus` vastas HTTP 200 ning selle tabelis oli 12 koolinime ja 0 logopilti.
+
+## 08.12.2026 taastatud aktiivsusarvestuse logovaade
+
+- Avalikus aktiivsusarvestuses kuvatakse kõrgkooli logo ilma nime kõrvaltekstita, vastavalt kohalikus vaates kasutatud kujule. Logo puudumisel kasutatakse kõrgkooli lühinime või täisnime.
+- Andmebaasimigratsiooni pole vaja.
