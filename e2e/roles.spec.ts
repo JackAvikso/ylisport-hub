@@ -117,7 +117,7 @@ test.describe("demo rollide ligipääs", () => {
       registrationLink.click(),
     ]);
     await expect(
-      page.getByRole("heading", { name: /Tartu Ülikool – registreerimine/ }),
+      page.getByRole("heading", { name: "TÜ – registreerimine", exact: true }),
     ).toBeVisible();
     await expect(page.locator(".mvp-selection-form")).toHaveCount(0);
 
