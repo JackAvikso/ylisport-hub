@@ -1,5 +1,4 @@
 import { formatSchoolActivityPlace } from "@/reports/school-activity-ranking";
-import { SchoolName } from "@/components/school-name";
 import type { SchoolActivityRankingRow } from "@/reports/school-activity-ranking";
 
 const activityFormat = new Intl.NumberFormat("et-EE", {
@@ -32,9 +31,7 @@ function RankingTable({
           {rows.map((row) => (
             <tr key={row.institutionId}>
               <td>{formatSchoolActivityPlace(row)}</td>
-              <th scope="row">
-                <SchoolName name={row.institutionName} />
-              </th>
+              <th scope="row">{row.institutionName}</th>
               <td>
                 <strong>{activityFormat.format(row.activity)}</strong>
               </td>
