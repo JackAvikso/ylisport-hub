@@ -26,9 +26,11 @@ export function SchoolLogos({
 export function SchoolName({
   name,
   logoOnly: logoOnlyOverride,
+  fullNameFallback = false,
 }: {
   name: string | null | undefined;
   logoOnly?: boolean;
+  fullNameFallback?: boolean;
 }) {
   const logos = useContext(Logos);
   const defaultLogoOnly = useContext(LogoOnly);
@@ -38,7 +40,7 @@ export function SchoolName({
   if (logoOnly && !logo)
     return (
       <span className="school-short-name">
-        {name ? (shortNames[name] ?? name) : ""}
+        {name ? (fullNameFallback ? name : (shortNames[name] ?? name)) : ""}
       </span>
     );
   return (

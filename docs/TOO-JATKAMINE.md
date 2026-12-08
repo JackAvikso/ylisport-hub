@@ -18,3 +18,15 @@ Kohalik lint, 225 testi ning tootmisbuild koos tüübikontrolliga läbisid. Test
 - GitHubi repositoorium on `JackAvikso/ylisport-hub`. Viimane kontrollitud `main` on `a8592485334ed75dc4ce4d6261f02ae7ee8d275a`.
 - Railway project on **Ylisport Hub Live**, keskkond **production**, teenus **ylisport-hub**. Viimane aktiivne juurutus `67b8ce06-a090-495e-bf54-81d65f3522ac` kasutab rakenduse commit'i `7365ab4`. See sisaldab rektori topeltpunkte, migratsiooni 0047 ja teadaannete eelmist kujundusuuendust. Tervisekontroll kinnitas teenuse ja andmebaasi olekuks `ok`.
 - Ülal kirjeldatud kohalik pakett on ootel nii GitHubis kui Railwayl. Jätka kohalikul harul. Kui kasutaja palub avaldada, järgi [avaldamise töövoogu](AVALDAMISE-TOOVOOG.md) ja kontrolli enne sihtkeskkonda ning GitHubi automaatkontrolle.
+
+## 08.12.2026 avaldamine
+
+- PR #9 liideti GitHubi `main`-i squash merge'iga. Avaldatud `main` commit: `b490ffb14e7d8422d4b253327399b3970537fed4` (sisaldab muudatuste commit'i `ef11d4c3db6d721a43aadaa3b181271fc33706ed`).
+- PR-i ja push'i GitHub Actions CI käivitused `48154205996` ja `48154113352` lõppesid mõlemad edukalt.
+- Railway **Ylisport Hub Live / production / ylisport-hub** juurutus `55084aa6-da6c-4c31-9b84-d385c943bffb` jõudis olekusse `SUCCESS`.
+- `https://ylisport-hub-production.up.railway.app/api/health` vastas `status: ok`, `database: ok`. Avalik `/dashboard/ylipall` vastas HTTP 200.
+
+## 08.12.2026 spordialade tulemuste logovaade
+
+- Individuaalsete ja võistkondlike spordialatulemuste tabelites kuvatakse olemasoleva kõrgkooli logo korral ainult logo. Logo puudumisel kuvatakse kõrgkooli täisnimi.
+- Muudatus ei vaja andmebaasimigratsiooni.

@@ -318,11 +318,17 @@ export function PublicResultTable({
                             sharedCell(
                               <SchoolName
                                 name={source.representedInstitutionName}
+                                logoOnly
+                                fullNameFallback
                               />,
                             )
                           ) : (
                             <td>
-                              <SchoolName name={member.institutionName} />
+                              <SchoolName
+                                name={member.institutionName}
+                                logoOnly
+                                fullNameFallback
+                              />
                             </td>
                           )}
                           {data.sport.form === "team"
