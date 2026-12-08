@@ -372,6 +372,9 @@ export const sports = pgTable(
       .default(false),
     pointsSegmentsCount: integer("points_segments_count"),
     resultType: resultType("result_type").notNull(),
+    allowRectorDoublePoints: boolean("allow_rector_double_points")
+      .notNull()
+      .default(false),
     distanceUnit: text("distance_unit").$type<"cm" | "m">(),
     pointsDirection: sortDirection("points_direction"),
     timeDirection: sortDirection("time_direction"),
@@ -792,6 +795,7 @@ export const results = pgTable(
     longJumpCentimeters: integer("long_jump_centimeters"),
     rankFrom: integer("rank_from"),
     rankTo: integer("rank_to"),
+    isRector: boolean("is_rector").notNull().default(false),
     performancePoints: numeric("performance_points", {
       precision: 8,
       scale: 2,

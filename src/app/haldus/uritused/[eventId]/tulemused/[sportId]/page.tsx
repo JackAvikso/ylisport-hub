@@ -18,7 +18,10 @@ import {
   institutions,
   users,
 } from "@/db/schema";
-import { formatCentiseconds } from "@/domain/results-ranking";
+import {
+  formatPerformancePoints,
+  formatCentiseconds,
+} from "@/domain/results-ranking";
 import { nonStopPoints } from "@/domain/non-stop";
 import { formatPlace } from "@/domain/scoring";
 import { getSportResultData } from "@/results/service";
@@ -261,6 +264,7 @@ export default async function ResultSportPage({
         status: row.result.status,
         points: row.result.points,
         pointSegments: row.result.pointSegments,
+        isRector: row.result.isRector,
         combinedValues: row.result.combinedValues,
         manualPlace: row.result.manualPlace,
         startCentiseconds: row.result.startCentiseconds,
@@ -615,6 +619,9 @@ export default async function ResultSportPage({
                   resultType: data.sport.resultType,
                   distanceUnit: data.sport.distanceUnit,
                   pointsSegmentsCount: data.sport.pointsSegmentsCount,
+                  allowRectorDoublePoints:
+                    data.sport.form === "individual" &&
+                    data.sport.allowRectorDoublePoints,
                   combinedStages: data.sport.combinedStages,
                   timeHasSeparateStart: data.sport.timeHasSeparateStart,
                   editable: editing,
@@ -787,7 +794,7 @@ export default async function ResultSportPage({
                         <span>
                           {ranked.performancePoints == null
                             ? ""
-                            : `${ranked.performancePoints} p`}
+                            : formatPerformancePoints(ranked)}
                         </span>
                       </div>
                     );

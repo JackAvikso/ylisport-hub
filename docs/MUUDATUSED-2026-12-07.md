@@ -38,3 +38,9 @@ Juurutatud rakenduse lähtekood on GitHubi commit `a763feb40b7fa98f03efd7d064a71
 - Ühisel dashboardil kuvatakse aktiivsusarvestuses ainult tingimustele vastavad kõrgkoolid. Tühjas „Populaarseimad alad“ kaardis kuvatakse „Spordialade tulemusi veel ei ole“.
 
 Järelparanduste rakenduse commit: bcc5d0a9235dd0680283bee4adaceafa39126cad. Railway productioni juurutuse ID: 9c92ff64-83a0-468a-9e9e-cb0bfe0a8e09.
+
+### Rektori topeltpunktid ja teadaanded
+
+- „Kombineeri“ on individuaalne tulemusetüüp. Ala seadetes saab lubada rektori topeltpunktid ja määrata tulemuste sisestamisel rektori märke osalejapõhiselt. Näiteks kuvatakse 10 punkti asemel „20 p · Rektor“. Muutub ainult kõrgkoolide tulemusarvestuse punktisumma.
+- Korraldaja teadaannete pealkiri on väiksem ja ürituse aktsentvärvis. Sõnum on suurem, hele ja rasvases kirjas.
+- Migratsioon 0047 lisab ala seadistuse ja osaleja märke. Mõlemad on olemasolevatel kirjetel vaikimisi väljas.

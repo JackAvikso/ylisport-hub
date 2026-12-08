@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateElapsed,
   formatCentiseconds,
+  formatPerformancePoints,
   rankResults,
   timePartsToCentiseconds,
 } from "./results-ranking";
@@ -22,6 +23,60 @@ const candidate = (
 });
 
 describe("results ranking", () => {
+  it("doubles the school awards of each marked rector after ranking", () => {
+    const candidates = [
+      { ...candidate("winner", null, null), combinedValues: [10, 10] },
+      {
+        ...candidate("rector-a", null, null),
+        combinedValues: [8, 8],
+        isRector: true,
+      },
+      {
+        ...candidate("rector-b", null, null),
+        combinedValues: [7, 7],
+        isRector: true,
+      },
+    ];
+    const config = {
+      resultType: "combined_stages",
+      pointsDirection: null,
+      combinedPrimary: null,
+      combinedStages: [
+        { kind: "points", direction: "descending" },
+        { kind: "points", direction: "descending" },
+      ],
+    } as const;
+    const rankingConfig = {
+      ...config,
+      combinedStages: [...config.combinedStages],
+    };
+    const standard = rankResults(candidates, rankingConfig, true);
+    const bonus = rankResults(
+      candidates,
+      { ...rankingConfig, allowRectorDoublePoints: true },
+      true,
+    );
+    expect(
+      bonus.map(({ place, combinedScore }) => ({ place, combinedScore })),
+    ).toEqual(
+      standard.map(({ place, combinedScore }) => ({ place, combinedScore })),
+    );
+    expect(standard.map(({ performancePoints }) => performancePoints)).toEqual([
+      12, 10, 8,
+    ]);
+    expect(bonus.map(({ performancePoints }) => performancePoints)).toEqual([
+      12, 20, 16,
+    ]);
+    expect(formatPerformancePoints(bonus[1])).toBe("20 p · Rektor");
+    expect(
+      rankResults(
+        candidates,
+        { ...rankingConfig, allowRectorDoublePoints: true },
+        false,
+      ).every(({ performancePoints }) => performancePoints === null),
+    ).toBe(true);
+  });
+
   it("ranks descending points and shares exact ties", () => {
     const rows = rankResults(
       [

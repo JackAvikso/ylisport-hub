@@ -195,6 +195,7 @@ export default async function SportPage({
                 teamMinWomen: sport.teamMinWomen,
                 allowMixedInstitutions: sport.allowMixedInstitutions,
                 hasFinalRound: sport.hasFinalRound,
+                allowRectorDoublePoints: sport.allowRectorDoublePoints,
                 pointsSegmentsCount: sport.pointsSegmentsCount,
                 resultType: sport.resultType,
                 distanceUnit: sport.distanceUnit,

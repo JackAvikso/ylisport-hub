@@ -57,6 +57,7 @@ export const sportInputSchema = z
     combinedPrimary: z.enum(["points", "time"]).optional(),
     timeHasSeparateStart: optionalBoolean.default(false),
     includeInPerformance: optionalBoolean.default(false),
+    allowRectorDoublePoints: optionalBoolean.default(false),
     openToRepresentatives: optionalBoolean.default(false),
   })
   .superRefine((value, context) => {
@@ -81,6 +82,13 @@ export const sportInputSchema = z
         message:
           "Minimaalne naisosalejate arv ei tohi ületada võistkonna maksimumi.",
       });
+    if (value.resultType === "combined_stages" && value.form !== "individual") {
+      context.addIssue({
+        code: "custom",
+        path: ["form"],
+        message: "Kombineeri on individuaalala.",
+      });
+    }
     if (value.resultType === "non_stop" && value.form !== "individual") {
       context.addIssue({
         code: "custom",
@@ -143,6 +151,8 @@ export const sportInputSchema = z
   })
   .transform((value) => ({
     ...value,
+    allowRectorDoublePoints:
+      value.resultType === "combined_stages" && value.allowRectorDoublePoints,
     allowMixedInstitutions:
       value.form === "team" && value.allowMixedInstitutions,
     teamMinWomen: value.form === "team" ? (value.teamMinWomen ?? null) : null,
