@@ -8,9 +8,11 @@
 
 29.10.2026 andis kasutaja korralduse luua uus tühi Railway live-keskkond ilma kohalike ürituste ja osalejate andmeid üle kandmata.
 
-## Pooleli 26.11.2026
+## Ajalooline ooteloleku märge 26.11.2026
 
-Järgmised muudatused on kohalikus töökoopias ja ootavad kasutaja kinnitust. Neid pole GitHubi saadetud ega Railway live’i avaldatud.
+Allpool loetletud tööde seis oli selline 26.11.2026. Hilisemad avaldamised ja 09.12.2026 seis on kirjas selle faili lõpu kuupäevastatud kannetes.
+
+26.11.2026 seisuga olid järgmised muudatused töökopias ja ootasid kasutaja kinnitust. See on ajalooline seis, mitte praeguse avaldamisoleku kirjeldus.
 
 - Avalik dashboard värskendab andmeid iga 10 sekundi järel. Kohalikus demorakenduses kontrolliti andmete uuenemist ilma käsitsi värskendamata.
 - Avalik tulemusarvestus kuvab „Lõplikud tulemused”, kui kõigi alade tulemused on lõplikuna avaldatud. Kohalikult kontrolliti tulemus- ja aktiivsusarvestuse lõplikku ning esialgset olekut.
@@ -49,3 +51,15 @@ Dokumentatsiooni korrastamine ja read-only kontrollid ei ole avaldamine. Muudatu
 ## 07.12.2026 väljalase
 
 Vt [muudatuste ja migratsioonide kirjeldust](MUUDATUSED-2026-12-07.md). Railway migratsioonikäsk ja tervisekontroll on kirjeldatud repositooriumi failis railway.toml.
+
+## 09.12.2026 aktiivsusarvestuse Railway ja kohaliku vaate kooskõla
+
+Kasutaja juhtis tähelepanu, et kohalikus aktiivsusarvestuses olid koolilogod, kuid Railway vaates olid logod kadunud. Põhjuseks oli 08.12 PR #12, mis muutis avaliku aktiivsusarvestuse nimepõhiseks. PR #14 taastas logoga kuvamise (`logoOnly`): logo korral logo ilma nime kõrvaltekstita, logo puudumisel kooli nimi. Muudatus ei vajanud migratsiooni.
+
+- Parandus liideti `main`-i squash merge'iga: PR #14, commit `887fbc246707e0d845791472b491180d44661465`; rakenduse muudatuste commit `c8833a2910d7171788445bc9e81cde4fa6000352`.
+- PR-i ja push'i GitHub Actions käivitused `48168274840` ja `48168232751` läbisid.
+- Railway production juurutus `44be1ff2-5f65-4acc-be39-fa706d1c642c` jõudis olekusse `SUCCESS`.
+- `/api/health`: `status: ok`, `database: ok`. `/v/ylipall/aktiivsus`: HTTP 200; serveri HTML-is 12 logo-only elementi ja 0 koolinime kõrvalteksti.
+- Avaldamise dokumentatsiooni täiendav PR #15 läbis CI (käivitused `48171007032`, `48170966895`) ja liideti `main`-i commit'iga `c8ed11fa5c2616485eb4cb96c42ed6620e96967d`.
+
+Praegune kood ja live-vaade on kooskõlas. Järgmise töö alustamisel kasuta värsket `main`-i ning tee muudatused esmalt kohalikult. Live'i avaldamiseks järgi kasutaja eraldi korraldust.

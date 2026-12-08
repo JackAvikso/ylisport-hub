@@ -1,8 +1,18 @@
 # Ylisport Hubi töö jätkamine
 
-Seis fikseeritud 08.12.2026. Töökataloog on `C:/Users/Martin/Documents/Codex/2026-12-07/t/work/ylisport-release-2026-12-07`. Kohalik haru on `checkpoint/2026-12-08-dashboard`. See haru sisaldab avaldamata töö tervikpaketti ja algab GitHubi `main` seisust `a859248` (PR #8).
+## Hetkeseis 09.12.2026
 
-## Avaldamata kohalik pakett
+- Aktiivne lähtekoht on GitHubi `main`. Rakenduse aktiivsuslogode taastamine liideti `main`-i commit'iga `887fbc246707e0d845791472b491180d44661465`; see oli dokumentatsiooni üleandmise alustamise hetkel uusim rakenduse commit.
+- Railway **Ylisport Hub Live / production / ylisport-hub** kasutab edukat juurutust `44be1ff2-5f65-4acc-be39-fa706d1c642c`. `/api/health` vastas `status: ok`, `database: ok`; `/v/ylipall/aktiivsus` vastas HTTP 200.
+- Avaliku aktiivsusvaate HTML-is kontrolliti 12 logo-only elementi ja 0 koolinime kõrvalteksti. See vastab kohalikule vaatele: logo kuvatakse ilma nime kõrvaltekstita; logo puudumisel kasutatakse nime.
+- Põhjus oli PR #12 muudatus, mis eemaldas aktiivsustabelist logod ja näitas koolinimesid. PR #14 taastas logovaate; CI käivitused `48168274840` ja `48168232751` läbisid. Dokumentatsiooni PR #15 liideti commit'iga `c8ed11fa5c2616485eb4cb96c42ed6620e96967d`; CI käivitused `48171007032` ja `48170966895` läbisid.
+- Rakenduse muudatus on lõpetatud ja Railway juurutus pole pooleli. Käesolev dokumentatsiooni üleandmiskanne on eraldi dokumentatsiooni PR-is. Järgmise arenduse lähtepunkt on värske `main`; Railway avalda alles kasutaja korraldusel vastavalt [avaldamise töövoole](AVALDAMISE-TOOVOOG.md).
+
+## Ajalooline checkpoint 08.12.2026
+
+Järgmine kirjeldus dokumenteerib algse kohaliku checkpoint'i. See pole enam avaldamata pakett: dashboardi, tulemuste ja aktiivsusarvestuse töö ning hilisemad parandused on avaldatud ja loetletud allpool. Töökataloog oli `C:/Users/Martin/Documents/Codex/2026-12-07/t/work/ylisport-release-2026-12-07`, algne haru `checkpoint/2026-12-08-dashboard` ja lähtecommit `ef11d4c`.
+
+## Algse checkpointi muudatuste kirjeldus (ajalooline)
 
 - **Ühine dashboard.** Haldusülevaade ja jagatud link renderdavad sama `SharedEventOverview` komponenti. Ülal on neli mõõdikut, keskel aktiivsus- ja tulemusarvestus ning paremal kuni viis järgmisena algavat ala, kolm viimati avaldatud ala ja viis populaarseimat ala. Individuaalsed TOP 3 kaardid on all. Parem veerg joondub ülemise ja alumise kaardiga. Ainult avalik link mahutab vaate 16:9 teleekraani raami, haldusvaade kasvab sisu järgi ja administraator saab teadaannet muuta.
 - **Avaldamise edenemine.** „Avaldatud tulemusi“ loeb esialgse või lõpliku avaldamisega ala ühe korra. Kõigi alade avaldamisel on edenemine 100%. Riba on avaldatud aladel roheline, sisestamisel kollane ja muudel avaldamata aladel punane. „Puudu“ on teiste loendurite kõrval.
@@ -13,7 +23,7 @@ Kohalik pakett ei sisalda uut andmebaasimigratsiooni. Avaliku vaate kohalik aadr
 
 Kohalik lint, 225 testi ning tootmisbuild koos tüübikontrolliga läbisid. Testikomplektis jäeti 35 testi vahele.
 
-## GitHub ja Railway production
+## GitHub ja Railway production (ajalooline snapshot 08.12.2026)
 
 - GitHubi repositoorium on `JackAvikso/ylisport-hub`. Viimane kontrollitud `main` on `a8592485334ed75dc4ce4d6261f02ae7ee8d275a`.
 - Railway project on **Ylisport Hub Live**, keskkond **production**, teenus **ylisport-hub**. Viimane aktiivne juurutus `67b8ce06-a090-495e-bf54-81d65f3522ac` kasutab rakenduse commit'i `7365ab4`. See sisaldab rektori topeltpunkte, migratsiooni 0047 ja teadaannete eelmist kujundusuuendust. Tervisekontroll kinnitas teenuse ja andmebaasi olekuks `ok`.
