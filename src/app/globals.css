@@ -1342,11 +1342,26 @@ select:focus {
   overflow-x: auto;
 }
 
-.lodging-school-summary .simple-table-row {
+.lodging-school-summary table {
+  width: 100%;
   min-width: 970px;
-  grid-template-columns:
-    minmax(170px, 1.1fr) minmax(210px, 1.35fr) minmax(130px, 0.85fr)
-    repeat(3, minmax(90px, 0.65fr)) 54px;
+  border-collapse: collapse;
+}
+
+.lodging-school-summary :is(th, td) {
+  padding: 13px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.lodging-school-summary th[scope="rowgroup"] {
+  vertical-align: middle;
+}
+
+.lodging-school-summary th.lodging-summary-check-cell,
+.lodging-school-summary td.lodging-summary-check-cell {
+  display: table-cell;
+  text-align: center;
 }
 
 .lodging-summary-check-cell {
@@ -2444,10 +2459,6 @@ select:focus {
 .event-overview-standings-score {
   color: var(--green);
   font-weight: 800;
-}
-
-.event-overview-chart .event-overview-standings-note {
-  margin-top: 12px;
 }
 
 @container (max-width: 640px) {
@@ -12122,7 +12133,7 @@ legend {
 }
 
 .lodging-allocation-floor > .lodging-allocation-row {
-  grid-template-columns: minmax(0, 1fr) minmax(6rem, 0.85fr) max-content;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 0.85fr) 11ch;
 }
 
 .lodging-allocation-floor > .lodging-allocation-row:last-child {

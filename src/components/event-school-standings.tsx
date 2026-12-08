@@ -27,13 +27,7 @@ export function EventSchoolStandings({
   };
 }) {
   const { activityRanking, performanceRows } = summary;
-  const activityRows = [
-    ...(activityRanking?.included ?? []).map((row) => ({
-      ...row,
-      rank: formatSchoolActivityPlace(row),
-    })),
-    ...(activityRanking?.outside ?? []).map((row) => ({ ...row, rank: "–" })),
-  ];
+  const activityRows = activityRanking?.included ?? [];
   return (
     <div className="event-overview-charts">
       <section
@@ -62,7 +56,9 @@ export function EventSchoolStandings({
                 {activityRows.map((row) => (
                   <tr key={row.institutionId}>
                     <td>
-                      <SchoolStandingPlace place={row.rank} />
+                      <SchoolStandingPlace
+                        place={formatSchoolActivityPlace(row)}
+                      />
                     </td>
                     <th scope="row">{row.institutionName}</th>
                     <td className="event-overview-standings-score">
@@ -76,13 +72,8 @@ export function EventSchoolStandings({
             </table>
           </div>
         ) : (
-          <p>Kõrgkoole pole veel lisatud.</p>
+          <p>Aktiivsusarvestuses pole veel kõrgkoole.</p>
         )}
-        {activityRanking?.outside.length ? (
-          <p className="event-overview-standings-note">
-            Kriips koha veerus tähistab kõrgkooli, kes jääb arvestusest välja.
-          </p>
-        ) : null}
       </section>
       <section
         className="event-overview-chart"

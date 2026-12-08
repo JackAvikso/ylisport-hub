@@ -97,7 +97,7 @@ export function EventStatisticsSummary({
               ))}
             </ol>
           ) : (
-            <p>Spordialadele pole veel osalejaid registreeritud.</p>
+            <p>Spordialade tulemusi veel ei ole</p>
           )}
         </section>
         <section
