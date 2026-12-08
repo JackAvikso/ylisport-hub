@@ -7,6 +7,10 @@ import {
   representativeAssignments,
   sports,
 } from "@/db/schema";
+import {
+  combinedStageName,
+  combinedStageResultText,
+} from "@/domain/combined-stages";
 import { formatPlace } from "@/domain/scoring";
 import { resultText } from "@/components/public-result-table";
 import { getSportResultData } from "@/results/service";
@@ -24,6 +28,7 @@ export type RepresentativeResultRow = {
   resultNumeric: number | null;
   publication: "Esialgne" | "Lõplik";
   pointSegments: Array<string | null>;
+  combinedStages?: Array<{ name: string; result: string }>;
 };
 
 export async function getRepresentativeResults(
@@ -110,6 +115,13 @@ export async function getRepresentativeResults(
               : null,
           publication: publication.state === "final" ? "Lõplik" : "Esialgne",
           pointSegments: source.result.pointSegments ?? [],
+          combinedStages: data.sport.combinedStages?.map((stage, index) => ({
+            name: combinedStageName(stage, index),
+            result: combinedStageResultText(
+              stage,
+              ranked.combinedScore?.stages[index],
+            ),
+          })),
         });
       }
     }

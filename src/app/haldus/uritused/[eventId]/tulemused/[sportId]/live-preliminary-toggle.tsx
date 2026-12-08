@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export function LivePreliminaryToggle({
   initialValue,
@@ -9,6 +9,7 @@ export function LivePreliminaryToggle({
   initialValue: boolean;
   save: (visible: boolean) => Promise<boolean>;
 }) {
+  const helpId = useId();
   const [visible, setVisible] = useState(initialValue);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -28,15 +29,36 @@ export function LivePreliminaryToggle({
 
   return (
     <div className="live-preliminary-toggle">
-      <label className="checkbox-label">
-        <input
-          type="checkbox"
-          checked={visible}
-          disabled={pending}
-          onChange={(event) => void change(event.currentTarget.checked)}
-        />
-        Kuva esialgsed tulemused
-      </label>
+      <div className="live-preliminary-control">
+        <label className="checkbox-label">
+          <input
+            type="checkbox"
+            checked={visible}
+            disabled={pending}
+            onChange={(event) => void change(event.currentTarget.checked)}
+          />
+          Näita esialgseid tulemusi veebis
+        </label>
+        <span className="live-preliminary-help">
+          <button
+            type="button"
+            className="live-preliminary-help-icon"
+            aria-label="Esialgsete tulemuste avaldamise info"
+            aria-describedby={helpId}
+          >
+            i
+          </button>
+          <span
+            id={helpId}
+            role="tooltip"
+            className="live-preliminary-help-text"
+          >
+            Sisselülitamisel kuvatakse salvestatud tulemused avalikul lehel
+            esialgsetena ka sisestamise ajal. Ala lisandub avalikku
+            koondarvestusse pärast sisestamise peatamist, kui lüliti on sees.
+          </span>
+        </span>
+      </div>
       {error ? (
         <p role="alert" className="form-error">
           {error}

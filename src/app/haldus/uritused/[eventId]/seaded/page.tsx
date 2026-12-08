@@ -108,9 +108,6 @@ export default async function EventSettingsPage({
         <div>
           <span className="eyebrow">ÜRITUS</span>
           <h1>Üldandmed ja avalik aadress</h1>
-          <p>
-            Muuda ürituse infot ning laadi välja avaliku tulemuste lehe QR-kood.
-          </p>
         </div>
       </header>
       {access.role === "director" ? (

@@ -26,7 +26,7 @@ export default async function RepresentativeMvpPage({
     db
       .select({
         institutionId: representativeAssignments.institutionId,
-        institutionName: institutions.name,
+        institutionName: institutions.shortName,
       })
       .from(representativeAssignments)
       .innerJoin(
@@ -57,7 +57,7 @@ export default async function RepresentativeMvpPage({
           fullName: participants.fullName,
           sex: participants.sex,
           institutionId: participants.institutionId,
-          institutionName: institutions.name,
+          institutionName: institutions.shortName,
         })
         .from(institutionMvpSelections)
         .innerJoin(

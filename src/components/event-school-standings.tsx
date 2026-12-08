@@ -7,6 +7,17 @@ const activity = new Intl.NumberFormat("et-EE", {
   maximumFractionDigits: 2,
 });
 
+function SchoolStandingPlace({ place }: { place: string | number }) {
+  const rank = Number.parseInt(String(place), 10);
+  return rank >= 1 && rank <= 3 ? (
+    <span className="event-podium-place" data-place={rank}>
+      {place}
+    </span>
+  ) : (
+    <>{place}</>
+  );
+}
+
 export function EventSchoolStandings({
   summary,
 }: {
@@ -29,7 +40,7 @@ export function EventSchoolStandings({
         className="event-overview-chart"
         aria-labelledby="event-overview-activity"
       >
-        <h2 id="event-overview-activity">Kõrgkoolide aktiivsusarvestus</h2>
+        <h2 id="event-overview-activity">Aktiivsusarvestus</h2>
         {activityRanking === null ? (
           <p>Aktiivsusarvestust ei ole veel avaldatud.</p>
         ) : activityRows.length ? (
@@ -50,7 +61,9 @@ export function EventSchoolStandings({
               <tbody>
                 {activityRows.map((row) => (
                   <tr key={row.institutionId}>
-                    <td>{row.rank}</td>
+                    <td>
+                      <SchoolStandingPlace place={row.rank} />
+                    </td>
                     <th scope="row">{row.institutionName}</th>
                     <td className="event-overview-standings-score">
                       {activity.format(row.activity)}
@@ -75,7 +88,7 @@ export function EventSchoolStandings({
         className="event-overview-chart"
         aria-labelledby="event-overview-performance"
       >
-        <h2 id="event-overview-performance">Kõrgkoolide tulemusarvestus</h2>
+        <h2 id="event-overview-performance">Tulemusarvestus</h2>
         {performanceRows === null ? (
           <p>Tulemusarvestust ei ole veel avaldatud.</p>
         ) : performanceRows.length ? (
@@ -93,7 +106,9 @@ export function EventSchoolStandings({
             <tbody>
               {performanceRows.map((row) => (
                 <tr key={row.institutionId}>
-                  <td>{row.place}</td>
+                  <td>
+                    <SchoolStandingPlace place={row.place} />
+                  </td>
                   <th scope="row">{row.institutionName}</th>
                   <td className="event-overview-standings-score">
                     {points.format(row.total)}

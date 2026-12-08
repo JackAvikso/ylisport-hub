@@ -41,7 +41,7 @@ export async function GET(
       fullName: participants.fullName,
       sex: participants.sex,
       institutionId: participants.institutionId,
-      institutionName: institutions.name,
+      institutionName: institutions.shortName,
     })
     .from(participants)
     .leftJoin(institutions, eq(institutions.id, participants.institutionId))

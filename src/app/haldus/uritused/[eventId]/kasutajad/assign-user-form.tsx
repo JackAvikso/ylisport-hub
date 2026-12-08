@@ -11,16 +11,12 @@ export function AssignUserForm({
   eventId,
   users,
   institutions,
-  lodgingSchools,
   initialInstitutionId,
-  initialLodgingSchoolId,
 }: {
   eventId: string;
   users: Option[];
   institutions: Option[];
-  lodgingSchools: Option[];
   initialInstitutionId?: string;
-  initialLodgingSchoolId?: string;
 }) {
   const [role, setRole] = useState(
     initialInstitutionId ? "representative" : "entrant",
@@ -57,45 +53,28 @@ export function AssignUserForm({
         </AppSelect>
       </label>
       {role === "representative" ? (
-        <>
-          <label>
-            Ylisport Hubi kõrgkool
-            <AppSelect
-              name="institutionId"
-              defaultValue={initialInstitutionId ?? ""}
-            >
-              <option value="">Ylisport Hubi õigust ei ole</option>
-              {institutions.map((institution) => (
-                <option key={institution.id} value={institution.id}>
-                  {institution.label}
-                </option>
-              ))}
-            </AppSelect>
-          </label>
-          <label>
-            Majutuse kõrgkool
-            <AppSelect
-              name="lodgingSchoolId"
-              defaultValue={initialLodgingSchoolId ?? ""}
-            >
-              <option value="">Majutuse õigust ei ole</option>
-              {lodgingSchools.map((school) => (
-                <option key={school.id} value={school.id}>
-                  {school.label}
-                </option>
-              ))}
-            </AppSelect>
-          </label>
-        </>
+        <label>
+          Kõrgkool
+          <AppSelect
+            name="institutionId"
+            required
+            defaultValue={initialInstitutionId ?? ""}
+          >
+            <option value="">Vali kõrgkool</option>
+            {institutions.map((institution) => (
+              <option key={institution.id} value={institution.id}>
+                {institution.label}
+              </option>
+            ))}
+          </AppSelect>
+        </label>
       ) : null}
       <button className="primary-button" disabled={pending} type="submit">
         {pending ? "Salvestan…" : "Määra roll"}
       </button>
-      {role === "representative" &&
-      institutions.length === 0 &&
-      lodgingSchools.length === 0 ? (
+      {role === "representative" && institutions.length === 0 ? (
         <p className="form-error span-all">
-          Esindaja määramiseks loo esmalt Ylisport Hubi või majutuse kõrgkool.
+          Esindaja määramiseks lisa esmalt üritusele kõrgkool.
         </p>
       ) : null}
       {state.error ? (

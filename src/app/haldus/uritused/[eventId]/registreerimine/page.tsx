@@ -47,7 +47,7 @@ export default async function RegistrationPage({
       ? await db
           .select({
             institutionId: representativeAssignments.institutionId,
-            institutionName: institutions.name,
+            institutionName: institutions.shortName,
           })
           .from(representativeAssignments)
           .innerJoin(
@@ -85,10 +85,10 @@ export default async function RegistrationPage({
     );
   const limits = await db.select().from(registrationLimits);
   const schoolRows = await db
-    .select({ id: institutions.id, name: institutions.name })
+    .select({ id: institutions.id, name: institutions.shortName })
     .from(institutions)
     .where(eq(institutions.eventId, eventId))
-    .orderBy(asc(institutions.name));
+    .orderBy(asc(institutions.shortName));
   const sportsWithLimits = new Set(
     limits
       .filter(
@@ -143,7 +143,6 @@ export default async function RegistrationPage({
               ? `${assignment?.institutionName ?? "Kõrgkool"} – registreerimine`
               : "Eelregistreerimine"}
           </h1>
-          <p>Registreeri oma võistkonna liikmed</p>
         </div>
         {access.role === "admin" ? (
           <div className="header-actions">

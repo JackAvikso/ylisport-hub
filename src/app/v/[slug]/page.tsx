@@ -108,7 +108,12 @@ export default async function PublicEventPage({
     entryId: string;
     participantId: string;
     resultType:
-      "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
+      | "points"
+      | "manual_place"
+      | "time"
+      | "points_and_time"
+      | "non_stop"
+      | "combined_stages";
     participantName: string | null;
     institutionName: string | null;
     resultStatus: "missing" | "valid" | "dsq" | "dns";

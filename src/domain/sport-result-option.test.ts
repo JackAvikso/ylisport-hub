@@ -7,7 +7,7 @@ import {
   sportResultSettingsFromOption,
 } from "./sport-result-option";
 
-describe("spordiala ajavalikud", () => {
+describe("spordiala tulemusetüübid", () => {
   it.each(sportResultOptions)(
     "salvestab valiku $label ja taastab selle",
     (option) => {
@@ -19,6 +19,14 @@ describe("spordiala ajavalikud", () => {
         form: "individual",
         pointsDirection: "descending",
         combinedPrimary: "points",
+        distanceUnit: option.value === "distance" ? "cm" : undefined,
+        combinedStages:
+          option.value === "combined_stages"
+            ? [
+                { kind: "distance", unit: "m", direction: "descending" },
+                { kind: "time", direction: "ascending" },
+              ]
+            : undefined,
         ...settings,
       });
 
@@ -27,10 +35,15 @@ describe("spordiala ajavalikud", () => {
         sportResultOptionFromSettings(
           parsed.resultType,
           parsed.timeHasSeparateStart,
+          parsed.distanceUnit,
         ),
       ).toBe(option.value);
       expect(
-        sportResultOptionLabel(parsed.resultType, parsed.timeHasSeparateStart),
+        sportResultOptionLabel(
+          parsed.resultType,
+          parsed.timeHasSeparateStart,
+          parsed.distanceUnit,
+        ),
       ).toBe(option.label);
     },
   );

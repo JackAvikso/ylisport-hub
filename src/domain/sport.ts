@@ -37,14 +37,40 @@ export const sportInputSchema = z
       "time",
       "points_and_time",
       "non_stop",
+      "combined_stages",
     ]),
+    combinedStages: z
+      .array(
+        z.object({
+          name: z.string().trim().max(80).optional(),
+          kind: z.enum(["place", "time", "points", "distance"]),
+          unit: z.enum(["cm", "m"]).optional(),
+          direction: z.enum(["ascending", "descending"]),
+        }),
+      )
+      .min(2)
+      .max(30)
+      .optional(),
+    distanceUnit: z.enum(["cm", "m"]).optional(),
     pointsDirection: z.enum(["ascending", "descending"]).optional(),
+    timeDirection: z.enum(["ascending", "descending"]).optional(),
     combinedPrimary: z.enum(["points", "time"]).optional(),
     timeHasSeparateStart: optionalBoolean.default(false),
     includeInPerformance: optionalBoolean.default(false),
     openToRepresentatives: optionalBoolean.default(false),
   })
   .superRefine((value, context) => {
+    if (
+      value.resultType === "combined_stages" &&
+      (!value.combinedStages || value.hasFinalRound)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["combinedStages"],
+        message:
+          "Kombineeri vajab 2–30 vahetulemust ja seda kasutatakse ilma eraldi finaalita.",
+      });
+    }
     if (
       value.form === "team" &&
       (value.teamMinWomen ?? 0) > (value.teamMaxSize ?? 0)
@@ -122,9 +148,19 @@ export const sportInputSchema = z
     teamMinWomen: value.form === "team" ? (value.teamMinWomen ?? null) : null,
     teamMaxSize: value.form === "individual" ? null : value.teamMaxSize!,
     teamMinSize: value.form === "individual" ? null : value.teamMinSize!,
+    distanceUnit:
+      value.resultType === "points" ? (value.distanceUnit ?? null) : null,
     pointsSegmentsCount:
       value.resultType === "points"
         ? (value.pointsSegmentsCount ?? null)
+        : null,
+    combinedStages:
+      value.resultType === "combined_stages"
+        ? value.combinedStages!.map((stage) =>
+            stage.kind === "place"
+              ? { ...stage, direction: "ascending" as const }
+              : stage,
+          )
         : null,
     pointsDirection:
       value.resultType === "points" ||
@@ -134,6 +170,8 @@ export const sportInputSchema = z
           ? "descending"
           : value.pointsDirection!
         : null,
+    timeDirection:
+      value.resultType === "time" ? (value.timeDirection ?? "ascending") : null,
     combinedPrimary:
       value.resultType === "points_and_time" ? value.combinedPrimary! : null,
     timeHasSeparateStart:

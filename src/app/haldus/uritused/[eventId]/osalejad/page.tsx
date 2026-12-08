@@ -87,7 +87,7 @@ export default async function ParticipantsPage({
         fullName: participants.fullName,
         sex: participants.sex,
         institutionId: participants.institutionId,
-        institutionName: institutions.name,
+        institutionName: institutions.shortName,
         comment: participants.comment,
         hasImportError: participants.hasImportError,
         importErrors: participants.importErrors,
@@ -105,10 +105,10 @@ export default async function ParticipantsPage({
   while (occupied.has(suggestedNumber)) suggestedNumber++;
   const [schoolList, [{ total }], rows] = await Promise.all([
     db
-      .select({ id: institutions.id, name: institutions.name })
+      .select({ id: institutions.id, name: institutions.shortName })
       .from(institutions)
       .where(eq(institutions.eventId, eventId))
-      .orderBy(asc(institutions.name)),
+      .orderBy(asc(institutions.shortName)),
     db.select({ total: count() }).from(participants).where(where),
     showAll
       ? participantRows()
@@ -124,10 +124,6 @@ export default async function ParticipantsPage({
         <div>
           <span className="eyebrow">ÜRITUS</span>
           <h1>Osalejad</h1>
-          <p>
-            Alusandmed, mida kasutatakse registreeringutes, tulemustes ja
-            arvestustes.
-          </p>
         </div>
         <div className="header-actions">
           <a

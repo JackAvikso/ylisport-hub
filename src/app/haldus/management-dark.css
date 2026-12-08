@@ -131,7 +131,7 @@ body:has(.management-shell[data-appearance="dark"]) {
     .form-card,
     .data-panel,
     .module-card,
-    .event-stat-card,
+    .event-stat-card:not(.event-stat-grid-detailed .event-stat-card),
     .summary-grid article,
     .representative-dashboard-card,
     .registration-form.form-card,
@@ -231,7 +231,7 @@ body:has(.management-shell[data-appearance="dark"]) {
     legend,
     .app-file-field-label,
     .panel-heading-row h2,
-    .event-stat-card strong,
+    .event-stat-card:not(.event-stat-grid-detailed .event-stat-card) strong,
     .summary-grid article strong
   ) {
   color: var(--ink);

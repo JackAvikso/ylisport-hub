@@ -1,5 +1,6 @@
 "use client";
 
+import { CombinedStageFields } from "@/components/combined-stage-fields";
 import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
 import { SportScheduleFields } from "@/components/sport-schedule-fields";
@@ -8,6 +9,7 @@ import {
   sportResultOptions,
   type SportResultOption,
 } from "@/domain/sport-result-option";
+import { SportTimeDirectionField } from "./sport-time-direction-field";
 import { createSportAction } from "./actions";
 
 export function SportForm({
@@ -27,28 +29,32 @@ export function SportForm({
   const isCombined =
     resultOption === "points_and_time" ||
     resultOption === "points_and_time_separate_start";
-  const showsPoints = resultOption === "points" || isCombined;
+  const showsPoints =
+    resultOption === "points" || resultOption === "distance" || isCombined;
 
   return (
     <form action={action} onSubmit={onSubmit} className="form-card sport-form">
       <input name="eventId" type="hidden" value={eventId} />
       <div className="form-grid">
-        <label className="span-two">
-          Spordiala nimi *
-          <input name="name" defaultValue={state.fields?.name} required />
-        </label>
-        <fieldset className="span-two">
+        <div className="sport-form-basics span-two">
+          <label>
+            Spordiala nimi *
+            <input name="name" defaultValue={state.fields?.name} required />
+          </label>
+          <SportScheduleFields min={min} max={max} required />
+        </div>
+        <fieldset className="sport-choice-group">
           <legend>Sooarvestus *</legend>
           <label className="choice-card">
             <input name="sexMode" type="radio" value="mixed" defaultChecked />
-            Segaarvestus – M ja N koos
+            Segaarvestus
           </label>
           <label className="choice-card">
             <input name="sexMode" type="radio" value="separate" />
             Mehed ja naised eraldi
           </label>
         </fieldset>
-        <fieldset className="span-two">
+        <fieldset className="sport-choice-group">
           <legend>Võistlusvorm *</legend>
           <label className="choice-card">
             <input
@@ -116,15 +122,6 @@ export function SportForm({
             </label>
           </>
         ) : null}
-        <SportScheduleFields min={min} max={max} required />
-        <label className="checkbox-label span-two">
-          <input
-            type="checkbox"
-            name="hasFinalRound"
-            defaultChecked={state.fields?.hasFinalRound === "true"}
-          />{" "}
-          Eelvoor ja finaal
-        </label>
         <label className="span-two">
           Tulemuse tüüp *
           <AppSelect
@@ -143,6 +140,10 @@ export function SportForm({
             ))}
           </AppSelect>
         </label>
+        {resultOption === "time" || resultOption === "time_separate_start" ? (
+          <SportTimeDirectionField />
+        ) : null}
+        {resultOption === "combined_stages" ? <CombinedStageFields /> : null}
         {resultOption === "points" ? (
           <>
             <label>
@@ -169,9 +170,22 @@ export function SportForm({
             ) : null}
           </>
         ) : null}
+        {resultOption === "distance" ? (
+          <label>
+            Mõõtühik
+            <AppSelect name="distanceUnit">
+              <option value="m">m</option>
+              <option value="cm">cm</option>
+            </AppSelect>
+          </label>
+        ) : null}
         {showsPoints ? (
           <fieldset>
-            <legend>Punktides on parem</legend>
+            <legend>
+              {resultOption === "distance"
+                ? "Parem tulemus"
+                : "Punktides on parem"}
+            </legend>
             <label className="choice-card">
               <input
                 name="pointsDirection"
@@ -205,6 +219,19 @@ export function SportForm({
             </label>
           </fieldset>
         ) : null}
+        <label
+          className="checkbox-label span-two"
+          hidden={resultOption === "combined_stages"}
+        >
+          <input
+            type="checkbox"
+            name="hasFinalRound"
+            disabled={resultOption === "combined_stages"}
+            defaultChecked={state.fields?.hasFinalRound === "true"}
+          />{" "}
+          Eelvoor ja finaal
+        </label>
+        <hr className="sport-form-divider span-two" />
         <label className="toggle-row span-two">
           <input name="includeInPerformance" type="checkbox" defaultChecked />
           Arvesta kõrgkoolide tulemusarvestuses

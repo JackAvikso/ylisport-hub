@@ -21,12 +21,19 @@ export function ManualParticipantForm({
   teamMaxSize,
   institutions,
   resultType,
+  distanceUnit,
   pointsSegmentsCount,
   timeHasSeparateStart,
   initialEntry,
 }: {
   resultType:
-    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
+    | "points"
+    | "manual_place"
+    | "time"
+    | "points_and_time"
+    | "non_stop"
+    | "combined_stages";
+  distanceUnit?: string | null;
   pointsSegmentsCount: number | null;
   timeHasSeparateStart: boolean;
   initialEntry?: {
@@ -190,7 +197,7 @@ export function ManualParticipantForm({
                     ))
                   ) : (
                     <label>
-                      Punktid
+                      {distanceUnit ? `Kaugus (${distanceUnit})` : "Punktid"}
                       <input
                         name="points"
                         type="number"

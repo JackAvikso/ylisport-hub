@@ -1,0 +1,1 @@
+ALTER TABLE "sports" ADD COLUMN "distance_unit" text;

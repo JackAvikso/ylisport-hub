@@ -1,5 +1,7 @@
 "use client";
 
+import { SportTimeDirectionField } from "../sport-time-direction-field";
+import { CombinedStageFields } from "@/components/combined-stage-fields";
 import { AppSelect } from "@/components/app-select";
 import { useActionState, useState } from "react";
 import { SportScheduleFields } from "@/components/sport-schedule-fields";
@@ -24,8 +26,16 @@ type SportDefaults = {
   hasFinalRound: boolean;
   pointsSegmentsCount: number | null;
   resultType:
-    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
+    | "points"
+    | "manual_place"
+    | "time"
+    | "points_and_time"
+    | "non_stop"
+    | "combined_stages";
+  distanceUnit: "cm" | "m" | null;
   pointsDirection: "ascending" | "descending" | null;
+  combinedStages: import("@/domain/combined-stages").CombinedStage[] | null;
+  timeDirection: "ascending" | "descending" | null;
   combinedPrimary: "points" | "time" | null;
   timeHasSeparateStart: boolean;
   includeInPerformance: boolean;
@@ -47,7 +57,11 @@ export function SportBaseSettingsForm({
   const onSubmit = usePersistentFormSubmit(action);
   const [form, setForm] = useState(sport.form);
   const [resultOption, setResultOption] = useState<SportResultOption>(
-    sportResultOptionFromSettings(sport.resultType, sport.timeHasSeparateStart),
+    sportResultOptionFromSettings(
+      sport.resultType,
+      sport.timeHasSeparateStart,
+      sport.distanceUnit,
+    ),
   );
   const [pointsMode, setPointsMode] = useState(
     sport.pointsSegmentsCount ? "segments" : "final",
@@ -55,7 +69,8 @@ export function SportBaseSettingsForm({
   const isCombined =
     resultOption === "points_and_time" ||
     resultOption === "points_and_time_separate_start";
-  const showsPoints = resultOption === "points" || isCombined;
+  const showsPoints =
+    resultOption === "points" || resultOption === "distance" || isCombined;
 
   return (
     <form action={action} onSubmit={onSubmit} className="form-card sport-form">
@@ -76,7 +91,7 @@ export function SportBaseSettingsForm({
             Spordiala nimi *
             <input name="name" defaultValue={sport.name} required />
           </label>
-          <fieldset className="span-two">
+          <fieldset className="sport-choice-group">
             <legend>Sooarvestus *</legend>
             <label className="choice-card">
               <input
@@ -85,7 +100,7 @@ export function SportBaseSettingsForm({
                 value="mixed"
                 defaultChecked={sport.sexMode === "mixed"}
               />
-              Segaarvestus – M ja N koos
+              Segaarvestus
             </label>
             <label className="choice-card">
               <input
@@ -97,7 +112,7 @@ export function SportBaseSettingsForm({
               Mehed ja naised eraldi
             </label>
           </fieldset>
-          <fieldset className="span-two">
+          <fieldset className="sport-choice-group">
             <legend>Võistlusvorm *</legend>
             <label className="choice-card">
               <input
@@ -170,14 +185,6 @@ export function SportBaseSettingsForm({
               Eri kõrgkoolide liikmetega võistkonnad on ette nähtud
             </label>
           ) : null}
-          <label className="checkbox-label span-two">
-            <input
-              type="checkbox"
-              name="hasFinalRound"
-              defaultChecked={sport.hasFinalRound}
-            />{" "}
-            Eelvoor ja finaal
-          </label>
           <label className="span-two">
             Tulemuse tüüp *
             <AppSelect
@@ -196,6 +203,14 @@ export function SportBaseSettingsForm({
               ))}
             </AppSelect>
           </label>
+          {resultOption === "time" || resultOption === "time_separate_start" ? (
+            <SportTimeDirectionField
+              defaultValue={sport.timeDirection ?? undefined}
+            />
+          ) : null}
+          {resultOption === "combined_stages" ? (
+            <CombinedStageFields initial={sport.combinedStages} />
+          ) : null}
           {resultOption === "points" ? (
             <>
               <label>
@@ -223,9 +238,25 @@ export function SportBaseSettingsForm({
               ) : null}
             </>
           ) : null}
+          {resultOption === "distance" ? (
+            <label>
+              Mõõtühik
+              <AppSelect
+                name="distanceUnit"
+                defaultValue={sport.distanceUnit ?? "m"}
+              >
+                <option value="m">m</option>
+                <option value="cm">cm</option>
+              </AppSelect>
+            </label>
+          ) : null}
           {showsPoints ? (
             <fieldset>
-              <legend>Punktides on parem</legend>
+              <legend>
+                {resultOption === "distance"
+                  ? "Parem tulemus"
+                  : "Punktides on parem"}
+              </legend>
               <label className="choice-card">
                 <input
                   name="pointsDirection"
@@ -269,6 +300,19 @@ export function SportBaseSettingsForm({
               </label>
             </fieldset>
           ) : null}
+          <label
+            className="checkbox-label span-two"
+            hidden={resultOption === "combined_stages"}
+          >
+            <input
+              type="checkbox"
+              name="hasFinalRound"
+              disabled={resultOption === "combined_stages"}
+              defaultChecked={sport.hasFinalRound}
+            />{" "}
+            Eelvoor ja finaal
+          </label>
+          <hr className="sport-form-divider span-two" />
           <label className="toggle-row span-two">
             <input
               name="includeInPerformance"

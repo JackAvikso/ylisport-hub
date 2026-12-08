@@ -1,12 +1,19 @@
 import ExcelJS from "exceljs";
+import { combinedStageHeader, type CombinedStage } from "./combined-stages";
 
 type SportTemplateConfig = {
   name: string;
   form: "individual" | "team";
   teamMaxSize: number | null;
+  combinedStages?: CombinedStage[] | null;
   pointsSegmentsCount?: number | null;
   resultType:
-    "points" | "manual_place" | "time" | "points_and_time" | "non_stop";
+    | "points"
+    | "manual_place"
+    | "time"
+    | "points_and_time"
+    | "non_stop"
+    | "combined_stages";
   timeHasSeparateStart: boolean;
 };
 
@@ -62,7 +69,14 @@ export function sportTemplateHeaders(sport: SportTemplateConfig): string[] {
           ]
         : ["Tund", "Minut", "Sekund", "Sajandik"]
       : [];
-  return [...identity, ...points, ...place, ...time, "Olek (tulemus/DSQ/DNS)"];
+  return [
+    ...identity,
+    ...points,
+    ...place,
+    ...time,
+    ...(sport.combinedStages?.map(combinedStageHeader) ?? []),
+    "Olek (tulemus/DSQ/DNS)",
+  ];
 }
 
 export async function createSportTemplate(

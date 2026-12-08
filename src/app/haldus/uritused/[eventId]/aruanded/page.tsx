@@ -173,13 +173,13 @@ export default async function ReportsPage({
           <div>
             <span className="eyebrow">ÜLDTULEMUSED</span>
             <h1>{reportTitles[view]}</h1>
-            {!isTop ? (
+            {!isTop && view !== "performance" ? (
               <p>
                 {view === "activity-ranking"
                   ? `${ranking.included.length} kõrgkooli arvestuses · ${ranking.outside.length} väljaspool arvestust`
                   : view === "activity-participants"
                     ? `${activity.participantRows.length} osalejat · ${activity.columns.length} arvestuskategooriat`
-                    : `${view === "performance" ? performance.rows.length : activity.schoolRows.length} kõrgkooli`}
+                    : `${activity.schoolRows.length} kõrgkooli`}
               </p>
             ) : null}
           </div>

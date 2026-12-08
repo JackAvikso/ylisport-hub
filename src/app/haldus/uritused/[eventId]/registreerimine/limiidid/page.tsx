@@ -28,10 +28,10 @@ export default async function RegistrationLimitsPage({
       )
       .orderBy(asc(sports.displayOrder)),
     db
-      .select({ id: institutions.id, name: institutions.name })
+      .select({ id: institutions.id, name: institutions.shortName })
       .from(institutions)
       .where(eq(institutions.eventId, eventId))
-      .orderBy(asc(institutions.name)),
+      .orderBy(asc(institutions.shortName)),
   ]);
   const selected =
     sportRows.find((sport) => sport.id === sportId) ?? sportRows[0];

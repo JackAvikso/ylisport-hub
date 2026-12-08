@@ -23,7 +23,6 @@ export default async function NewSportPage({
         <div>
           <span className="eyebrow">SPORDIALAD</span>
           <h1>Lisa spordiala</h1>
-          <p>Määra ala põhiseaded, algusaeg ja arvestusviis.</p>
         </div>
       </header>
       <SportForm

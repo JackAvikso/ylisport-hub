@@ -1,3 +1,8 @@
+import {
+  combinedStageName,
+  combinedStageResultText,
+  formatCombinedNumber,
+} from "@/domain/combined-stages";
 import { LivePreliminaryToggle } from "./live-preliminary-toggle";
 import { checkSportRegistration } from "@/domain/sport-registration-check";
 import { FinalRoundPanel, ResultRoundTabs } from "./final-round-panel";
@@ -256,6 +261,7 @@ export default async function ResultSportPage({
         status: row.result.status,
         points: row.result.points,
         pointSegments: row.result.pointSegments,
+        combinedValues: row.result.combinedValues,
         manualPlace: row.result.manualPlace,
         startCentiseconds: row.result.startCentiseconds,
         finishCentiseconds: row.result.finishCentiseconds,
@@ -278,15 +284,46 @@ export default async function ResultSportPage({
       <header className="page-header">
         <div>
           <span className="eyebrow">TULEMUSED</span>
-          <h1>{data.sport.name}</h1>
-          <p>
-            {data.sport.resultLifecycle === "editing"
-              ? "Sisestamiseks avatud"
-              : "Sisestamiseks suletud"}
-            {publication && publication.state !== "hidden"
-              ? ` · avaldatud ${publication?.state === "final" ? "lõplikuna" : "esialgsena"}`
-              : " · avaldamata"}
-          </p>
+          <div className="sport-result-title-row">
+            <h1>{data.sport.name}</h1>
+            <div
+              className="sport-result-statuses"
+              role="group"
+              aria-label="Tulemuste olek"
+            >
+              <span
+                className="sport-result-status"
+                data-tone={
+                  data.sport.resultLifecycle === "editing"
+                    ? "editing"
+                    : "neutral"
+                }
+              >
+                {data.sport.resultLifecycle === "editing"
+                  ? `Sisestamiseks avatud${lock?.username ? ` (${lock.username})` : ""}`
+                  : "Sisestamine suletud"}
+              </span>
+              <span
+                className="sport-result-status"
+                data-tone={
+                  publication?.state === "final"
+                    ? "final"
+                    : publication?.state === "preliminary" ||
+                        data.sport.showLivePreliminary === true
+                      ? "preliminary"
+                      : "neutral"
+                }
+              >
+                {publication?.state === "final"
+                  ? "Avaldatud lõplikuna"
+                  : publication?.state === "preliminary"
+                    ? "Tulemused avaldatud esialgsena"
+                    : data.sport.showLivePreliminary === true
+                      ? "Esialgsed tulemused veebis"
+                      : "Avaldamata"}
+              </span>
+            </div>
+          </div>
         </div>
         <Link
           className="secondary-button"
@@ -337,7 +374,8 @@ export default async function ResultSportPage({
           </>
         ) : data.sport.resultLifecycle === "locked" ? (
           <>
-            {publication?.state === "preliminary" ? (
+            {publication?.state === "preliminary" &&
+            data.sport.showLivePreliminary !== true ? (
               <form action={takeDownAndEditAction}>
                 <input name="eventId" type="hidden" value={eventId} />
                 <input name="sportId" type="hidden" value={sportId} />
@@ -351,7 +389,9 @@ export default async function ResultSportPage({
                   <input name="eventId" type="hidden" value={eventId} />
                   <input name="sportId" type="hidden" value={sportId} />
                   <button className="secondary-button" type="submit">
-                    Jätka sisestamist
+                    {data.sport.showLivePreliminary === true
+                      ? "Muuda"
+                      : "Jätka sisestamist"}
                   </button>
                 </form>
               </>
@@ -409,6 +449,7 @@ export default async function ResultSportPage({
                 sportId={sportId}
                 form={data.sport.form}
                 resultType={data.sport.resultType}
+                distanceUnit={data.sport.distanceUnit}
                 pointsSegmentsCount={data.sport.pointsSegmentsCount}
                 timeHasSeparateStart={data.sport.timeHasSeparateStart}
                 teamMinSize={data.sport.teamMinSize}
@@ -572,7 +613,9 @@ export default async function ResultSportPage({
                   eventId,
                   sportId,
                   resultType: data.sport.resultType,
+                  distanceUnit: data.sport.distanceUnit,
                   pointsSegmentsCount: data.sport.pointsSegmentsCount,
+                  combinedStages: data.sport.combinedStages,
                   timeHasSeparateStart: data.sport.timeHasSeparateStart,
                   editable: editing,
                   openToRepresentatives: data.sport.openToRepresentatives,
@@ -639,7 +682,11 @@ export default async function ResultSportPage({
                                   )
                                 : data.sport.resultType === "points_and_time"
                                   ? `${formatNumber(source.result.points)} · ${formatCentiseconds(source.result.elapsedCentiseconds)}`
-                                  : formatNumber(source.result.points);
+                                  : formatNumber(source.result.points) +
+                                    (source.result.points != null &&
+                                    data.sport.distanceUnit
+                                      ? ` ${data.sport.distanceUnit}`
+                                      : "");
                     const nonStop =
                       data.sport.resultType === "non_stop"
                         ? nonStopPoints(source.result)
@@ -711,7 +758,31 @@ export default async function ResultSportPage({
                             </span>
                           </>
                         ) : (
-                          <span>{resultText}</span>
+                          <span>
+                            {ranked.combinedScore ? (
+                              <>
+                                <strong>
+                                  {formatCombinedNumber(
+                                    ranked.combinedScore.totalTwice / 2,
+                                  )}{" "}
+                                  p
+                                </strong>
+                                {data.sport.combinedStages?.map(
+                                  (stage, index) => (
+                                    <small key={index}>
+                                      {combinedStageName(stage, index)}:{" "}
+                                      {combinedStageResultText(
+                                        stage,
+                                        ranked.combinedScore?.stages[index],
+                                      )}
+                                    </small>
+                                  ),
+                                )}
+                              </>
+                            ) : (
+                              resultText
+                            )}
+                          </span>
                         )}
                         <span>
                           {ranked.performancePoints == null

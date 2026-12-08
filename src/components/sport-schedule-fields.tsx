@@ -22,8 +22,10 @@ export function SportScheduleFields({
   });
 
   return (
-    <fieldset className="sport-schedule-fields span-two">
-      <legend>Spordiala toimumisaeg</legend>
+    <fieldset
+      className="sport-schedule-fields span-two"
+      aria-label="Spordiala toimumisaeg"
+    >
       <label>
         Algus
         <EstonianDateTimeInput
