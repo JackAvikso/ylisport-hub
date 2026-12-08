@@ -44,3 +44,5 @@ Kohalik lint, 225 testi ning tootmisbuild koos tüübikontrolliga läbisid. Test
 
 - Avalikus aktiivsusarvestuses kuvatakse kõrgkooli logo ilma nime kõrvaltekstita, vastavalt kohalikus vaates kasutatud kujule. Logo puudumisel kasutatakse kõrgkooli lühinime või täisnime.
 - Andmebaasimigratsiooni pole vaja.
+- PR #14 liideti main-i squash merge'iga: 887fbc246707e0d845791472b491180d44661465 (muudatuste commit c8833a2910d7171788445bc9e81cde4fa6000352). PR-i ja push'i CI käivitused 48168274840 ja 48168232751 läbisid.
+- Railway **Ylisport Hub Live / production / ylisport-hub** juurutus 44be1ff2-5f65-4acc-be39-fa706d1c642c jõudis olekusse SUCCESS. /api/health vastas status: ok, database: ok; /v/ylipall/aktiivsus vastas HTTP 200 ning selle HTML-is oli 12 logo-only elementi ja 0 koolinime kõrvalteksti.
