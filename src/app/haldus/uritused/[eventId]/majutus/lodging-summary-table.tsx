@@ -104,90 +104,102 @@ export function LodgingSummaryTable({
         </p>
       ) : null}
       <div className="simple-table lodging-school-summary">
-        <div className="simple-table-row simple-table-head">
-          <span>Kõrgkool (kokku kohti)</span>
-          <span>Majutuse tüüp</span>
-          <span>Hulk</span>
-          <span>Kohti</span>
-          <span>Täidetud</span>
-          <span>Hind</span>
-          <span className="lodging-summary-check-cell">Korras</span>
-        </div>
-        {visibleRows.flatMap((row) => {
-          const name = row.school.name + " (" + row.beds + ")";
-          const check =
-            row.school.id === "unassigned" ? null : (
-              <input
-                type="checkbox"
-                aria-label={row.school.name + ": korras"}
-                checked={checkedSchools.has(row.school.id)}
-                onChange={(event) =>
-                  markChecked(row.school.id, event.currentTarget.checked)
-                }
-              />
+        <table>
+          <thead>
+            <tr className="simple-table-head">
+              <th scope="col">Kõrgkool (kokku kohti)</th>
+              <th scope="col">Majutuse tüüp</th>
+              <th scope="col">Hulk</th>
+              <th scope="col">Kohti</th>
+              <th scope="col">Täidetud</th>
+              <th scope="col">Hind</th>
+              <th scope="col" className="lodging-summary-check-cell">
+                Korras
+              </th>
+            </tr>
+          </thead>
+          {visibleRows.map((row) => {
+            const { id, name } = row.school;
+            const schoolLabel = name + " (" + row.beds + ")";
+            const check =
+              id === "unassigned" ? null : (
+                <input
+                  type="checkbox"
+                  aria-label={name + ": korras"}
+                  checked={checkedSchools.has(id)}
+                  onChange={(event) =>
+                    markChecked(id, event.currentTarget.checked)
+                  }
+                />
+              );
+
+            return (
+              <tbody key={id}>
+                {row.typeRows.length ? (
+                  row.typeRows.map((typeRow, index) => (
+                    <tr key={typeRow.priceGroup}>
+                      {index === 0 ? (
+                        <th scope="rowgroup" rowSpan={row.typeRows.length}>
+                          {schoolLabel}
+                        </th>
+                      ) : null}
+                      <td>{typeRow.label}</td>
+                      <td>
+                        {typeRow.priceGroup === "house"
+                          ? typeRow.units + " maja / " + typeRow.rooms + " tuba"
+                          : typeRow.rooms + " tuba"}
+                      </td>
+                      <td>{typeRow.beds}</td>
+                      <td>
+                        {typeRow.filled}/{typeRow.beds}
+                      </td>
+                      <td>{euro(typeRow.total)}</td>
+                      <td className="lodging-summary-check-cell">
+                        {index === 0 ? check : null}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <th scope="rowgroup">{schoolLabel}</th>
+                    <td className="muted-text">
+                      {id === "unassigned"
+                        ? "Määramata tube ei ole"
+                        : id === "sponsor" || id === "organizer"
+                          ? "Tube ei ole määratud"
+                          : "Majutus määramata"}
+                    </td>
+                    <td>0 tuba</td>
+                    <td>0</td>
+                    <td>0/0</td>
+                    <td>{euro(0)}</td>
+                    <td className="lodging-summary-check-cell">{check}</td>
+                  </tr>
+                )}
+              </tbody>
             );
-          return row.typeRows.length
-            ? row.typeRows.map((typeRow, index) => (
-                <div
-                  className="simple-table-row"
-                  key={`${row.school.id}-${typeRow.priceGroup}`}
-                >
-                  <strong>{index === 0 ? name : ""}</strong>
-                  <span>{typeRow.label}</span>
-                  <span>
-                    {typeRow.priceGroup === "house"
-                      ? `${typeRow.units} maja / ${typeRow.rooms} tuba`
-                      : `${typeRow.rooms} tuba`}
-                  </span>
-                  <span>{typeRow.beds}</span>
-                  <span>
-                    {typeRow.filled}/{typeRow.beds}
-                  </span>
-                  <span>{euro(typeRow.total)}</span>
-                  <span className="lodging-summary-check-cell">
-                    {index === 0 ? check : null}
-                  </span>
-                </div>
-              ))
-            : [
-                <div
-                  className="simple-table-row"
-                  key={`${row.school.id}-empty`}
-                >
-                  <strong>{name}</strong>
-                  <span className="muted-text">
-                    {row.school.id === "unassigned"
-                      ? "Määramata tube ei ole"
-                      : row.school.id === "sponsor" ||
-                          row.school.id === "organizer"
-                        ? "Tube ei ole määratud"
-                        : "Majutus määramata"}
-                  </span>
-                  <span>0 tuba</span>
-                  <span>0</span>
-                  <span>0/0</span>
-                  <span>{euro(0)}</span>
-                  <span className="lodging-summary-check-cell">{check}</span>
-                </div>,
-              ];
-        })}
-        {visibleRows.length ? (
-          <div className="simple-table-row lodging-summary-total">
-            <strong>Kokku</strong>
-            <span>{schoolCount} kõrgkooli</span>
-            <span>
-              {visibleRows.reduce((sum, row) => sum + row.rooms, 0)} tuba
-            </span>
-            <span>{visibleRows.reduce((sum, row) => sum + row.beds, 0)}</span>
-            <span>
-              {visibleRows.reduce((sum, row) => sum + row.filled, 0)}/
-              {visibleRows.reduce((sum, row) => sum + row.beds, 0)}
-            </span>
-            <span>
-              {euro(visibleRows.reduce((sum, row) => sum + row.total, 0))}
-            </span>
-          </div>
-        ) : null}
+          })}
+          {visibleRows.length ? (
+            <tfoot>
+              <tr className="lodging-summary-total">
+                <th scope="row">Kokku</th>
+                <td>{schoolCount} kõrgkooli</td>
+                <td>
+                  {visibleRows.reduce((sum, row) => sum + row.rooms, 0)} tuba
+                </td>
+                <td>{visibleRows.reduce((sum, row) => sum + row.beds, 0)}</td>
+                <td>
+                  {visibleRows.reduce((sum, row) => sum + row.filled, 0)}/
+                  {visibleRows.reduce((sum, row) => sum + row.beds, 0)}
+                </td>
+                <td>
+                  {euro(visibleRows.reduce((sum, row) => sum + row.total, 0))}
+                </td>
+                <td />
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
       </div>
     </>
   );

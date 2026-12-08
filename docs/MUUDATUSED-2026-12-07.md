@@ -30,3 +30,9 @@ Väljalaske alus on GitHubi `main` seis `46c937a`. Kohalikus Dockeris prooviti r
 - Railway rakendab migratsioonid 0043–0046 automaatselt. Need lisavad korraldaja teadaande, aja järjestuse suuna, kombineeritud tulemuste väljad ja kauguse ühiku.
 
 Juurutatud rakenduse lähtekood on GitHubi commit `a763feb40b7fa98f03efd7d064a7164479cf7de2`. Railway productioni juurutuse ID on `67e660fa-a445-4770-ad96-a07b8a6f1dba`.
+
+### Majutuse ja dashboardi järelparandused
+
+- Tubade jaotuses on hinna jaoks ühise laiusega veerg, nii et kõrgkooli valikud on korruse kaupa ühel joonel.
+- Majutuse kokkuvõttes ulatub kõrgkooli nime ja kohtade koguarvu lahter üle kõigi selle kooli majutustüüpide ridade.
+- Ühisel dashboardil kuvatakse aktiivsusarvestuses ainult tingimustele vastavad kõrgkoolid. Tühjas „Populaarseimad alad“ kaardis kuvatakse „Spordialade tulemusi veel ei ole“.
