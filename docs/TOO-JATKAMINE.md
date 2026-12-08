@@ -30,3 +30,5 @@ Kohalik lint, 225 testi ning tootmisbuild koos tüübikontrolliga läbisid. Test
 
 - Individuaalsete ja võistkondlike spordialatulemuste tabelites kuvatakse olemasoleva kõrgkooli logo korral ainult logo. Logo puudumisel kuvatakse kõrgkooli täisnimi.
 - Muudatus ei vaja andmebaasimigratsiooni.
+- PR #10 liideti `main`-i squash merge'iga. Avaldatud `main` commit: `b5a8a9410e468f2af36cd558e4e03cc1996a3f2d` (muudatuste commit `e7a97c9f7ddb09075ed75606333e8cb08f54bdc7`). PR-i ja push'i CI käivitused `48159595469` ja `48159546802` läbisid.
+- Railway **Ylisport Hub Live / production / ylisport-hub** juurutus `bd7ffbdd-7adc-4de1-9b89-371e8ac32844` jõudis olekusse `SUCCESS`. `/api/health` vastas `status: ok`, `database: ok`; `/v/ylipall` vastas HTTP 200.
