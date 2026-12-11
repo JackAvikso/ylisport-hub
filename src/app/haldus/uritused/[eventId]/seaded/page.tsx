@@ -15,11 +15,7 @@ import {
   schoolCatalog,
   users,
 } from "@/db/schema";
-import {
-  ActivityMinimumForm,
-  DeleteEventForm,
-  EventSettingsForm,
-} from "./event-settings-form";
+import { DeleteEventForm, EventSettingsForm } from "./event-settings-form";
 import { CopyPublicLink } from "./copy-public-link";
 import { EventStatusControls } from "../event-status-controls";
 import { EventSchoolsForm } from "./event-schools-form";
@@ -108,7 +104,7 @@ export default async function EventSettingsPage({
       <header className="page-header">
         <div>
           <span className="eyebrow">ÜRITUS</span>
-          <h1>Üldandmed ja avalik aadress</h1>
+          <h1>Üldandmed</h1>
         </div>
       </header>
       {access.role === "director" ? (
@@ -128,11 +124,21 @@ export default async function EventSettingsPage({
               hourCycle: "h23",
             })}
           </p>
+          <p>
+            Aktiivsusarvestuse minimaalne osalejate arv:{" "}
+            <strong>{event.activityMinimumParticipants}</strong>
+          </p>
         </section>
       ) : event.status === "finished" ? (
-        <p className="form-error">
-          Üritus on lõpetatud. Üldandmete muutmiseks ava üritus uuesti.
-        </p>
+        <section className="data-panel">
+          <p className="form-error">
+            Üritus on lõpetatud. Üldandmete muutmiseks ava üritus uuesti.
+          </p>
+          <p>
+            Aktiivsusarvestuse minimaalne osalejate arv:{" "}
+            <strong>{event.activityMinimumParticipants}</strong>
+          </p>
+        </section>
       ) : (
         <EventSettingsForm
           event={event}
@@ -188,22 +194,6 @@ export default async function EventSettingsPage({
             );
           })}
         </div>
-      </section>
-      <section className="data-panel activity-minimum-panel">
-        <h2>Aktiivsusarvestus</h2>
-        <p>
-          Määra, mitu osalejat peab kõrgkoolil vähemalt olema, et ta kuuluks
-          aktiivsusarvestusse. Väiksema osalejate arvuga koolid kuvatakse
-          eraldi.
-        </p>
-        {access.role === "director" || event.status === "finished" ? (
-          <p>
-            Aktiivsusarvestuse minimaalne osalejate arv:{" "}
-            <strong>{event.activityMinimumParticipants}</strong>
-          </p>
-        ) : (
-          <ActivityMinimumForm event={event} />
-        )}
       </section>
       <section className="data-panel qr-panel">
         <div>

@@ -211,7 +211,9 @@ export async function createAwardsXlsx(
       "Aktiivsus",
       "Osaluskordi",
       "Osalejaid",
-      "Aktiivsuse üldarvestus",
+      ...(data.event.activityCoefficient !== 0
+        ? ["Aktiivsuse üldarvestus"]
+        : []),
     ]);
     styleHeader(sheet.getRow(1));
     for (const row of summaries.activityRanking.included)
@@ -223,7 +225,7 @@ export async function createAwardsXlsx(
         row.activity,
         row.participationCount,
         row.participantCount,
-        row.points,
+        ...(data.event.activityCoefficient !== 0 ? [row.points] : []),
       ]);
     sheet.addRow(["Väljaspool arvestust"]);
     sheet.getRow(sheet.rowCount).font = { bold: true };
@@ -236,7 +238,7 @@ export async function createAwardsXlsx(
         row.activity,
         row.participationCount,
         row.participantCount,
-        row.points,
+        ...(data.event.activityCoefficient !== 0 ? [row.points] : []),
       ]);
     sheet.columns = [
       { width: 12 },
@@ -389,7 +391,7 @@ export async function createAwardsDocx(
     for (const row of summaries.activityRanking.included)
       paragraphs.push(
         new Paragraph(
-          `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+          `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount}${data.event.activityCoefficient !== 0 ? ` | ${row.points}` : ""}`,
         ),
       );
     paragraphs.push(
@@ -401,7 +403,7 @@ export async function createAwardsDocx(
     for (const row of summaries.activityRanking.outside)
       paragraphs.push(
         new Paragraph(
-          `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+          `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount}${data.event.activityCoefficient !== 0 ? ` | ${row.points}` : ""}`,
         ),
       );
   }
@@ -583,13 +585,13 @@ export async function createAwardsPdf(
     });
     for (const row of summaries.activityRanking.included)
       line(
-        `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+        `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount}${data.event.activityCoefficient !== 0 ? ` | ${row.points}` : ""}`,
         { x: 52, size: 8 },
       );
     line("Valjaspool arvestust", { size: 10, strong: true });
     for (const row of summaries.activityRanking.outside)
       line(
-        `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount} | ${row.points}`,
+        `${formatSchoolActivityPlace(row)} | ${row.institutionName} | ${row.activity.toFixed(2)} | ${row.participationCount} | ${row.participantCount}${data.event.activityCoefficient !== 0 ? ` | ${row.points}` : ""}`,
         { x: 52, size: 8 },
       );
     y -= 8;

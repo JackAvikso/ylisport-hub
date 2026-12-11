@@ -3,6 +3,7 @@
 import { validGuestBirthDate } from "@/lodging/guest";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import {
   requireEventRegistrationEditor,
   requireEventAdmin,
@@ -49,6 +50,32 @@ export async function setLodgingOpenAction(formData: FormData) {
     .set({ representativeOpen: open, updatedAt: new Date() })
     .where(eq(lodgingSettings.eventId, eventId));
   revalidatePath(lodgingPath(eventId));
+}
+
+export async function setLodgingDeadlineAction(formData: FormData) {
+  const eventId = String(formData.get("eventId") ?? "");
+  await requireEventAdmin(eventId);
+  const clearDeadline = formData.get("clearDeadline") === "true";
+  const localDeadline = formData.get("deadlineLocal");
+  const [date, time] =
+    typeof localDeadline === "string" && localDeadline[10] === "T"
+      ? [localDeadline.slice(0, 10), localDeadline.slice(11)]
+      : [formData.get("deadline"), formData.get("deadlineTime")];
+  const deadline = z.iso.date().safeParse(date);
+  const deadlineTime = z.iso.time({ precision: -1 }).safeParse(time);
+  if (!clearDeadline && (!deadline.success || !deadlineTime.success)) return;
+  if (!(await isEventLodgingEnabled(eventId))) return;
+  await ensureEventLodging(eventId);
+  await getDatabase()
+    .update(lodgingSettings)
+    .set({
+      representativeDeadline: clearDeadline ? null : deadline.data,
+      representativeDeadlineTime: clearDeadline ? null : deadlineTime.data,
+      updatedAt: new Date(),
+    })
+    .where(eq(lodgingSettings.eventId, eventId));
+  revalidatePath(lodgingPath(eventId));
+  revalidatePath(`/haldus/uritused/${eventId}`);
 }
 
 export async function updateLodgingPricesAction(formData: FormData) {

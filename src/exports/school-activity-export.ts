@@ -20,28 +20,30 @@ const headers = [
 export function createSchoolActivityWorkbook(
   ranking: Ranking,
   minimumParticipants: number,
+  showPoints = true,
 ): ExcelJS.Workbook {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Ylisport Hub";
   const sheet = workbook.addWorksheet("Aktiivsusarvestus");
+  const columns = showPoints ? headers : headers.slice(0, -1);
   sheet.columns = [
     { width: 10 },
     { width: 32 },
     { width: 16 },
     { width: 17 },
     { width: 16 },
-    { width: 26 },
+    ...(showPoints ? [{ width: 26 }] : []),
   ];
   const section = (title: string, rows: SchoolActivityRankingRow[]) => {
     const titleRow = sheet.addRow([title]);
-    sheet.mergeCells(titleRow.number, 1, titleRow.number, headers.length);
+    sheet.mergeCells(titleRow.number, 1, titleRow.number, columns.length);
     titleRow.font = { bold: true, size: 14 };
     titleRow.fill = {
       type: "pattern",
       pattern: "solid",
       fgColor: { argb: "FF24C9C5" },
     };
-    const headerRow = sheet.addRow(headers);
+    const headerRow = sheet.addRow(columns);
     headerRow.font = { bold: true };
     for (const row of rows) {
       const dataRow = sheet.addRow([
@@ -52,7 +54,7 @@ export function createSchoolActivityWorkbook(
         row.activity,
         row.participationCount,
         row.participantCount,
-        row.points,
+        ...(showPoints ? [row.points] : []),
       ]);
       dataRow.getCell(3).numFmt = "0.00";
     }
@@ -75,6 +77,7 @@ export async function createSchoolActivityXlsx(
 export async function createSchoolActivityPdf(
   ranking: Ranking,
   minimumParticipants: number,
+  showPoints = true,
 ): Promise<ArrayBuffer> {
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -118,10 +121,17 @@ export async function createSchoolActivityPdf(
     });
     y -= 28;
     line(
-      ["Koht", "Korgkool", "Aktiivsus", "Osaluskordi", "Osalejaid", "Punktid"],
+      [
+        "Koht",
+        "Korgkool",
+        "Aktiivsus",
+        "Osaluskordi",
+        "Osalejaid",
+        ...(showPoints ? ["Punktid"] : []),
+      ],
       true,
     );
-    if (!rows.length) line(["", "Korgkoole ei ole.", "", "", "", ""]);
+    if (!rows.length) line(["", "Korgkoole ei ole."]);
     for (const row of rows)
       line([
         formatSchoolActivityPlace(row),
@@ -129,7 +139,7 @@ export async function createSchoolActivityPdf(
         row.activity.toFixed(2),
         String(row.participationCount),
         String(row.participantCount),
-        String(row.points),
+        ...(showPoints ? [String(row.points)] : []),
       ]);
     y -= 20;
   };

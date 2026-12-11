@@ -21,56 +21,6 @@ import { eventInputSchema } from "@/domain/event";
 
 export type EventSettingsState = { error?: string; success?: string };
 
-export async function updateActivityMinimumAction(
-  _previous: EventSettingsState,
-  formData: FormData,
-): Promise<EventSettingsState> {
-  const eventId = String(formData.get("eventId") ?? "");
-  const access = await requireEventAdmin(eventId);
-  const raw = String(formData.get("minimumParticipants") ?? "").trim();
-  if (!/^\d+$/.test(raw) || Number(raw) > 100000)
-    return {
-      error: "Osalejate alampiir peab olema täisarv vahemikus 0–100 000.",
-    };
-  const minimum = Number(raw);
-  const db = getDatabase();
-  const [event] = await db
-    .select({
-      status: events.status,
-      publicSlug: events.publicSlug,
-      activityMinimumParticipants: events.activityMinimumParticipants,
-    })
-    .from(events)
-    .where(eq(events.id, eventId))
-    .limit(1);
-  if (!event) return { error: "Üritust ei leitud." };
-  if (event.status === "finished")
-    return {
-      error: "Lõpetatud ürituse aktiivsusarvestuse alampiiri ei saa muuta.",
-    };
-  await db.transaction(async (tx) => {
-    await tx
-      .update(events)
-      .set({ activityMinimumParticipants: minimum, updatedAt: new Date() })
-      .where(eq(events.id, eventId));
-    await tx.insert(auditLogs).values({
-      eventId,
-      actorUserId: access.user.id,
-      action: "event.activity_minimum_updated",
-      entityType: "event",
-      entityId: eventId,
-      previousValue: {
-        activityMinimumParticipants: event.activityMinimumParticipants,
-      },
-      nextValue: { activityMinimumParticipants: minimum },
-    });
-  });
-  revalidatePath(`/haldus/uritused/${eventId}/seaded`);
-  revalidatePath(`/haldus/uritused/${eventId}/aruanded`);
-  revalidatePath(`/v/${event.publicSlug}/aktiivsus`);
-  return { success: "Aktiivsusarvestuse osalejate alampiir salvestatud." };
-}
-
 export async function updateEventSettingsAction(
   _previous: EventSettingsState,
   formData: FormData,
@@ -151,6 +101,27 @@ export async function updateEventSettingsAction(
     return {
       error: parsed.error.issues[0]?.message ?? "Kontrolli sisestatud andmeid.",
     };
+  const deadlineDate = formData.get("valuableParticipantDeadlineDate");
+  const deadlineTime = formData.get("valuableParticipantDeadlineTime");
+  let valuableParticipantDeadline = existing.valuableParticipantDeadline;
+  if (
+    parsed.data.allowValuableParticipant &&
+    (deadlineDate !== null || deadlineTime !== null)
+  ) {
+    valuableParticipantDeadline =
+      deadlineDate === "" && deadlineTime === ""
+        ? null
+        : parseEstonianDateTimeLocal(`${deadlineDate}T${deadlineTime}`);
+    if (
+      valuableParticipantDeadline &&
+      !Number.isFinite(valuableParticipantDeadline.getTime())
+    )
+      return {
+        error:
+          "Sisesta väärtusliku osaleja valimise tähtaja kuupäev ja kellaaeg.",
+      };
+  }
+
   const eventSports = await db
     .select({ name: sports.name, startsAt: sports.startsAt })
     .from(sports)
@@ -199,6 +170,7 @@ export async function updateEventSettingsAction(
       .update(events)
       .set({
         ...parsed.data,
+        valuableParticipantDeadline,
         lodgingEnabled,
         lodgingCatalogId,
         description: parsed.data.description ?? null,
@@ -232,9 +204,12 @@ export async function updateEventSettingsAction(
         endsAt: existing.endsAt,
         logoChanged: false,
         themeColor: existing.themeColor,
+        valuableParticipantDeadline: existing.valuableParticipantDeadline,
+        activityMinimumParticipants: existing.activityMinimumParticipants,
       },
       nextValue: {
         ...parsed.data,
+        valuableParticipantDeadline,
         lodgingEnabled,
         lodgingCatalogId,
         logoChanged: logoPath !== existing.logoPath,
@@ -244,6 +219,7 @@ export async function updateEventSettingsAction(
   revalidatePath(`/haldus/uritused/${eventId}`);
   revalidatePath(`/haldus/uritused/${eventId}`, "layout");
   revalidatePath(`/haldus/uritused/${eventId}/seaded`);
+  revalidatePath(`/haldus/uritused/${eventId}/aruanded`);
   revalidatePath(`/v/${existing.publicSlug}`);
   revalidatePath(`/v/${existing.publicSlug}`, "layout");
   revalidatePath(`/v/${parsed.data.publicSlug}`);

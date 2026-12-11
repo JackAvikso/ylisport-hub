@@ -27,7 +27,7 @@ export const eventInputSchema = z
     individualPodiumTopEnabled: z.boolean().optional(),
     activityCoefficient: z.coerce
       .number()
-      .refine((v) => [12, 24, 36].includes(v))
+      .refine((v) => [0, 12, 24, 36].includes(v))
       .default(24),
     activityMinimumParticipants: z.coerce
       .number()

@@ -500,7 +500,10 @@ export default async function AwardsPage({
             }
             title="Aktiivsusarvestus"
           >
-            <AwardActivityRanking summary={summaries} />
+            <AwardActivityRanking
+              summary={summaries}
+              showPoints={data.event.activityCoefficient !== 0}
+            />
           </AwardAccordion>
         ) : null}
       </AwardReviewBoard>

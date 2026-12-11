@@ -84,6 +84,9 @@ export function ManagementSidebar({
                   ...(can(current.role, "lodging:view")
                     ? [item(`${base}/majutus`, "Majutus")]
                     : []),
+                  ...(current.role === "admin"
+                    ? [item(`${base}/arveldamine`, "Arveldamine")]
+                    : []),
                   item(`${base}/seaded`, "Ürituse seaded"),
                   item(`${base}/kasutajad`, "Ürituse kasutajate haldus"),
                 ]

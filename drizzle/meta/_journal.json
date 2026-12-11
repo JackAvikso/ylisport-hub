@@ -337,6 +337,34 @@
       "when": 1796756014394,
       "tag": "0047_rector_double_points",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796989508619,
+      "tag": "0048_lodging_representative_deadline",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796989807986,
+      "tag": "0049_lodging_representative_deadline_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796992256442,
+      "tag": "0050_valuable_participant_deadline",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796993671756,
+      "tag": "0051_event_billing",
+      "breakpoints": true
     }
   ]
 }

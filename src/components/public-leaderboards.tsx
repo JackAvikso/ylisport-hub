@@ -3,8 +3,10 @@ import type { MedalLeader } from "@/reports/medal-ranking";
 import type { rankActivityWinners } from "@/awards/service";
 export function MedalLeaderboard({
   leaders,
+  logoOnly = false,
 }: {
   leaders: Record<"M" | "N", MedalLeader[]>;
+  logoOnly?: boolean;
 }) {
   return (
     <div className="medal-leaderboard">
@@ -39,7 +41,11 @@ export function MedalLeaderboard({
                         <td>{leader.externalId}</td>
                         <td>{leader.fullName}</td>
                         <td>
-                          <SchoolName name={leader.institutionName} />
+                          <SchoolName
+                            name={leader.institutionName}
+                            logoOnly={logoOnly}
+                            fullNameFallback
+                          />
                         </td>
                         <td>{leader.gold}</td>
                         <td>{leader.silver}</td>
@@ -63,8 +69,10 @@ export function MedalLeaderboard({
 }
 export function ActivityLeaderboard({
   leaders,
+  logoOnly = false,
 }: {
   leaders: Record<"M" | "N", ReturnType<typeof rankActivityWinners>>;
+  logoOnly?: boolean;
 }) {
   return (
     <div className="public-activity-top">
@@ -95,7 +103,11 @@ export function ActivityLeaderboard({
                         <td>{participant.externalId}</td>
                         <td>{participant.fullName}</td>
                         <td>
-                          <SchoolName name={participant.institutionName} />
+                          <SchoolName
+                            name={participant.institutionName}
+                            logoOnly={logoOnly}
+                            fullNameFallback
+                          />
                         </td>
                         <td>
                           <strong>{participant.total}</strong>

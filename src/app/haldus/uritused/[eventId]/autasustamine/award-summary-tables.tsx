@@ -36,11 +36,14 @@ export function AwardPerformanceTable({
 
 export function AwardActivityRanking({
   summary,
+  showPoints,
 }: {
   summary: AwardSummaryData;
+  showPoints: boolean;
 }) {
   return (
     <SchoolActivityRanking
+      showPoints={showPoints}
       included={summary.activityRanking.included}
       outside={summary.activityRanking.outside}
       minimumParticipants={summary.minimumParticipants}

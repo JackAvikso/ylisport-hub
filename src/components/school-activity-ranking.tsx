@@ -10,9 +10,11 @@ const activityFormat = new Intl.NumberFormat("et-EE", {
 function RankingTable({
   rows,
   emptyMessage,
+  showPoints,
 }: {
   rows: SchoolActivityRankingRow[];
   emptyMessage: string;
+  showPoints: boolean;
 }) {
   if (!rows.length) return <p className="empty-state">{emptyMessage}</p>;
   return (
@@ -25,7 +27,7 @@ function RankingTable({
             <th scope="col">Aktiivsus</th>
             <th scope="col">Osaluskordi</th>
             <th scope="col">Osalejaid</th>
-            <th scope="col">Aktiivsuse üldarvestus</th>
+            {showPoints ? <th scope="col">Aktiivsuse üldarvestus</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -40,9 +42,11 @@ function RankingTable({
               </td>
               <td>{row.participationCount}</td>
               <td>{row.participantCount}</td>
-              <td>
-                <strong>{row.points}</strong>
-              </td>
+              {showPoints ? (
+                <td>
+                  <strong>{row.points}</strong>
+                </td>
+              ) : null}
             </tr>
           ))}
         </tbody>
@@ -56,11 +60,13 @@ export function SchoolActivityRanking({
   outside,
   minimumParticipants,
   showMinimumNote = true,
+  showPoints = true,
 }: {
   included: SchoolActivityRankingRow[];
   outside: SchoolActivityRankingRow[];
   minimumParticipants: number;
   showMinimumNote?: boolean;
+  showPoints?: boolean;
 }) {
   return (
     <div className="activity-ranking">
@@ -78,6 +84,7 @@ export function SchoolActivityRanking({
         <RankingTable
           emptyMessage="Alampiirile vastavaid kõrgkoole ei ole."
           rows={included}
+          showPoints={showPoints}
         />
       </section>
       {outside.length > 0 ? (
@@ -94,6 +101,7 @@ export function SchoolActivityRanking({
           <RankingTable
             emptyMessage="Kõik kõrgkoolid on arvestuses."
             rows={outside}
+            showPoints={showPoints}
           />
         </section>
       ) : null}

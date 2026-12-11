@@ -115,7 +115,7 @@ export default async function PublicPerformancePage({
           </div>
         ) : null}
         {view === "medals" ? (
-          <MedalLeaderboard leaders={leaders} />
+          <MedalLeaderboard leaders={leaders} logoOnly />
         ) : report ? (
           <SchoolReportTable
             columns={report.columns}

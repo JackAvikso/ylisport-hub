@@ -142,12 +142,13 @@ export default async function PublicActivityPage({
               minimumParticipants={event.activityMinimumParticipants}
               outside={ranking.outside}
               showMinimumNote={false}
+              showPoints={event.activityCoefficient !== 0}
             />
           ) : (
             <p>Kõrgkoolide aktiivsusarvestust ei ole veel avaldatud.</p>
           )
         ) : view === "top" ? (
-          <ActivityLeaderboard leaders={leaders} />
+          <ActivityLeaderboard leaders={leaders} logoOnly />
         ) : (
           <SchoolReportTable
             logoOnly

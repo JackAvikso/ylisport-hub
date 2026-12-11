@@ -1,0 +1,1 @@
+ALTER TABLE "lodging_settings" ADD COLUMN "representative_deadline" date;

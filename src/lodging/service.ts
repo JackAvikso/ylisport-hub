@@ -11,7 +11,11 @@ import {
   lodgingSettings,
   lodgingUnits,
 } from "@/db/schema";
-import { defaultLodgingCatalog } from "./catalog";
+import {
+  defaultLodgingCatalog,
+  extraBedPriceCents,
+  type LodgingPriceGroup,
+} from "./catalog";
 
 export async function ensureLodgingCatalog() {
   const db = getDatabase();
@@ -136,6 +140,31 @@ export function effectiveBookingPrice(input: {
     (input.wantsThursday ? base + Math.round(base / 2) : base) +
     (input.extraBedCents ?? 0)
   );
+}
+
+export function priceEventLodgingBooking(
+  booking: Pick<
+    typeof lodgingBookings.$inferSelect,
+    "roomId" | "priceOverrideCents" | "wantsThursday" | "organizerAssigned"
+  >,
+  bookingRooms: Array<
+    Pick<typeof lodgingRooms.$inferSelect, "id" | "priceGroup">
+  >,
+  priceMap: ReadonlyMap<LodgingPriceGroup, number>,
+  extraBedRoomIds: ReadonlySet<string>,
+) {
+  const group = booking.roomId
+    ? (bookingRooms[0]?.priceGroup ?? "house")
+    : "house";
+  return effectiveBookingPrice({
+    priceOverrideCents: booking.priceOverrideCents,
+    groupPriceCents: priceMap.get(group) ?? 0,
+    wantsThursday: booking.wantsThursday,
+    organizerAssigned: booking.organizerAssigned,
+    extraBedCents:
+      bookingRooms.filter((room) => extraBedRoomIds.has(room.id)).length *
+      extraBedPriceCents,
+  });
 }
 
 export async function getEventLodgingInventory(eventId: string) {
