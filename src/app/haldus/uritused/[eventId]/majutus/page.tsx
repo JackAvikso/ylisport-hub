@@ -455,18 +455,27 @@ export default async function LodgingPage({
           : "staff-lodging-content"
       }
     >
-      <p className="form-note">
-        Majutuse alusnimekiri: {inventory.catalog?.name}
-      </p>
+      {access.role !== "representative" ? (
+        <p className="form-note">
+          Majutuse alusnimekiri: {inventory.catalog?.name}
+        </p>
+      ) : null}
       <header className="page-header lodging-page-header">
         <div>
           <span className="eyebrow">MAJUTUS</span>
           <h1>Majutus</h1>
-          {access.role === "representative" ? (
-            <p>Täida oma kõrgkoolile määratud tubade ööbijate nimed.</p>
-          ) : null}
         </div>
         <div className="header-actions">
+          {access.role === "representative" ? (
+            <article
+              className={`representative-lodging-pending-count ${
+                availableBeds > filledBeds ? "is-pending" : "is-complete"
+              }`}
+            >
+              <strong>{Math.max(availableBeds - filledBeds, 0)}</strong>
+              <span>Täitmata kohta</span>
+            </article>
+          ) : null}
           <span
             className={`state ${settings.representativeOpen ? "state-ok" : "state-draft"}`}
           >
@@ -489,16 +498,7 @@ export default async function LodgingPage({
         <section
           className={`summary-grid lodging-summary-grid${access.role === "representative" ? " lodging-summary-grid-single" : ""}`}
         >
-          {access.role === "representative" ? (
-            <article
-              className={
-                availableBeds > filledBeds ? "is-pending" : "is-complete"
-              }
-            >
-              <strong>{Math.max(availableBeds - filledBeds, 0)}</strong>
-              <span>Täitmata kohta</span>
-            </article>
-          ) : (
+          {access.role !== "representative" ? (
             <>
               <article>
                 <strong>{unassignedBookings.length}</strong>
@@ -521,7 +521,7 @@ export default async function LodgingPage({
                 <span>Täitmata kohta</span>
               </article>
             </>
-          )}
+          ) : null}
         </section>
       ) : null}
 

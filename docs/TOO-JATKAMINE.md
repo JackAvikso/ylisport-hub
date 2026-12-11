@@ -1,5 +1,12 @@
 # Ylisport Hubi töö jätkamine
 
+## Dashboardi vaated 11.12.2026
+
+- Esindaja majutusvaates ei kuvata majutuse alusnimekirja nime ega juhendteksti. Täitmata kohtade arv asub päises enne sisestamise olekut.
+- Dashboardi ajakava pealkirjad on „Järgmisena algamas“ ja „Viimati avaldatud“. Populaarsemate alade loendis kuvatakse TOP 3. Kui tulemusi pole veel avaldatud, kasutab järgmisena algavate alade loend kogu olemasolevat kaardiruumi.
+- Tühjade medalitabelite teade on „Avaldatud tulemusi veel ei ole.“ Aktiivsus- ja tulemusarvestuse tühja vaate teade on „Tulemusi veel ei ole.“ Tulemusarvestuse nullsummasid ei kuvata, kui ühtegi tulemust pole.
+- Muudatused on kohalikus harus `security/2026-12-11-next-zod`; GitHubi ja Railway avaldamise seis on dokumenteeritud [avaldamise töövoos](AVALDAMISE-TOOVOOG.md#11122026-dashboardi-vaadete-parandused).
+
 ## Kohalik turvauuendus 11.12.2026
 
 - Haru `security/2026-12-11-next-zod` põhineb GitHubi main-haru commit'il `a5abe67880ba03f1ef0320136fa26602c3bbc7a4`. Uuendus on kohalik, avaldamine käib kasutaja korraldusel.

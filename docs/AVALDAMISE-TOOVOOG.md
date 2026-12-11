@@ -72,3 +72,12 @@ Rakenduse muudatuste ülevaade on [jätkamisjuhendis](TOO-JATKAMINE.md). Väljal
 - Railway **Ylisport Hub Live / production / ylisport-hub** juurutus `b4df5645-23fe-4f2d-8f66-82d29bdc65b8` jõudis olekusse `SUCCESS`. Lähtekood pakiti kontrollitud GitHubi commit'ist.
 - `/api/health` vastas `status: ok` ja `database: ok`. Sisselogimine, avalikud Ylipalli tulemused, aktiivsusarvestus ja dashboard vastasid HTTP 200.
 - Individuaalse aktiivsuse TOP-is kontrolliti 38 logo ja individuaalsete poodiumite TOP-is 46 logo. Mõlemas tabelis oli logode kõrval 0 nimeteksti. Productioni andmebaasis kinnitati kuue uue veeru ja laekumiste tabeli olemasolu.
+
+## 11.12.2026 dashboardi vaadete parandused
+
+Kohalikus harus `security/2026-12-11-next-zod` on uuendatud esindaja majutusvaate päist ning dashboardi tühiteateid ja kokkuvõtteid. Muudatused ei vaja andmebaasimigratsiooni.
+
+- Majutusvaates peidetakse esindajalt alusnimekirja nimi ja juhendtekst; täitmata kohtade arv on sisestamise oleku kõrval.
+- Dashboardi ajakava pealkirjad on „Järgmisena algamas“ ja „Viimati avaldatud“. Populaarseimate alade loend kuvab TOP 3. Kui avaldatud tulemusi pole, täidab järgmiste alade loend olemasoleva ruumi.
+- Tühjade medaliteate tekst on „Avaldatud tulemusi veel ei ole.“ Aktiivsus- ja tulemusarvestuse tühiteade on „Tulemusi veel ei ole.“ Tulemusarvestuses ei kuvata nullsummasid enne tulemuste tekkimist.
+- Avaldamine GitHubi ja Railway productionisse on pooleli. Enne väljalaset kontrolli GitHubi `main`-i hetkeseisu, säilita turvauuenduse commit ning järgi ülaltoodud tüübikontrolli, tootmisbuildi ja live'i tervisekontrolli samme.

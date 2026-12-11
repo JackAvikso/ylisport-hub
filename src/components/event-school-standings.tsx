@@ -28,6 +28,8 @@ export function EventSchoolStandings({
 }) {
   const { activityRanking, performanceRows } = summary;
   const activityRows = activityRanking?.included ?? [];
+  const hasPerformanceResults =
+    performanceRows?.some((row) => row.total !== 0) ?? false;
   return (
     <div className="event-overview-charts">
       <section
@@ -72,7 +74,7 @@ export function EventSchoolStandings({
             </table>
           </div>
         ) : (
-          <p>Aktiivsusarvestuses pole veel kõrgkoole.</p>
+          <p>Tulemusi veel ei ole.</p>
         )}
       </section>
       <section
@@ -82,7 +84,7 @@ export function EventSchoolStandings({
         <h2 id="event-overview-performance">Tulemusarvestus</h2>
         {performanceRows === null ? (
           <p>Tulemusarvestust ei ole veel avaldatud.</p>
-        ) : performanceRows.length ? (
+        ) : hasPerformanceResults ? (
           <table
             aria-labelledby="event-overview-performance"
             className="event-overview-standings"
@@ -109,7 +111,7 @@ export function EventSchoolStandings({
             </tbody>
           </table>
         ) : (
-          <p>Kõrgkoole pole veel lisatud.</p>
+          <p>Tulemusi veel ei ole.</p>
         )}
       </section>
     </div>
