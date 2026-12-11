@@ -32,13 +32,13 @@
     "drizzle-orm": "0.45.2",
     "exceljs": "latest",
     "jose": "6.2.12",
-    "next": "16.3.5",
+    "next": "16.5.1",
     "pdf-lib": "^1.17.1",
     "postgres": "latest",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
@@ -48,7 +48,7 @@
     "@types/react-dom": "latest",
     "drizzle-kit": "0.31.10",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.1",
     "prettier": "^3.9.8",
     "tsx": "4.23.13",
     "typescript": "^6.0.3",
