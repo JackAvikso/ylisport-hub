@@ -1,5 +1,12 @@
 # Kohaliku arenduse ja avaldamise kokkulepe
 
+## 11.12.2026 esindaja majutusvormi parandus
+
+- Esindaja majutusvormi salvestus käivitub ainult nupu „Salvesta“ vajutamisel. Kompaktne õnnestumisteade ei kasvata vormikaarti; vähendati väljade vahesid ja eemaldati salvestusnupu tume ääris.
+- Osaliselt täidetud tubades kuvatakse „Ööbijad lisamata“ ka siis, kui vähemalt üks nimi on olemas. Andmebaasimigratsiooni pole vaja.
+- Kohalikud kontrollid: `pnpm typecheck`, `pnpm test` (225 testi läbis, 35 vahele jäetud) ja `pnpm build` läbisid. Muudatus põhineb main-commit'il `9018817808042c05683f18a5b9e9362ec4aa7929` ning selle PR ja Railway juurutuse tunnused lisatakse pärast avaldamist.
+- Kasutaja andis selgesõnalise korralduse lisada see muudatus käimasolevasse väljalaskesse. Railway juurutus ootab autentitud Railway CLI või muud lubatud juurutusviisi kättesaadavust.
+
 ## Kehtiv töövoog
 
 1. **Alusta GitHubi `main`-harust.** Too privaatsest repositooriumist `JackAvikso/ylisport-hub` värske `main` ja alusta muudatust selle seisu pealt. Säilita olemasolevad kohalikud muudatused ja seaded.

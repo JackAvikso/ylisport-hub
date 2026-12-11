@@ -8268,7 +8268,8 @@ legend {
 }
 
 .representative-lodging-content .lodging-room-form {
-  padding: 18px;
+  padding: 14px 18px;
+  gap: 8px 14px;
   border: 1px solid #dedede;
   border-radius: 4px;
 }
@@ -8286,9 +8287,18 @@ legend {
 .representative-lodging-content .lodging-room-form .secondary-button {
   color: #111;
   background: var(--green);
-  border: 1px solid #111;
+  border: 0;
   border-radius: 3px;
   box-shadow: none;
+}
+
+.representative-lodging-content .lodging-room-form .lodging-save-success {
+  justify-self: start;
+  margin: 0;
+  padding: 2px 0;
+  background: transparent;
+  border: 0;
+  font-size: 0.78rem;
 }
 
 .representative-portal .lodging-unit-occupancy.representative-lodging-unit {
@@ -8456,6 +8466,14 @@ legend {
 .lodging-room-accordion .lodging-info-field textarea {
   min-height: 42px;
   resize: vertical;
+}
+
+.lodging-room-accordion .lodging-room-form {
+  row-gap: 8px;
+}
+
+.lodging-room-accordion .lodging-room-form .lodging-info-field {
+  margin-top: 0;
 }
 
 .representative-portal .registration-sport-tabs {

@@ -1011,6 +1011,7 @@ export default async function LodgingPage({
                           editable={canAdminEdit || canRepresentativeEdit}
                           eventId={eventId}
                           expanded={focusedRoomView}
+                          manualSave={focusedRoomView}
                           extraBed={roomDetails?.extraBed ?? false}
                           guests={roomGuests}
                           birthDates={roomBirthDates}
@@ -1043,7 +1044,9 @@ export default async function LodgingPage({
                                 <strong>{lodgingRoomName(room)}</strong>
                                 <small>
                                   {room.roomType} ·{" "}
-                                  {roomGuestNames || (
+                                  {roomGuestNames ? (
+                                    <>{roomGuestNames}</>
+                                  ) : (
                                     <span className="lodging-room-missing-guests">
                                       Ööbijad lisamata
                                     </span>
@@ -1070,7 +1073,15 @@ export default async function LodgingPage({
                               <span
                                 className={`lodging-room-occupancy ${roomIsFull ? "is-complete" : ""}`}
                               >
-                                {roomFilledCount}/{roomSlots}
+                                {access.role === "representative" &&
+                                !roomIsFull ? (
+                                  <span className="lodging-room-missing-guests">
+                                    Ööbijad lisamata · {roomFilledCount}/
+                                    {roomSlots}
+                                  </span>
+                                ) : (
+                                  `${roomFilledCount}/${roomSlots}`
+                                )}
                               </span>
                               <span
                                 className="lodging-room-chevron"

@@ -15,6 +15,7 @@ export function LodgingRoomForm({
   wantsThursday,
   editable,
   expanded = false,
+  manualSave = false,
 }: {
   eventId: string;
   bookingId: string;
@@ -27,6 +28,7 @@ export function LodgingRoomForm({
   wantsThursday: boolean;
   editable: boolean;
   expanded?: boolean;
+  manualSave?: boolean;
 }) {
   const [guestNames, setGuestNames] = useState(guests);
   const [guestBirthDates, setGuestBirthDates] = useState(birthDates);
@@ -111,14 +113,16 @@ export function LodgingRoomForm({
       ref={formRef}
       onSubmit={(event) => {
         event.preventDefault();
+        setState({});
         void save();
       }}
       className="lodging-room-form"
       onBlur={(event) => {
         if (
-          event.target instanceof HTMLTextAreaElement ||
-          (event.target instanceof HTMLInputElement &&
-            event.target.type !== "checkbox")
+          !manualSave &&
+          (event.target instanceof HTMLTextAreaElement ||
+            (event.target instanceof HTMLInputElement &&
+              event.target.type !== "checkbox"))
         )
           void save();
       }}
@@ -222,7 +226,10 @@ export function LodgingRoomForm({
           disabled={!editable}
           name="wantsThursday"
           type="checkbox"
-          onChange={() => void save()}
+          onChange={() => {
+            setState({});
+            if (!manualSave) void save();
+          }}
         />
         {expanded ? "Saabumine neljapäeval" : "Soovin tulla neljapäeval"}
       </label>
@@ -237,7 +244,10 @@ export function LodgingRoomForm({
         </p>
       ) : null}
       {state.success ? (
-        <p className="form-success" role="status">
+        <p
+          className={`form-success${manualSave ? " lodging-save-success" : ""}`}
+          role="status"
+        >
           {state.success}
         </p>
       ) : null}

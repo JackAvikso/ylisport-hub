@@ -1,5 +1,12 @@
 # Ylisport Hubi töö jätkamine
 
+## Esindaja majutusvorm 11.12.2026
+
+- Esindaja majutusvorm salvestab muudatused ainult nupu „Salvesta“ vajutamisel. Roheline õnnestumisteade on kompaktne ega suurenda vormikaarti; lisainfo ja ööbijate väljade vahe on vähendatud ning salvestusnupul puudub tume ääris.
+- Osaliselt täidetud toa juures kuvatakse „Ööbijad lisamata“ ka siis, kui vähemalt ühe ööbija nimi on juba sisestatud. Täielikult nime ja sünniajaga täidetud tubade loendur jääb muutmata.
+- Andmebaasimigratsiooni pole vaja. Lokaalne tüübikontroll, 225 testi ja tootmisbuild läbisid. Muudatus on harus `release/2026-12-11-representative-lodging`, mis põhineb `origin/main` commit'il `9018817808042c05683f18a5b9e9362ec4aa7929`.
+- GitHubi PR-i ja Railway productioni juurutuse seis täiendatakse pärast väljalaset. Railway juurutuse autoriseerimine on olemas, kuid CLI sisselogimine pole töökeskkonnas saadaval.
+
 ## Dashboardi vaated 11.12.2026
 
 - Esindaja majutusvaates ei kuvata majutuse alusnimekirja nime ega juhendteksti. Täitmata kohtade arv asub päises enne sisestamise olekut.
