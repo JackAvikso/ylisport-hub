@@ -4,8 +4,9 @@
 
 - Esindaja majutusvormi salvestus käivitub ainult nupu „Salvesta“ vajutamisel. Kompaktne õnnestumisteade ei kasvata vormikaarti; vähendati väljade vahesid ja eemaldati salvestusnupu tume ääris.
 - Osaliselt täidetud tubades kuvatakse „Ööbijad lisamata“ ka siis, kui vähemalt üks nimi on olemas. Andmebaasimigratsiooni pole vaja.
-- Kohalikud kontrollid: `pnpm typecheck`, `pnpm test` (225 testi läbis, 35 vahele jäetud) ja `pnpm build` läbisid. Muudatus põhineb main-commit'il `9018817808042c05683f18a5b9e9362ec4aa7929` ning selle PR ja Railway juurutuse tunnused lisatakse pärast avaldamist.
-- Kasutaja andis selgesõnalise korralduse lisada see muudatus käimasolevasse väljalaskesse. Railway juurutus ootab autentitud Railway CLI või muud lubatud juurutusviisi kättesaadavust.
+- Kohalikud kontrollid: `pnpm typecheck`, `pnpm test` (225 testi läbis, 35 vahele jäetud) ja `pnpm build` läbisid. PR #20 liideti GitHubi `main`-harusse squash commit'iga `a1b6e7ed3d0b544553ebb1fb0fd4d2c91e78a9f7`; PR-i kontrollid läbisid.
+- Railway **Ylisport Hub Live / production / ylisport-hub** juurutus `e906db5a-419a-47d3-8a88-95eaf1bc44b4` jõudis olekusse `Active` ning kasutab commit'i `a1b6e7ed3d0b544553ebb1fb0fd4d2c91e78a9f7`.
+- `/api/health` vastas `status: ok`, `database: ok`. Productioni juurutus ja tervisekontroll kinnitati 11.12.2026.
 
 ## Kehtiv töövoog
 
@@ -82,9 +83,9 @@ Rakenduse muudatuste ülevaade on [jätkamisjuhendis](TOO-JATKAMINE.md). Väljal
 
 ## 11.12.2026 dashboardi vaadete parandused
 
-Kohalikus harus `security/2026-12-11-next-zod` on uuendatud esindaja majutusvaate päist ning dashboardi tühiteateid ja kokkuvõtteid. Muudatused ei vaja andmebaasimigratsiooni.
+PR #19 liideti GitHubi `main`-harusse commit'iga `9018817808042c05683f18a5b9e9362ec4aa7929`. Sellega avaldatud muudatused sisalduvad PR #20 järgses productioni versioonis. Andmebaasimigratsiooni pole vaja.
 
 - Majutusvaates peidetakse esindajalt alusnimekirja nimi ja juhendtekst; täitmata kohtade arv on sisestamise oleku kõrval.
 - Dashboardi ajakava pealkirjad on „Järgmisena algamas“ ja „Viimati avaldatud“. Populaarseimate alade loend kuvab TOP 3. Kui avaldatud tulemusi pole, täidab järgmiste alade loend olemasoleva ruumi.
 - Tühjade medaliteate tekst on „Avaldatud tulemusi veel ei ole.“ Aktiivsus- ja tulemusarvestuse tühiteade on „Tulemusi veel ei ole.“ Tulemusarvestuses ei kuvata nullsummasid enne tulemuste tekkimist.
-- Avaldamine GitHubi ja Railway productionisse on pooleli. Enne väljalaset kontrolli GitHubi `main`-i hetkeseisu, säilita turvauuenduse commit ning järgi ülaltoodud tüübikontrolli, tootmisbuildi ja live'i tervisekontrolli samme.
+- PR #19 CI läbis ning selle muudatused avaldati productionis koos PR #20-ga. PR #20 commit ja Railway juurutuse tunnused on toodud ülal.

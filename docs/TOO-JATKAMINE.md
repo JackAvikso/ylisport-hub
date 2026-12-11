@@ -5,14 +5,14 @@
 - Esindaja majutusvorm salvestab muudatused ainult nupu „Salvesta“ vajutamisel. Roheline õnnestumisteade on kompaktne ega suurenda vormikaarti; lisainfo ja ööbijate väljade vahe on vähendatud ning salvestusnupul puudub tume ääris.
 - Osaliselt täidetud toa juures kuvatakse „Ööbijad lisamata“ ka siis, kui vähemalt ühe ööbija nimi on juba sisestatud. Täielikult nime ja sünniajaga täidetud tubade loendur jääb muutmata.
 - Andmebaasimigratsiooni pole vaja. Lokaalne tüübikontroll, 225 testi ja tootmisbuild läbisid. Muudatus on harus `release/2026-12-11-representative-lodging`, mis põhineb `origin/main` commit'il `9018817808042c05683f18a5b9e9362ec4aa7929`.
-- GitHubi PR-i ja Railway productioni juurutuse seis täiendatakse pärast väljalaset. Railway juurutuse autoriseerimine on olemas, kuid CLI sisselogimine pole töökeskkonnas saadaval.
+- PR #20 liideti GitHubi `main`-harusse squash commit'iga `a1b6e7ed3d0b544553ebb1fb0fd4d2c91e78a9f7`. Railway productioni juurutus `e906db5a-419a-47d3-8a88-95eaf1bc44b4` on aktiivne; `/api/health` vastas `status: ok`, `database: ok`.
 
 ## Dashboardi vaated 11.12.2026
 
 - Esindaja majutusvaates ei kuvata majutuse alusnimekirja nime ega juhendteksti. Täitmata kohtade arv asub päises enne sisestamise olekut.
 - Dashboardi ajakava pealkirjad on „Järgmisena algamas“ ja „Viimati avaldatud“. Populaarsemate alade loendis kuvatakse TOP 3. Kui tulemusi pole veel avaldatud, kasutab järgmisena algavate alade loend kogu olemasolevat kaardiruumi.
 - Tühjade medalitabelite teade on „Avaldatud tulemusi veel ei ole.“ Aktiivsus- ja tulemusarvestuse tühja vaate teade on „Tulemusi veel ei ole.“ Tulemusarvestuse nullsummasid ei kuvata, kui ühtegi tulemust pole.
-- Muudatused on kohalikus harus `security/2026-12-11-next-zod`; GitHubi ja Railway avaldamise seis on dokumenteeritud [avaldamise töövoos](AVALDAMISE-TOOVOOG.md#11122026-dashboardi-vaadete-parandused).
+- PR #19 liideti GitHubi `main`-harusse commit'iga `9018817808042c05683f18a5b9e9362ec4aa7929`. Muudatused sisalduvad PR #20 järgses productioni versioonis; juurutuse ja tervisekontrolli andmed on [avaldamise töövoos](AVALDAMISE-TOOVOOG.md#11122026-dashboardi-vaadete-parandused).
 
 ## Kohalik turvauuendus 11.12.2026
 
