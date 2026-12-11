@@ -150,12 +150,14 @@ export function PublicResultTable({
   rowIds,
   rowIdPrefix = "participant",
   selectedCategory,
+  status,
 }: {
   data: NonNullable<SportResultData>;
   compact?: boolean;
   rowIds?: string[];
   rowIdPrefix?: string;
   selectedCategory?: "M" | "N";
+  status?: ReactNode;
 }) {
   const visibleRows = rowIds ? new Set(rowIds) : null;
   const categories =
@@ -182,303 +184,321 @@ export function PublicResultTable({
                 ),
             ),
         );
-        if (rows.length === 0)
+        if (rows.length === 0 && !status)
           return selectedCategory ? (
             <p className="empty-row" key={category}>
               Selles arvestuses tulemusi ei ole.
             </p>
           ) : null;
+        const heading = (
+          <h2>
+            {category === "mixed"
+              ? "Segaarvestus"
+              : category === "M"
+                ? "Mehed"
+                : "Naised"}
+          </h2>
+        );
         return (
           <section className="public-result-category" key={category}>
-            {!selectedCategory ? (
-              <h2>
-                {category === "mixed"
-                  ? "Segaarvestus"
-                  : category === "M"
-                    ? "Mehed"
-                    : "Naised"}
-              </h2>
+            {status ? (
+              <div className="public-result-category-heading">
+                {heading}
+                {status}
+              </div>
+            ) : !selectedCategory ? (
+              heading
             ) : null}
-            <div className="public-table-scroll">
-              <table className="public-results-table sport-results-table">
-                <thead>
-                  <tr>
-                    <th>Koht</th>
-                    <th>ID</th>
-                    <th>Nimi</th>
-                    {data.sport.sexMode === "mixed" ? <th>Sugu</th> : null}
-                    <th>Kõrgkool</th>
-                    {data.sport.form === "team" ? <th>Võistkond</th> : null}
-                    {data.sport.combinedStages?.map((stage, index) => (
-                      <th key={"combined-" + index}>
-                        {combinedStageName(stage, index)}
-                      </th>
-                    ))}
-                    {data.sport.pointsSegmentsCount
-                      ? Array.from(
-                          { length: data.sport.pointsSegmentsCount },
-                          (_, index) => (
-                            <th key={index}>Vahetulemus {index + 1}</th>
-                          ),
-                        )
-                      : null}
-                    {data.sport.hasFinalRound ? (
-                      <>
-                        <th>Eelvooru tulemus</th>
-                        <th>Finaalitulemus</th>
-                      </>
-                    ) : data.sport.resultType === "non_stop" ? (
-                      <>
-                        <th>Jooks</th>
-                        <th>Jooksu p</th>
-                        <th>Kuulitõuge</th>
-                        <th>Kuulitõuke p</th>
-                        <th>Kaugushüpe</th>
-                        <th>Kaugushüppe p</th>
-                        <th>Kokku</th>
-                      </>
-                    ) : data.sport.resultType === "points_and_time" ? (
-                      <>
-                        <th>Punktid</th>
-                        <th>Aeg</th>
-                      </>
-                    ) : data.sport.resultType !== "manual_place" ? (
-                      <th>
-                        {data.sport.resultType === "combined_stages"
-                          ? "Kohapunkte kokku"
-                          : "Tulemus"}
-                      </th>
-                    ) : null}
-                    {data.sport.includeInPerformance ? (
-                      <th>Tulemusarvestus</th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.flatMap((ranked) => {
-                    const source = data.rows.find(
-                      (row) => row.entry.id === ranked.entryId,
-                    )!;
-                    const members = data.members.filter(
-                      (member) =>
-                        member.entryId === ranked.entryId &&
-                        (data.sport.form === "team" ||
-                          !visibleRows ||
-                          visibleRows.has(
-                            `participant-${member.participantId}-${ranked.entryId}`,
-                          )),
-                    );
-                    const isTeam = data.sport.form === "team";
-                    const rowSpan = isTeam ? members.length : undefined;
-                    return members.map((member, memberIndex) => {
-                      const sharedCell = (content: ReactNode, key?: number) =>
-                        memberIndex === 0 ? (
-                          <td
-                            key={key}
-                            rowSpan={rowSpan}
-                            className={
-                              isTeam ? "team-result-shared" : undefined
-                            }
-                          >
-                            {content}
-                          </td>
-                        ) : null;
-                      return (
-                        <tr
-                          id={`${rowIdPrefix}-${member.participantId}-${ranked.entryId}`}
-                          className={[
-                            ranked.displayStatus === "missing"
-                              ? "missing-result"
-                              : "",
-                            isTeam && memberIndex === 0
-                              ? "team-result-start"
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" ")}
-                          key={`${ranked.entryId}_${member.participantId}`}
-                        >
-                          {sharedCell(
-                            ranked.place ? formatPlace(ranked.place) : "",
-                          )}
-                          <td>{member.externalId}</td>
-                          <td>
-                            {member.fullName}
-                            {!isTeam &&
-                              finalRoundLabel(data, ranked.entryId) && (
-                                <span className="final-round-label">
-                                  {finalRoundLabel(data, ranked.entryId)}
-                                </span>
-                              )}
-                          </td>
-                          {data.sport.sexMode === "mixed" ? (
-                            <td>{member.sex}</td>
-                          ) : null}
-                          {data.sport.form === "team" ? (
-                            sharedCell(
-                              <SchoolName
-                                name={source.representedInstitutionName}
-                                logoOnly
-                                fullNameFallback
-                              />,
-                            )
-                          ) : (
-                            <td>
-                              <SchoolName
-                                name={member.institutionName}
-                                logoOnly
-                                fullNameFallback
-                              />
-                            </td>
-                          )}
-                          {data.sport.form === "team"
-                            ? sharedCell(
-                                <strong>
-                                  {source.entry.teamName}
-                                  {finalRoundLabel(data, ranked.entryId) && (
-                                    <span className="final-round-label">
-                                      {finalRoundLabel(data, ranked.entryId)}
-                                    </span>
-                                  )}
-                                </strong>,
-                              )
-                            : null}
-                          {data.sport.combinedStages?.map((stage, index) =>
-                            sharedCell(
-                              combinedStageResultText(
-                                stage,
-                                ranked.combinedScore?.stages[index],
-                              ),
-                              index,
+            {rows.length === 0 ? (
+              <p className="empty-row">Selles arvestuses tulemusi ei ole.</p>
+            ) : (
+              <div className="public-table-scroll">
+                <table className="public-results-table sport-results-table">
+                  <thead>
+                    <tr>
+                      <th>Koht</th>
+                      <th>ID</th>
+                      <th>Nimi</th>
+                      {data.sport.sexMode === "mixed" ? <th>Sugu</th> : null}
+                      <th>Kõrgkool</th>
+                      {data.sport.form === "team" ? <th>Võistkond</th> : null}
+                      {data.sport.combinedStages?.map((stage, index) => (
+                        <th key={"combined-" + index}>
+                          {combinedStageName(stage, index)}
+                        </th>
+                      ))}
+                      {data.sport.pointsSegmentsCount
+                        ? Array.from(
+                            { length: data.sport.pointsSegmentsCount },
+                            (_, index) => (
+                              <th key={index}>Vahetulemus {index + 1}</th>
                             ),
-                          )}
-                          {data.sport.pointsSegmentsCount
-                            ? Array.from(
-                                { length: data.sport.pointsSegmentsCount },
-                                (_, index) =>
-                                  sharedCell(
-                                    source.result.pointSegments?.[index] == null
-                                      ? ""
-                                      : numberText(
-                                          source.result.pointSegments[index],
-                                        ),
-                                    index,
-                                  ),
-                              )
-                            : null}
-                          {data.sport.hasFinalRound ? (
-                            <>
-                              {sharedCell(
-                                data.sport.resultType === "manual_place"
-                                  ? source.result.manualPlace
-                                  : resultText(
-                                      data,
-                                      ranked.entryId,
-                                      ranked.displayStatus,
-                                      true,
-                                    ),
-                              )}
-                              {sharedCell(finalRoundText(data, ranked.entryId))}
-                            </>
-                          ) : data.sport.resultType === "non_stop" ? (
-                            (() => {
-                              const score = nonStopPoints(source.result);
-                              return (
-                                <>
-                                  {sharedCell(
-                                    formatCentiseconds(
-                                      score.elapsedCentiseconds,
-                                    ),
-                                  )}
-                                  {sharedCell(
-                                    ranked.displayStatus === "ranked"
-                                      ? score.run
-                                      : "",
-                                  )}
-                                  {sharedCell(
-                                    source.result.shotPutCentimeters == null
-                                      ? ""
-                                      : numberText(
-                                          String(
-                                            source.result.shotPutCentimeters /
-                                              100,
-                                          ),
-                                        ),
-                                  )}
-                                  {sharedCell(
-                                    ranked.displayStatus === "ranked"
-                                      ? score.shot
-                                      : "",
-                                  )}
-                                  {sharedCell(
-                                    source.result.longJumpCentimeters == null
-                                      ? ""
-                                      : numberText(
-                                          String(
-                                            source.result.longJumpCentimeters /
-                                              100,
-                                          ),
-                                        ),
-                                  )}
-                                  {sharedCell(
-                                    ranked.displayStatus === "ranked"
-                                      ? score.jump
-                                      : "",
-                                  )}
-                                  {sharedCell(
-                                    ranked.displayStatus === "ranked"
-                                      ? score.total
-                                      : resultText(
-                                          data,
-                                          ranked.entryId,
-                                          ranked.displayStatus,
-                                        ),
-                                  )}
-                                </>
-                              );
-                            })()
-                          ) : data.sport.resultType === "points_and_time" ? (
-                            <>
-                              {sharedCell(
-                                ranked.displayStatus === "ranked"
-                                  ? numberText(source.result.points)
-                                  : resultText(
-                                      data,
-                                      ranked.entryId,
-                                      ranked.displayStatus,
-                                    ),
-                              )}
-                              {sharedCell(
-                                ranked.displayStatus === "ranked"
-                                  ? formatCentiseconds(
-                                      source.result.elapsedCentiseconds,
-                                    )
-                                  : "",
-                              )}
-                            </>
-                          ) : data.sport.resultType !== "manual_place" ? (
-                            sharedCell(
-                              resultText(
-                                data,
-                                ranked.entryId,
-                                ranked.displayStatus,
-                              ),
-                            )
-                          ) : null}
-                          {data.sport.includeInPerformance
-                            ? sharedCell(
-                                ranked.performancePoints != null
-                                  ? formatPerformancePoints(ranked)
-                                  : "",
-                              )
-                            : null}
-                        </tr>
+                          )
+                        : null}
+                      {data.sport.hasFinalRound ? (
+                        <>
+                          <th>Eelvooru tulemus</th>
+                          <th>Finaali tulemus</th>
+                        </>
+                      ) : data.sport.resultType === "non_stop" ? (
+                        <>
+                          <th>Jooks</th>
+                          <th>Jooksu p</th>
+                          <th>Kuulitõuge</th>
+                          <th>Kuulitõuke p</th>
+                          <th>Kaugushüpe</th>
+                          <th>Kaugushüppe p</th>
+                          <th>Kokku</th>
+                        </>
+                      ) : data.sport.resultType === "points_and_time" ? (
+                        <>
+                          <th>Punktid</th>
+                          <th>Aeg</th>
+                        </>
+                      ) : data.sport.resultType !== "manual_place" ? (
+                        <th>
+                          {data.sport.resultType === "combined_stages"
+                            ? "Kohapunkte kokku"
+                            : "Tulemus"}
+                        </th>
+                      ) : null}
+                      {data.sport.includeInPerformance ? (
+                        <th>Tulemusarvestus</th>
+                      ) : null}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.flatMap((ranked) => {
+                      const source = data.rows.find(
+                        (row) => row.entry.id === ranked.entryId,
+                      )!;
+                      const members = data.members.filter(
+                        (member) =>
+                          member.entryId === ranked.entryId &&
+                          (data.sport.form === "team" ||
+                            !visibleRows ||
+                            visibleRows.has(
+                              `participant-${member.participantId}-${ranked.entryId}`,
+                            )),
                       );
-                    });
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      const isTeam = data.sport.form === "team";
+                      const rowSpan = isTeam ? members.length : undefined;
+                      return members.map((member, memberIndex) => {
+                        const sharedCell = (
+                          content: ReactNode,
+                          key?: number,
+                        ) =>
+                          memberIndex === 0 ? (
+                            <td
+                              key={key}
+                              rowSpan={rowSpan}
+                              className={
+                                isTeam ? "team-result-shared" : undefined
+                              }
+                            >
+                              {content}
+                            </td>
+                          ) : null;
+                        return (
+                          <tr
+                            id={`${rowIdPrefix}-${member.participantId}-${ranked.entryId}`}
+                            className={[
+                              ranked.displayStatus === "missing"
+                                ? "missing-result"
+                                : "",
+                              isTeam && memberIndex === 0
+                                ? "team-result-start"
+                                : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                            key={`${ranked.entryId}_${member.participantId}`}
+                          >
+                            {sharedCell(
+                              ranked.place ? formatPlace(ranked.place) : "",
+                            )}
+                            <td>{member.externalId}</td>
+                            <td>
+                              {member.fullName}
+                              {!isTeam &&
+                                finalRoundLabel(data, ranked.entryId) && (
+                                  <span className="final-round-label">
+                                    {finalRoundLabel(data, ranked.entryId)}
+                                  </span>
+                                )}
+                            </td>
+                            {data.sport.sexMode === "mixed" ? (
+                              <td>{member.sex}</td>
+                            ) : null}
+                            {data.sport.form === "team" ? (
+                              sharedCell(
+                                <SchoolName
+                                  name={source.representedInstitutionName}
+                                  logoOnly
+                                  fullNameFallback
+                                />,
+                              )
+                            ) : (
+                              <td>
+                                <SchoolName
+                                  name={member.institutionName}
+                                  logoOnly
+                                  fullNameFallback
+                                />
+                              </td>
+                            )}
+                            {data.sport.form === "team"
+                              ? sharedCell(
+                                  <strong>
+                                    {source.entry.teamName}
+                                    {finalRoundLabel(data, ranked.entryId) && (
+                                      <span className="final-round-label">
+                                        {finalRoundLabel(data, ranked.entryId)}
+                                      </span>
+                                    )}
+                                  </strong>,
+                                )
+                              : null}
+                            {data.sport.combinedStages?.map((stage, index) =>
+                              sharedCell(
+                                combinedStageResultText(
+                                  stage,
+                                  ranked.combinedScore?.stages[index],
+                                ),
+                                index,
+                              ),
+                            )}
+                            {data.sport.pointsSegmentsCount
+                              ? Array.from(
+                                  { length: data.sport.pointsSegmentsCount },
+                                  (_, index) =>
+                                    sharedCell(
+                                      source.result.pointSegments?.[index] ==
+                                        null
+                                        ? ""
+                                        : numberText(
+                                            source.result.pointSegments[index],
+                                          ),
+                                      index,
+                                    ),
+                                )
+                              : null}
+                            {data.sport.hasFinalRound ? (
+                              <>
+                                {sharedCell(
+                                  data.sport.resultType === "manual_place"
+                                    ? source.result.manualPlace
+                                    : resultText(
+                                        data,
+                                        ranked.entryId,
+                                        ranked.displayStatus,
+                                        true,
+                                      ),
+                                )}
+                                {sharedCell(
+                                  finalRoundText(data, ranked.entryId),
+                                )}
+                              </>
+                            ) : data.sport.resultType === "non_stop" ? (
+                              (() => {
+                                const score = nonStopPoints(source.result);
+                                return (
+                                  <>
+                                    {sharedCell(
+                                      formatCentiseconds(
+                                        score.elapsedCentiseconds,
+                                      ),
+                                    )}
+                                    {sharedCell(
+                                      ranked.displayStatus === "ranked"
+                                        ? score.run
+                                        : "",
+                                    )}
+                                    {sharedCell(
+                                      source.result.shotPutCentimeters == null
+                                        ? ""
+                                        : numberText(
+                                            String(
+                                              source.result.shotPutCentimeters /
+                                                100,
+                                            ),
+                                          ),
+                                    )}
+                                    {sharedCell(
+                                      ranked.displayStatus === "ranked"
+                                        ? score.shot
+                                        : "",
+                                    )}
+                                    {sharedCell(
+                                      source.result.longJumpCentimeters == null
+                                        ? ""
+                                        : numberText(
+                                            String(
+                                              source.result
+                                                .longJumpCentimeters / 100,
+                                            ),
+                                          ),
+                                    )}
+                                    {sharedCell(
+                                      ranked.displayStatus === "ranked"
+                                        ? score.jump
+                                        : "",
+                                    )}
+                                    {sharedCell(
+                                      ranked.displayStatus === "ranked"
+                                        ? score.total
+                                        : resultText(
+                                            data,
+                                            ranked.entryId,
+                                            ranked.displayStatus,
+                                          ),
+                                    )}
+                                  </>
+                                );
+                              })()
+                            ) : data.sport.resultType === "points_and_time" ? (
+                              <>
+                                {sharedCell(
+                                  ranked.displayStatus === "ranked"
+                                    ? numberText(source.result.points)
+                                    : resultText(
+                                        data,
+                                        ranked.entryId,
+                                        ranked.displayStatus,
+                                      ),
+                                )}
+                                {sharedCell(
+                                  ranked.displayStatus === "ranked"
+                                    ? formatCentiseconds(
+                                        source.result.elapsedCentiseconds,
+                                      )
+                                    : "",
+                                )}
+                              </>
+                            ) : data.sport.resultType !== "manual_place" ? (
+                              sharedCell(
+                                resultText(
+                                  data,
+                                  ranked.entryId,
+                                  ranked.displayStatus,
+                                ),
+                              )
+                            ) : null}
+                            {data.sport.includeInPerformance
+                              ? sharedCell(
+                                  ranked.performancePoints != null
+                                    ? formatPerformancePoints(ranked)
+                                    : "",
+                                )
+                              : null}
+                          </tr>
+                        );
+                      });
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         );
       })}

@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import Link from "next/link";
 import { and, asc, eq } from "drizzle-orm";
 import { requireEventStaffAccess } from "@/auth/session";
@@ -41,7 +42,7 @@ export default async function SportsPage({
     <div className="staff-workflow-page staff-sports-page">
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Spordialad">ÜRITUS</EventPageEyebrow>
           <h1>Spordialad</h1>
         </div>
         {canEdit ? (

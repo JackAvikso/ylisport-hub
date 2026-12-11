@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import Image from "next/image";
+import { EventBreadcrumbProvider } from "./event-breadcrumb";
 import { notFound } from "next/navigation";
 import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
@@ -94,7 +95,9 @@ export default async function EventLayout({
           <div className="representative-portal-body">{children}</div>
         </div>
       ) : (
-        children
+        <EventBreadcrumbProvider event={{ id: eventId, name: event.name }}>
+          {children}
+        </EventBreadcrumbProvider>
       )}
     </div>
   );

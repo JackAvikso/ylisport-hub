@@ -140,7 +140,7 @@ export async function getRepresentativeDashboard(
   const [assignment] = await db
     .select({
       institutionId: representativeAssignments.institutionId,
-      institutionName: institutions.shortName,
+      institutionName: institutions.name,
     })
     .from(representativeAssignments)
     .innerJoin(

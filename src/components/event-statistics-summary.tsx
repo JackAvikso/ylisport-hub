@@ -1,3 +1,7 @@
+"use client";
+
+import { DashboardNumber, useDashboardList } from "./dashboard-motion";
+import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import type { VisibleResultStatus } from "@/domain/result-workflow-status";
 
@@ -62,9 +66,11 @@ export function EventStatisticsSummary({
     ({ key }) => detailedCards || key !== "empty" || counts.empty > 0,
   );
   const metrics = [
-    ["Osalejaid nimekirjas", participantCount],
+    ["Osalejaid", participantCount],
     ["Sooritatud osalusi", participationCount],
-    ["Spordialasid kokku", total],
+    detailedCards
+      ? ["Populaarseimad alad", null]
+      : ["Spordialasid kokku", total],
     [
       detailedCards ? "Avaldatud tulemusi" : "Lõplikud tulemused",
       detailedCards
@@ -72,23 +78,69 @@ export function EventStatisticsSummary({
         : `${confirmedCount} / ${total}`,
     ],
   ] as const;
-  const averageFormat = new Intl.NumberFormat("et-EE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const average = (value: number | null) =>
-    value === null ? "—" : averageFormat.format(value);
-  const details = [
-    [
+  const details = {
+    Osalejaid: [
       ["Mehi", breakdown.men.participantCount],
       ["Naisi", breakdown.women.participantCount],
     ],
-    [
-      ["Meestel keskmiselt", average(breakdown.men.average)],
-      ["Naistel keskmiselt", average(breakdown.women.average)],
+    "Sooritatud osalusi": [
+      ["Meestel keskmiselt", breakdown.men.average],
+      ["Naistel keskmiselt", breakdown.women.average],
     ],
-  ] as const;
-  const icons = ["♙", "ϟ", "▱", "✓"] as const;
+  } as const;
+  const { rows: shownSports, bind: bindSports } = useDashboardList(
+    topSports,
+    "ranking",
+  );
+  const progressBar = useRef<HTMLDivElement>(null);
+  const oldPercentage = useRef(publishedPercentage);
+  const shine = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (publishedPercentage === 100 && oldPercentage.current !== 100) {
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        shine.current?.animate(
+          [
+            { opacity: 1, transform: "translateX(-100%)" },
+            { opacity: 1, transform: "translateX(100%)" },
+          ],
+          { duration: 1500, delay: 500, easing: "ease-in-out" },
+        );
+      }
+      progressBar.current?.animate(
+        [
+          { filter: "brightness(1)" },
+          { filter: "brightness(1.7)" },
+          { filter: "brightness(1)" },
+        ],
+        {
+          duration: 1800,
+          easing: "ease-in-out",
+        },
+      );
+    }
+    oldPercentage.current = publishedPercentage;
+  }, [publishedPercentage]);
+  const popularSports = shownSports.length ? (
+    <ol className="event-overview-sport-bars" ref={bindSports}>
+      {shownSports.map((sport) => (
+        <li key={sport.id} data-dashboard-motion-id={sport.id}>
+          <span>{sport.name}</span>
+          <span aria-hidden="true" className="event-overview-bar-track">
+            <span
+              style={{
+                transform: `scaleX(${sport.participantCount / shownSports[0].participantCount})`,
+              }}
+            />
+          </span>
+          <strong>
+            <DashboardNumber value={sport.participantCount} />
+          </strong>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p>Spordialade tulemusi veel ei ole</p>
+  );
   const progress = [
     ["Esialgsed tulemused avaldatud", publishedCount],
     ["Lõplikud tulemused kinnitatud", confirmedCount],
@@ -103,108 +155,137 @@ export function EventStatisticsSummary({
             : "event-stat-grid"
         }
       >
-        {metrics.map(([label, value], index) => (
-          <div className="event-stat-card" key={label}>
-            <dt>{label}</dt>
-            <dd>
-              <span className="event-stat-value">
-                {detailedCards && typeof value === "number"
-                  ? value.toLocaleString("et-EE")
-                  : value}
-              </span>
-              {detailedCards && details[index] ? (
-                <span className="event-stat-breakdown">
-                  {details[index].map(([name, count]) => (
-                    <span key={name}>
-                      <span>{name}</span> <strong>{count}</strong>
+        {metrics.map(([label, value]) => {
+          const breakdownRows =
+            label === "Osalejaid" || label === "Sooritatud osalusi"
+              ? details[label]
+              : null;
+          return (
+            <div
+              className={
+                value === null
+                  ? "event-stat-card event-stat-popular-sports"
+                  : "event-stat-card"
+              }
+              key={label}
+            >
+              <dt>{label}</dt>
+              <dd>
+                {value === null ? (
+                  popularSports
+                ) : (
+                  <span className="event-stat-value">
+                    {detailedCards &&
+                    (typeof value === "number" ||
+                      label === "Avaldatud tulemusi") ? (
+                      <DashboardNumber
+                        value={
+                          typeof value === "number"
+                            ? value
+                            : publishedPercentage
+                        }
+                        suffix={label === "Avaldatud tulemusi" ? "%" : ""}
+                      />
+                    ) : (
+                      value
+                    )}
+                  </span>
+                )}
+                {detailedCards && breakdownRows ? (
+                  <span className="event-stat-breakdown">
+                    {breakdownRows.map(([name, count]) => (
+                      <span key={name}>
+                        <span>{name}</span>{" "}
+                        <strong>
+                          <DashboardNumber
+                            value={count}
+                            decimals={label === "Sooritatud osalusi" ? 2 : 0}
+                          />
+                        </strong>
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+                {label === "Avaldatud tulemusi" ? (
+                  <span className="event-stat-breakdown event-publication-breakdown">
+                    <span>
+                      <span>Avaldatud</span>
+                      <strong>
+                        <DashboardNumber value={preliminaryOrFinal} />/
+                        <DashboardNumber value={total} />
+                      </strong>
                     </span>
-                  ))}
-                </span>
-              ) : null}
-              {detailedCards && index === 3 ? (
-                <span className="event-stat-breakdown event-publication-breakdown">
-                  <span>
-                    <span>Avaldatud</span>
-                    <strong>
-                      {preliminaryOrFinal}/{total}
-                    </strong>
+                    <span>
+                      <span>Sisestamisel</span>
+                      <strong>
+                        <DashboardNumber value={counts["in-progress"]} />
+                      </strong>
+                    </span>
+                    <span className="event-publication-missing">
+                      <span>Puudu</span>{" "}
+                      <strong>
+                        <DashboardNumber value={counts.empty} />
+                      </strong>
+                    </span>
                   </span>
-                  <span>
-                    <span>Sisestamisel</span>
-                    <strong>{counts["in-progress"]}</strong>
-                  </span>
-                  <span className="event-publication-missing">
-                    <span>Puudu</span> <strong>{counts.empty}</strong>
-                  </span>
-                </span>
-              ) : null}
-              {detailedCards && index === 3 ? (
-                <div
-                  className="event-publication-progress"
-                  role="progressbar"
-                  aria-label="Avaldatud tulemuste osakaal"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={publishedPercentage}
-                  aria-valuetext={
-                    preliminaryOrFinal +
-                    "/" +
-                    total +
-                    " avaldatud, " +
-                    counts["in-progress"] +
-                    " sisestamisel"
-                  }
-                >
-                  <span
-                    className="is-final"
-                    style={{ width: percentage(preliminaryOrFinal) + "%" }}
-                  />
-                  <span
-                    className="is-preliminary"
-                    style={{ width: percentage(counts["in-progress"]) + "%" }}
-                  />
-                  <span
-                    className="is-empty"
-                    style={{ width: percentage(counts.empty) + "%" }}
-                  />
-                </div>
-              ) : null}
-              {detailedCards ? (
-                <span className="event-stat-icon" aria-hidden="true">
-                  {icons[index]}
-                </span>
-              ) : null}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <div className="event-overview-charts">
-        <section
-          className="event-overview-chart"
-          aria-labelledby="event-top-sports"
-        >
-          <h2 id="event-top-sports">Populaarseimad alad</h2>
-          {topSports.length ? (
-            <ol className="event-overview-sport-bars">
-              {topSports.map((sport) => (
-                <li key={sport.id}>
-                  <span>{sport.name}</span>
-                  <span aria-hidden="true" className="event-overview-bar-track">
+                ) : null}
+                {label === "Avaldatud tulemusi" ? (
+                  <div
+                    className="event-publication-progress dashboard-animated-progress"
+                    ref={progressBar}
+                    role="progressbar"
+                    aria-label="Avaldatud tulemuste osakaal"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={publishedPercentage}
+                    aria-valuetext={
+                      preliminaryOrFinal +
+                      "/" +
+                      total +
+                      " avaldatud, " +
+                      counts["in-progress"] +
+                      " sisestamisel"
+                    }
+                  >
                     <span
+                      className="is-final"
                       style={{
-                        width: `${(100 * sport.participantCount) / topSports[0].participantCount}%`,
+                        transform: `scaleX(${percentage(preliminaryOrFinal) / 100})`,
                       }}
                     />
-                  </span>
-                  <strong>{sport.participantCount}</strong>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>Spordialade tulemusi veel ei ole</p>
-          )}
-        </section>
-        {!detailedCards ? (
+                    <span
+                      className="is-preliminary"
+                      style={{
+                        transform: `translateX(${percentage(preliminaryOrFinal)}%) scaleX(${percentage(counts["in-progress"]) / 100})`,
+                      }}
+                    />
+                    <span
+                      className="is-empty"
+                      style={{
+                        transform: `translateX(${percentage(preliminaryOrFinal + counts["in-progress"])}%) scaleX(${percentage(counts.empty) / 100})`,
+                      }}
+                    />
+                    <div
+                      className="dashboard-progress-shine"
+                      ref={shine}
+                      aria-hidden="true"
+                    />
+                  </div>
+                ) : null}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      {!detailedCards ? (
+        <div className="event-overview-charts">
+          <section
+            className="event-overview-chart"
+            aria-labelledby="event-top-sports"
+          >
+            <h2 id="event-top-sports">Populaarseimad alad</h2>
+            {popularSports}
+          </section>
           <section
             className={
               detailedCards
@@ -293,8 +374,8 @@ export function EventStatisticsSummary({
               </>
             )}
           </section>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import {
   combinedStageName,
   combinedStageResultText,
@@ -110,6 +111,7 @@ export default async function ResultSportPage({
       .select({
         ownerUserId: sportLocks.ownerUserId,
         sessionId: sportLocks.sessionId,
+        acquiredAt: sportLocks.acquiredAt,
         username: users.username,
       })
       .from(sportLocks)
@@ -133,6 +135,7 @@ export default async function ResultSportPage({
     )
     .orderBy(resultImportErrors.sourceRow);
   const importErrorGroups = groupImportErrors(importErrors);
+  const entryOpen = data.sport.resultLifecycle === "editing" && Boolean(lock);
   const ownLock = Boolean(
     lock &&
     lock.ownerUserId === access.user.id &&
@@ -287,7 +290,12 @@ export default async function ResultSportPage({
       ) : null}
       <header className="page-header">
         <div>
-          <span className="eyebrow">TULEMUSED</span>
+          <EventPageEyebrow
+            current={data.sport.name}
+            parent={{ path: "tulemused", label: "Tulemuste sisestamine" }}
+          >
+            TULEMUSED
+          </EventPageEyebrow>
           <div className="sport-result-title-row">
             <h1>{data.sport.name}</h1>
             <div
@@ -297,13 +305,9 @@ export default async function ResultSportPage({
             >
               <span
                 className="sport-result-status"
-                data-tone={
-                  data.sport.resultLifecycle === "editing"
-                    ? "editing"
-                    : "neutral"
-                }
+                data-tone={entryOpen ? "editing" : "neutral"}
               >
-                {data.sport.resultLifecycle === "editing"
+                {entryOpen
                   ? `Sisestamiseks avatud${lock?.username ? ` (${lock.username})` : ""}`
                   : "Sisestamine suletud"}
               </span>
@@ -341,10 +345,16 @@ export default async function ResultSportPage({
         <p className="form-error">
           {lock
             ? `Ala muudab ${lock.username}.`
-            : "Sisestuslukk on aegunud. Ava ala uuesti tulemuste loendist."}
+            : "Sisestuslukk on aegunud. Jätkamiseks vali „Jätka sisestamist“."}
         </p>
       ) : null}
-      {editing ? <LockHeartbeat eventId={eventId} sportId={sportId} /> : null}
+      {editing && lock ? (
+        <LockHeartbeat
+          eventId={eventId}
+          sportId={sportId}
+          acquiredAt={lock.acquiredAt.toISOString()}
+        />
+      ) : null}
       <div className="result-toolbar">
         <Link
           className="secondary-button"
@@ -376,6 +386,19 @@ export default async function ResultSportPage({
               canDeleteSport={access.role === "admin"}
             />
           </>
+        ) : data.sport.resultLifecycle === "empty" ||
+          data.sport.resultLifecycle === "editing" ? (
+          !lock || ownLock ? (
+            <form action={openResultEditorAction}>
+              <input name="eventId" type="hidden" value={eventId} />
+              <input name="sportId" type="hidden" value={sportId} />
+              <button className="primary-button" type="submit">
+                {data.sport.resultLifecycle === "empty"
+                  ? "Alusta sisestamist"
+                  : "Jätka sisestamist"}
+              </button>
+            </form>
+          ) : null
         ) : data.sport.resultLifecycle === "locked" ? (
           <>
             {publication?.state === "preliminary" &&

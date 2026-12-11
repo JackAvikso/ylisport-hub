@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { usePublicationBelt } from "./use-publication-belt";
 
 type ScheduledSport = {
   id: string;
@@ -60,29 +62,28 @@ function ScheduleList({
   rows: Array<{ id: string; name: string; time: number }>;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
-  const [visibleCount, setVisibleCount] = useState<number | null>(null);
   const hasRows = rows.length > 0;
 
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const observer = new ResizeObserver(() => {
-      const style = getComputedStyle(list);
-      const rowHeight = Number.parseFloat(
-        style.getPropertyValue("--event-schedule-row-height"),
-      );
-      setVisibleCount(
-        style.overflowY === "hidden" && rowHeight > 0
-          ? Math.floor(list.clientHeight / rowHeight)
-          : null,
-      );
-    });
+    const updateVisibility = () => {
+      const limited = getComputedStyle(list).overflowY === "hidden";
+      const bottom = list.getBoundingClientRect().bottom;
+      for (const row of list.children) {
+        if (row instanceof HTMLElement) {
+          const fits =
+            !limited || row.getBoundingClientRect().bottom <= bottom + 0.5;
+          row.style.visibility = fits ? "" : "hidden";
+        }
+      }
+    };
+    const observer = new ResizeObserver(updateVisibility);
     observer.observe(list);
+    for (const row of list.children) observer.observe(row);
+    updateVisibility();
     return () => observer.disconnect();
-  }, [hasRows]);
-
-  const visibleRows =
-    visibleCount === null ? rows : rows.slice(0, visibleCount);
+  }, [rows]);
 
   return (
     <section
@@ -96,7 +97,7 @@ function ScheduleList({
       <h2 id={id}>{title}</h2>
       {hasRows ? (
         <ol className="event-schedule-list" ref={listRef}>
-          {visibleRows.map(({ id: sportId, name, time }) => (
+          {rows.map(({ id: sportId, name, time }) => (
             <li key={sportId}>
               <time dateTime={new Date(time).toISOString()}>
                 {showWeekday
@@ -122,14 +123,17 @@ export function EventScheduleSidebar({
   podiums,
   upcomingLimit,
   publicationLimit,
+  resultsCard,
 }: {
   sports: ScheduledSport[];
   initialNow: number;
   podiums?: Podium[];
   upcomingLimit?: number;
   publicationLimit?: number;
+  resultsCard?: ReactNode;
 }) {
   const [now, setNow] = useState(initialNow);
+  const scheduleRef = useRef<HTMLElement>(null);
   const podiumListRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const updateTime = () => setNow(Date.now());
@@ -161,54 +165,169 @@ export function EventScheduleSidebar({
         (b.publishedAt ?? 0) - (a.publishedAt ?? 0) ||
         a.name.localeCompare(b.name, "et"),
     );
+  const showPublications =
+    podiums && (latestPublications.length > 0 || upcoming.length === 0);
   const effectiveUpcomingLimit =
-    podiums && latestPublications.length === 0 ? undefined : upcomingLimit;
+    podiums && !showPublications ? undefined : upcomingLimit;
+  const effectivePublicationLimit =
+    upcoming.length > 0 ? publicationLimit : undefined;
+
+  const { rows: shownPublications, track: podiumTrackRef } = usePublicationBelt(
+    latestPublications
+      .slice(0, effectivePublicationLimit ?? latestPublications.length)
+      .map((sport) => ({
+        ...sport,
+        sportId: sport.id,
+        id: sport.id + ":" + sport.publishedAt,
+        podiumRows: podiums?.filter((row) => row.sportId === sport.id) ?? [],
+      })),
+    podiumListRef,
+  );
 
   useEffect(() => {
-    const list = podiumListRef.current;
-    if (!list) return;
-    const blocks = Array.from(list.children).filter(
-      (child): child is HTMLElement => child instanceof HTMLElement,
+    const schedule = scheduleRef.current;
+    const latest = podiumListRef.current;
+    const top = schedule?.querySelector<HTMLElement>(".event-schedule-top");
+    if (!schedule?.closest(".public-event-dashboard") || !top || !latest)
+      return;
+
+    const upcomingList = top.querySelector<HTMLElement>(".event-schedule-list");
+    const upcomingSection = top.querySelector<HTMLElement>(
+      ".event-chart-upcoming",
     );
-    const updateVisibility = () => {
-      const limited = getComputedStyle(list).overflowY === "hidden";
-      const bottom = list.getBoundingClientRect().bottom;
-      for (const block of blocks) {
-        const fits =
-          !limited || block.getBoundingClientRect().bottom <= bottom + 0.5;
-        block.style.visibility = fits ? "" : "hidden";
-      }
+    const qr = top.querySelector<HTMLImageElement>(".event-results-qr img");
+    const qrContent = qr?.closest("a");
+    const latestSection = latest.parentElement;
+    if (!upcomingSection || !latestSection) return;
+
+    function contentHeight(list: HTMLElement) {
+      if (list === latest) return podiumTrackRef.current?.scrollHeight ?? 0;
+      const last = list.lastElementChild;
+      return last
+        ? last.getBoundingClientRect().bottom - list.getBoundingClientRect().top
+        : 0;
+    }
+
+    function panelHeight(
+      panel: HTMLElement,
+      content: HTMLElement,
+      height: number,
+    ) {
+      return (
+        panel.getBoundingClientRect().height -
+        content.getBoundingClientRect().height +
+        height
+      );
+    }
+
+    const updateSplit = () => {
+      if (latest.dataset.beltMoving) return;
+      const gap = Number.parseFloat(getComputedStyle(schedule).rowGap) || 0;
+      const available = schedule.clientHeight - gap;
+      if (available <= 0) return;
+      const half = available / 2;
+      const upcomingHeight = upcomingList
+        ? panelHeight(
+            upcomingSection,
+            upcomingList,
+            contentHeight(upcomingList),
+          )
+        : panelHeight(
+            upcomingSection,
+            upcomingSection,
+            Array.from(upcomingSection.children).reduce(
+              (sum, child) => sum + child.getBoundingClientRect().height,
+              0,
+            ),
+          ) +
+          2 *
+            (Number.parseFloat(getComputedStyle(upcomingSection).paddingTop) ||
+              0);
+      const qrHeight =
+        qr && qrContent && qrContent.parentElement
+          ? panelHeight(
+              qrContent.parentElement,
+              qrContent,
+              qr.getBoundingClientRect().width,
+            )
+          : 0;
+      const topHeight = Math.max(upcomingHeight, qrHeight);
+      const latestHeight = panelHeight(
+        latestSection,
+        latest,
+        contentHeight(latest),
+      );
+      const split =
+        topHeight < half
+          ? topHeight
+          : latestHeight < half
+            ? available - latestHeight
+            : half;
+      schedule.style.setProperty(
+        "--dashboard-schedule-top-height",
+        `${Math.ceil(split)}px`,
+      );
     };
-    const observer = new ResizeObserver(updateVisibility);
-    observer.observe(list);
-    for (const block of blocks) observer.observe(block);
-    updateVisibility();
-    return () => observer.disconnect();
-  }, [sports, podiums, publicationLimit]);
+
+    const observer = new ResizeObserver(updateSplit);
+    observer.observe(schedule);
+    for (const element of [
+      ...top.querySelectorAll("h2, li, img"),
+      ...latest.children,
+    ]) {
+      observer.observe(element);
+    }
+    updateSplit();
+    return () => {
+      observer.disconnect();
+      if (!latest.dataset.beltMoving)
+        schedule.style.removeProperty("--dashboard-schedule-top-height");
+    };
+  }, [sports, podiums, upcoming.length, showPublications, shownPublications]);
+
+  const upcomingCard = (
+    <ScheduleList
+      id="event-upcoming-sports"
+      title={podiums ? "Järgmisena algamas" : "Algavad alad"}
+      empty="Ühtegi ala pole enam algamas."
+      rows={upcoming.slice(0, effectiveUpcomingLimit ?? upcoming.length)}
+      showWeekday
+    />
+  );
 
   return (
-    <aside className="event-schedule" aria-label="Alade ajakava">
-      <ScheduleList
-        id="event-upcoming-sports"
-        title={podiums ? "Järgmisena algamas" : "Algavad alad"}
-        empty="Ühtegi ala pole enam algamas."
-        rows={upcoming.slice(0, effectiveUpcomingLimit ?? upcoming.length)}
-        showWeekday
-      />
-      {podiums ? (
+    <aside
+      ref={scheduleRef}
+      className="event-schedule"
+      aria-label="Alade ajakava"
+      data-upcoming-empty={upcoming.length === 0 || undefined}
+    >
+      {resultsCard ? (
+        <div className="event-schedule-top">
+          {upcomingCard}
+          {resultsCard}
+        </div>
+      ) : (
+        upcomingCard
+      )}
+
+      {podiums && showPublications ? (
         <section
           className="event-overview-chart"
           aria-labelledby="event-completed-sports"
         >
           <h2 id="event-completed-sports">Viimati avaldatud</h2>
           <div className="event-podiums" ref={podiumListRef}>
-            {latestPublications
-              .slice(0, publicationLimit ?? latestPublications.length)
-              .map((sport) => {
-                const rows = podiums.filter((row) => row.sportId === sport.id);
+            <div className="event-podium-belt" ref={podiumTrackRef}>
+              {shownPublications.map((sport) => {
+                const rows = sport.podiumRows;
                 const groups = [...new Set(rows.map((row) => row.category))];
                 return (
-                  <section key={sport.id} className="event-podium">
+                  <section
+                    key={sport.id}
+                    className="event-podium"
+                    data-publication-id={sport.id}
+                  >
                     <h3>
                       {sport.name}{" "}
                       <span className="event-podium-heading-meta">
@@ -291,12 +410,13 @@ export function EventScheduleSidebar({
                   </section>
                 );
               })}
+            </div>
             {latestPublications.length === 0 ? (
               <p>Ühegi ala tulemusi pole veel avaldatud.</p>
             ) : null}
           </div>
         </section>
-      ) : (
+      ) : !podiums ? (
         <ScheduleList
           id="event-completed-sports"
           title="Lõppenud alad"
@@ -304,7 +424,7 @@ export function EventScheduleSidebar({
           rows={completed}
           showWeekday
         />
-      )}
+      ) : null}
     </aside>
   );
 }

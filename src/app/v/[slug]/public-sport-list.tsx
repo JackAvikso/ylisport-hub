@@ -31,19 +31,7 @@ export function PublicSportList({
             >
               {String(sport.displayOrder).padStart(2, "0")}
             </span>
-            <strong>
-              {sport.name}
-              {sport.tournamentUrl ? (
-                <a
-                  className="secondary-button"
-                  href={sport.tournamentUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Turniiritabel
-                </a>
-              ) : null}
-            </strong>
+            <strong className="festival-sport-name">{sport.name}</strong>
             <span className={`festival-status ${sport.state}`}>
               {sport.state === "final"
                 ? "Lõplikud"
@@ -51,18 +39,30 @@ export function PublicSportList({
                   ? "Esialgsed tulemused"
                   : sport.state === "editing"
                     ? "Sisestamisel"
-                    : null}
+                    : "Pole avatud"}
             </span>
-            {sport.state === "hidden" ? (
-              <span className="festival-unavailable">Pole avatud</span>
-            ) : (
-              <Link
-                className="festival-sport-open"
-                href={`/v/${slug}/${sport.id}`}
-              >
-                Vaata
-              </Link>
-            )}
+            {sport.tournamentUrl || sport.state !== "hidden" ? (
+              <div className="festival-sport-actions">
+                {sport.tournamentUrl ? (
+                  <a
+                    className="secondary-button"
+                    href={sport.tournamentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Turniiritabel
+                  </a>
+                ) : null}
+                {sport.state !== "hidden" ? (
+                  <Link
+                    className="festival-sport-open"
+                    href={`/v/${slug}/${sport.id}`}
+                  >
+                    Vaata
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
           </article>
         ))}
       </div>

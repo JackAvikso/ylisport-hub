@@ -1,5 +1,20 @@
 # Ylisport Hubi töö jätkamine
 
+## 12.12.2026 kohalik kontrollpunkt
+
+Jätkatava haru, kohalike muudatuste, kontrollide ja Railway seisu ülevaade on [uude vestlusse kopeeritavas tööjuhises](ULEANDMINE-2026-12-12.md). Värskeim kontrollitud GitHubi `main` on PR #21 commit `5a53faa11bc00af557a5129c5eae208fd95ba2cb`. Pärast seda tehtud pakett on kohalikus harus `ui/dashboard-metrics`.
+
+
+
+## Kohaliku versiooni käivitamine Windowsis
+
+1. Kontrolli etteantud töökataloogis `git status --short --branch` ja `git branch --show-current`. Enne uut arendust käivita `git fetch origin main` ja kontrolli tulemust käsuga `git log -1 --oneline origin/main`. Kui fetch ebaõnnestub, võib olemasolevat kohalikku versiooni käivitada, kuid uue arendusharu loomine ootab edukat fetch'i.
+2. Ava Docker Desktopis **Containers → ylisport-local**. Laienda rühm ja veendu, et `database-1` (PostgreSQL 17) töötab pordil `5432`. Kui olemasolev andmebaasikonteiner on peatatud, käivita see samast vaates. Kui `docker` pole PATH-is, on selle arvuti CLI asukoht `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin\docker.exe`. Kui käsukeskkonnal puudub sinna ligipääs, kasuta Docker Desktopi vaadet.
+3. Proovi esmalt `http://127.0.0.1:3000/api/health`. Kui sama töökataloogi arendusserver juba töötab ja vastus on HTTP 200 koos väljadega `status: ok` ja `database: ok`, ava `http://127.0.0.1:3000`. Kui serverit pole, käivita projekti juurkataloogis `pnpm dev` ning kontrolli sama terviseaadressi. Next.js loeb käivitamisel `.env.local`-i.
+4. Compose käitab andmebaasi. Next.js töötab selles kohalikus seadistuses Windowsis käsuga `pnpm dev`. Kui pnpm annab `AppData` juures vea `EPERM`, käivita käsk tavalisest kohalikust PowerShellist või kasuta käsukeskkonnas selleks ette nähtud laiendatud õigusi.
+
+11.12.2026 kinnitas kohalik tervisekontroll HTTP 200 ning rakenduse ja andmebaasi oleku `ok`.
+
 ## Esindaja majutusvorm 11.12.2026
 
 - Esindaja majutusvorm salvestab muudatused ainult nupu „Salvesta“ vajutamisel. Roheline õnnestumisteade on kompaktne ega suurenda vormikaarti; lisainfo ja ööbijate väljade vahe on vähendatud ning salvestusnupul puudub tume ääris.

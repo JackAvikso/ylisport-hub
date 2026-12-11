@@ -126,15 +126,6 @@ export default async function PublicActivityPage({
         ) : null}
       </nav>
       <section className="data-panel public-activity-panel">
-        {view === "ranking" && publication ? (
-          <div className="public-result-state-row">
-            <span className={`public-status ${rankingState}`}>
-              {rankingState === "final"
-                ? "Lõplikud tulemused"
-                : "Esialgsed tulemused"}
-            </span>
-          </div>
-        ) : null}
         {view === "ranking" ? (
           publication ? (
             <SchoolActivityRanking
@@ -142,13 +133,21 @@ export default async function PublicActivityPage({
               minimumParticipants={event.activityMinimumParticipants}
               outside={ranking.outside}
               showMinimumNote={false}
+              showRankingHeading={false}
               showPoints={event.activityCoefficient !== 0}
+              status={
+                <span className={`public-status ${rankingState}`}>
+                  {rankingState === "final"
+                    ? "Lõplikud tulemused"
+                    : "Esialgsed tulemused"}
+                </span>
+              }
             />
           ) : (
             <p>Kõrgkoolide aktiivsusarvestust ei ole veel avaldatud.</p>
           )
         ) : view === "top" ? (
-          <ActivityLeaderboard leaders={leaders} logoOnly />
+          <ActivityLeaderboard leaders={leaders} logoOnly showNote={false} />
         ) : (
           <SchoolReportTable
             logoOnly

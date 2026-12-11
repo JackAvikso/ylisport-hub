@@ -109,7 +109,7 @@ export function EventSettingsForm({
           defaultValue={event.description ?? ""}
         />
       </label>
-      <label className="span-two">
+      <label>
         Majutuse alusnimekiri
         <AppSelect
           name="lodgingCatalogId"
@@ -124,6 +124,15 @@ export function EventSettingsForm({
             </option>
           ))}
         </AppSelect>
+      </label>
+
+      <label className="checkbox-label">
+        <input
+          type="checkbox"
+          name="representativeBillingEnabled"
+          defaultChecked={event.representativeBillingEnabled}
+        />
+        Kuva arveldamine esindaja vaates
       </label>
 
       {hasLodgingGuests &&

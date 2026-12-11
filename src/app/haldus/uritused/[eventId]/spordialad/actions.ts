@@ -184,7 +184,29 @@ export async function createSportAction(
     redirect(`/haldus/uritused/${eventId}/spordialad/${sportId}`);
   } catch (error) {
     if (error && typeof error === "object" && "digest" in error) throw error;
-    return { error: "Sama nimega spordiala on sellel üritusel juba olemas." };
+    const cause = error instanceof Error ? (error.cause ?? error) : error;
+    if (
+      cause &&
+      typeof cause === "object" &&
+      "code" in cause &&
+      cause.code === "23505" &&
+      "constraint_name" in cause &&
+      cause.constraint_name === "sports_event_name_unique"
+    ) {
+      return { error: "Sama nimega spordiala on sellel üritusel juba olemas." };
+    }
+    console.error("Spordiala lisamine ebaõnnestus.", {
+      eventId,
+      code:
+        cause && typeof cause === "object" && "code" in cause
+          ? cause.code
+          : undefined,
+      constraint:
+        cause && typeof cause === "object" && "constraint_name" in cause
+          ? cause.constraint_name
+          : undefined,
+    });
+    return { error: "Spordiala salvestamine ebaõnnestus. Proovi uuesti." };
   }
 }
 

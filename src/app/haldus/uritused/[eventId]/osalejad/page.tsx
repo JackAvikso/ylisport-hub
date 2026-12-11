@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
@@ -122,7 +123,7 @@ export default async function ParticipantsPage({
     <>
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Osalejad">ÜRITUS</EventPageEyebrow>
           <h1>Osalejad</h1>
         </div>
         <div className="header-actions">

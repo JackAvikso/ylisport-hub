@@ -4,21 +4,40 @@ import type { rankActivityWinners } from "@/awards/service";
 export function MedalLeaderboard({
   leaders,
   logoOnly = false,
+  inlineNote = false,
 }: {
   leaders: Record<"M" | "N", MedalLeader[]>;
   logoOnly?: boolean;
+  inlineNote?: boolean;
 }) {
+  const note = (
+    <p className="form-note">
+      Arvestus põhineb avaldatud spordialade esikolmikutel. Esikoht annab 3p,
+      teine koht 2p, kolmas 1p. See arvestus on informatiivne ja selle alusel
+      eraldi ei autasustata.
+    </p>
+  );
+
   return (
     <div className="medal-leaderboard">
-      <p className="form-note">
-        Arvestus põhineb avaldatud spordialade esikolmikutel. Esikoht annab 3p,
-        teine koht 2p, kolmas 1p. See arvestus on informatiivne ja selle alusel
-        eraldi ei autasustata.
-      </p>
-      <div className="medal-leader-grid">
+      {inlineNote ? null : note}
+      <div
+        className={
+          inlineNote
+            ? "medal-leader-grid medal-leader-grid-with-intro"
+            : "medal-leader-grid"
+        }
+      >
         {(["M", "N"] as const).map((sex) => (
           <section key={sex}>
-            <h2>{sex === "M" ? "Mehed · TOP 10" : "Naised · TOP 10"}</h2>
+            {inlineNote && sex === "M" ? (
+              <div className="medal-leader-intro">
+                <h2>Mehed · TOP 10</h2>
+                {note}
+              </div>
+            ) : (
+              <h2>{sex === "M" ? "Mehed · TOP 10" : "Naised · TOP 10"}</h2>
+            )}
             {leaders[sex].length ? (
               <div className="award-table-wrap">
                 <table className="award-table medal-leader-table">
@@ -70,16 +89,20 @@ export function MedalLeaderboard({
 export function ActivityLeaderboard({
   leaders,
   logoOnly = false,
+  showNote = true,
 }: {
   leaders: Record<"M" | "N", ReturnType<typeof rankActivityWinners>>;
   logoOnly?: boolean;
+  showNote?: boolean;
 }) {
   return (
     <div className="public-activity-top">
-      <p className="form-note">
-        Järjestus põhineb avaldatud spordialade osaluste arvul. Osalus jõuab
-        aktiivsusarvestusse kui on vähemalt esialgsed tulemused avaldatud.
-      </p>
+      {showNote ? (
+        <p className="form-note">
+          Järjestus põhineb avaldatud spordialade osaluste arvul. Osalus jõuab
+          aktiivsusarvestusse kui on vähemalt esialgsed tulemused avaldatud.
+        </p>
+      ) : null}
       <div className="activity-winner-grid">
         {(["M", "N"] as const).map((sex) => (
           <section key={sex}>

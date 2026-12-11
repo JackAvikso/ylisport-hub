@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { and, asc, eq } from "drizzle-orm";
 import { requireEventAdminView } from "@/auth/session";
 import { getDatabase } from "@/db/client";
@@ -88,7 +89,9 @@ export default async function EventUsersPage({
     <>
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Kasutajad ja rollid">
+            ÜRITUS
+          </EventPageEyebrow>
           <h1>Kasutajad ja rollid</h1>
         </div>
       </header>

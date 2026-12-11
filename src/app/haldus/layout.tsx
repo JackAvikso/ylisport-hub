@@ -32,6 +32,7 @@ export default async function ManagementLayout({
             publicSlug: events.publicSlug,
             allowValuableParticipant: events.allowValuableParticipant,
             lodgingEnabled: events.lodgingEnabled,
+            representativeBillingEnabled: events.representativeBillingEnabled,
           })
           .from(events)
           .orderBy(asc(events.name))
@@ -44,6 +45,7 @@ export default async function ManagementLayout({
           publicSlug: events.publicSlug,
           allowValuableParticipant: events.allowValuableParticipant,
           lodgingEnabled: events.lodgingEnabled,
+          representativeBillingEnabled: events.representativeBillingEnabled,
           role: eventUsers.role,
         })
         .from(eventUsers)

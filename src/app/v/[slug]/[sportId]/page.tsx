@@ -12,6 +12,7 @@ import { events, publications } from "@/db/schema";
 import { getSportResultData } from "@/results/service";
 import { matchesParticipantSearch } from "@/participants/search";
 import { ReportErrorForm } from "../report-error-form";
+import { SportPrintDialog } from "./sport-print-dialog";
 
 export default async function PublicSportPage({
   params,
@@ -88,6 +89,15 @@ export default async function PublicSportPage({
         )
         .map((target) => target.rowId)
     : [];
+  const resultStatus = (
+    <span className={`public-status ${state}`}>
+      {state === "final"
+        ? "Lõplikud tulemused"
+        : state === "editing"
+          ? "Sisestamisel"
+          : "Esialgsed tulemused"}
+    </span>
+  );
   return (
     <FestivalPublicLayout eventName={event.name} logoPath={event.logoPath}>
       {live ? <DashboardAutoRefresh /> : null}
@@ -112,12 +122,7 @@ export default async function PublicSportPage({
               />
             ) : null}
             {state === "final" ? (
-              <Link
-                className="primary-button"
-                href={`/api/public/${slug}/sports/${sportId}/pdf`}
-              >
-                PDF
-              </Link>
+              <SportPrintDialog slug={slug} sportId={sportId} />
             ) : null}
           </div>
         }
@@ -159,15 +164,6 @@ export default async function PublicSportPage({
         </section>
       ) : null}
       <section className="data-panel public-report-panel">
-        <div className="public-result-state-row">
-          <span className={`public-status ${state}`}>
-            {state === "final"
-              ? "Lõplikud tulemused"
-              : state === "editing"
-                ? "Sisestamisel"
-                : "Esialgsed tulemused"}
-          </span>
-        </div>
         {selectedCategory ? (
           <nav
             aria-label="Spordiala arvestus"
@@ -187,9 +183,14 @@ export default async function PublicSportPage({
             >
               Naised
             </Link>
+            {resultStatus}
           </nav>
         ) : null}
-        <PublicResultTable data={data} selectedCategory={selectedCategory} />
+        <PublicResultTable
+          data={data}
+          selectedCategory={selectedCategory}
+          status={selectedCategory ? undefined : resultStatus}
+        />
       </section>
     </FestivalPublicLayout>
   );

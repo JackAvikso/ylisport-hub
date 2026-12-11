@@ -1,4 +1,4 @@
-import { and, asc, count, eq, isNotNull } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import {
   billingPayments,
@@ -54,9 +54,32 @@ export async function getBillingOverview(
     | "individualBillingPriceCents"
     | "teamBillingPriceCents"
   >,
+  schoolId?: string,
 ) {
   const { id: eventId } = event;
   const db = getDatabase();
+  const schoolInstitutions = schoolId
+    ? db
+        .select({ id: institutions.id })
+        .from(institutions)
+        .where(
+          and(
+            eq(institutions.eventId, eventId),
+            eq(institutions.schoolId, schoolId),
+          ),
+        )
+    : undefined;
+  const schoolLodging = schoolId
+    ? db
+        .select({ id: lodgingSchools.id })
+        .from(lodgingSchools)
+        .where(
+          and(
+            eq(lodgingSchools.eventId, eventId),
+            eq(lodgingSchools.schoolId, schoolId),
+          ),
+        )
+    : undefined;
   const [
     eventSports,
     registrations,
@@ -86,7 +109,15 @@ export async function getBillingOverview(
       })
       .from(entries)
       .innerJoin(sports, eq(sports.id, entries.sportId))
-      .where(and(eq(sports.eventId, eventId), eq(entries.status, "registered")))
+      .where(
+        and(
+          eq(sports.eventId, eventId),
+          eq(entries.status, "registered"),
+          schoolInstitutions
+            ? inArray(entries.representedInstitutionId, schoolInstitutions)
+            : undefined,
+        ),
+      )
       .groupBy(entries.sportId, entries.representedInstitutionId),
     db
       .select({
@@ -95,7 +126,12 @@ export async function getBillingOverview(
         name: institutions.name,
       })
       .from(institutions)
-      .where(eq(institutions.eventId, eventId)),
+      .where(
+        and(
+          eq(institutions.eventId, eventId),
+          schoolId ? eq(institutions.schoolId, schoolId) : undefined,
+        ),
+      ),
     event.lodgingEnabled
       ? db
           .select({
@@ -104,7 +140,12 @@ export async function getBillingOverview(
             name: lodgingSchools.name,
           })
           .from(lodgingSchools)
-          .where(eq(lodgingSchools.eventId, eventId))
+          .where(
+            and(
+              eq(lodgingSchools.eventId, eventId),
+              schoolId ? eq(lodgingSchools.schoolId, schoolId) : undefined,
+            ),
+          )
       : Promise.resolve([]),
     db
       .select({
@@ -114,7 +155,12 @@ export async function getBillingOverview(
       })
       .from(billingPayments)
       .innerJoin(schoolCatalog, eq(schoolCatalog.id, billingPayments.schoolId))
-      .where(eq(billingPayments.eventId, eventId)),
+      .where(
+        and(
+          eq(billingPayments.eventId, eventId),
+          schoolId ? eq(billingPayments.schoolId, schoolId) : undefined,
+        ),
+      ),
     event.lodgingEnabled ? getEventLodgingInventory(eventId) : null,
     event.lodgingEnabled
       ? db
@@ -123,7 +169,9 @@ export async function getBillingOverview(
           .where(
             and(
               eq(lodgingBookings.eventId, eventId),
-              isNotNull(lodgingBookings.lodgingSchoolId),
+              schoolLodging
+                ? inArray(lodgingBookings.lodgingSchoolId, schoolLodging)
+                : isNotNull(lodgingBookings.lodgingSchoolId),
             ),
           )
       : Promise.resolve([]),

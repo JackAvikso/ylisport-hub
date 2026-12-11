@@ -80,7 +80,7 @@ describe("final round output and validation", () => {
       'Tiim A<span class="final-round-label">Finaali</span>',
     );
     expect(html).toContain("Eelvooru tulemus");
-    expect(html).toContain("Finaalitulemus");
+    expect(html).toContain("<th>Finaali tulemus</th>");
     expect(html).toContain("Ootab finaalitulemust");
     expect((html.match(/<th>/g) ?? []).length).toBe(
       (html.match(/<td(?:>| )/g) ?? []).length,

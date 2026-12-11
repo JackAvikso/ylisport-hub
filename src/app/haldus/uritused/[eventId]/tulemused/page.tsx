@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { and, asc, eq, gt } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventStaffAccess } from "@/auth/session";
@@ -5,11 +6,6 @@ import { getDatabase } from "@/db/client";
 import { publicSportState } from "@/results/public-sport-state";
 import { publications, sportLocks, sports, users } from "@/db/schema";
 import { sportResultOptionLabel } from "@/domain/sport-result-option";
-import {
-  resultStatusLabels,
-  visibleResultStatus,
-} from "@/domain/result-workflow-status";
-import { openResultEditorAction } from "./actions";
 
 export default async function ResultsPage({
   params,
@@ -43,7 +39,6 @@ export default async function ResultsPage({
     db
       .select({
         sportId: sportLocks.sportId,
-        ownerUserId: sportLocks.ownerUserId,
         username: users.username,
       })
       .from(sportLocks)
@@ -54,7 +49,7 @@ export default async function ResultsPage({
     <div className="staff-workflow-page staff-results-page">
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Tulemused">ÜRITUS</EventPageEyebrow>
           <h1>Tulemused</h1>
           <p>Ühel spordialal saab tulemusi korraga sisestada üks kasutaja.</p>
         </div>
@@ -76,15 +71,13 @@ export default async function ResultsPage({
                 sport.resultLifecycle,
               );
               const publicLabel = {
-                final: "Avaldatud lõplikud",
-                preliminary: "Avaldatud esialgsed",
-                editing: "Avalik vaade: sisestamisel",
+                final: "Avaldatud lõplikud tulemused",
+                preliminary: "Avaldatud esialgsed tulemused",
+                editing: "Avaldamata",
                 hidden: "Avaldamata",
               }[publicState];
-              const status = visibleResultStatus(
-                sport.resultLifecycle,
-                publication?.state ?? null,
-              );
+              const entryOpen =
+                sport.resultLifecycle === "editing" && Boolean(lock);
               return (
                 <article
                   className="sport-list-row result-sport-row"
@@ -97,10 +90,16 @@ export default async function ResultsPage({
                     >
                       <strong>{sport.name}</strong>
                     </Link>
-                    <small>
-                      {publicLabel}
-                      {lock ? ` · muudab ${lock.username}` : ""}
-                    </small>
+                    {lock || publicState === "editing" ? (
+                      <small>
+                        {publicState === "editing"
+                          ? "Avalik vaade: sisestamisel"
+                          : null}
+                        {lock
+                          ? `${publicState === "editing" ? " · " : ""}Muudab ${lock.username}`
+                          : null}
+                      </small>
+                    ) : null}
                     <small>
                       {sport.form === "individual"
                         ? "Individuaal"
@@ -125,37 +124,29 @@ export default async function ResultsPage({
                       timeZone: "Europe/Tallinn",
                     }).format(sport.startsAt)}
                   </time>
-                  <span
-                    className={`state result-sport-status result-sport-status-${status}`}
+                  <div
+                    className="result-sport-statuses"
+                    role="group"
+                    aria-label="Sisestamise ja avaldamise olek"
                   >
-                    {resultStatusLabels[status]}
-                  </span>
+                    <span
+                      className={`state result-sport-status result-sport-status-${entryOpen ? "in-progress" : "empty"}`}
+                    >
+                      {entryOpen ? "Sisestamine avatud" : "Sisestamine suletud"}
+                    </span>
+                    <span
+                      className={`state result-sport-status result-sport-status-${publicState === "final" || publicState === "preliminary" ? publicState : "empty"}`}
+                    >
+                      {publicLabel}
+                    </span>
+                  </div>
                   <div>
-                    {access.role !== "director" &&
-                    lock &&
-                    lock.ownerUserId !== access.user.id ? (
-                      <span className="lock-owner">Kasutusel</span>
-                    ) : access.role === "director" ||
-                      sport.resultLifecycle === "final" ||
-                      publication?.state === "preliminary" ||
-                      publication?.state === "final" ? (
-                      <Link
-                        className="secondary-button"
-                        href={`/haldus/uritused/${eventId}/tulemused/${sport.id}`}
-                      >
-                        Vaata
-                      </Link>
-                    ) : (
-                      <form action={openResultEditorAction}>
-                        <input name="eventId" type="hidden" value={eventId} />
-                        <input name="sportId" type="hidden" value={sport.id} />
-                        <button className="primary-button" type="submit">
-                          {sport.resultLifecycle === "empty"
-                            ? "Alusta sisestamist"
-                            : "Ava"}
-                        </button>
-                      </form>
-                    )}
+                    <Link
+                      className="secondary-button"
+                      href={`/haldus/uritused/${eventId}/tulemused/${sport.id}`}
+                    >
+                      Ava
+                    </Link>
                   </div>
                 </article>
               );

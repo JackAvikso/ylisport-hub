@@ -1,5 +1,13 @@
 # Kohaliku arenduse ja avaldamise kokkulepe
 
+## 12.12.2026 kohalik pakett ja Railway seis
+
+Kohaliku haru `ui/dashboard-metrics` töö ootab GitHubi PR-i ning eraldi Railway avaldamiskorraldust. Muudatused ja kontrollid on kirjas [üleandmisjuhises](ULEANDMINE-2026-12-12.md). Pakett sisaldab migratsiooni 0052, mis lisab esindaja arveldusvaate lüliti (vaikimisi väljas).
+
+Viimati teadaolev aktiivne juurutus on `ce8102af-ca7c-49e7-beb9-a31130c10434` projektis **Ylisport Hub Live / production / ylisport-hub**. See läks üles pärast GitHubi PR #21 liitmist (`5a53faa11bc00af557a5129c5eae208fd95ba2cb`). Tookord olid `/api/health` olekud `status: ok` ja `database: ok`. Kasutaja lülitas seejärel GitHubi automaatjuurutuse välja. Enne iga PR-i liitmist kontrolli CI-d ning Railway teenuse **Settings → Source** vaates teadet „Auto deploy is disabled“. Hoia see väljas. Productioni avaldamine eeldab eraldi selget korraldust.
+
+
+
 ## 11.12.2026 esindaja majutusvormi parandus
 
 - Esindaja majutusvormi salvestus käivitub ainult nupu „Salvesta“ vajutamisel. Kompaktne õnnestumisteade ei kasvata vormikaarti; vähendati väljade vahesid ja eemaldati salvestusnupu tume ääris.

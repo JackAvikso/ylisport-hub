@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -48,7 +49,12 @@ export default async function SportPage({
     <div className="staff-workflow-page staff-sports-page">
       <header className="page-header">
         <div>
-          <span className="eyebrow">SPORDIALA {sport.displayOrder}</span>
+          <EventPageEyebrow
+            current={sport.name}
+            parent={{ path: "spordialad", label: "Spordialad" }}
+          >
+            SPORDIALA {sport.displayOrder}
+          </EventPageEyebrow>
           <h1>{sport.name}</h1>
           <p>
             {new Intl.DateTimeFormat("et-EE", {

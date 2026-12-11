@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -106,7 +107,9 @@ export default async function AwardsPage({
   const header = (
     <header className="page-header">
       <div>
-        <span className="eyebrow">AUTASUSTAMINE</span>
+        <EventPageEyebrow current="Autasustamine">
+          AUTASUSTAMINE
+        </EventPageEyebrow>
         <h1>Autasustamine</h1>
         <p>
           Tulemused on avaldatud {data.publishedSportCount} alal{" "}

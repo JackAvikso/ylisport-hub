@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { and, asc, count, eq, ne } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventAdminView } from "@/auth/session";
@@ -70,7 +71,12 @@ export default async function RegistrationLimitsPage({
     <div className="staff-workflow-page staff-registration-page">
       <header className="page-header">
         <div>
-          <span className="eyebrow">REGISTREERIMINE</span>
+          <EventPageEyebrow
+            current="Registreerimislimiidid"
+            parent={{ path: "registreerimine", label: "Eelregistreerimine" }}
+          >
+            REGISTREERIMINE
+          </EventPageEyebrow>
           <h1>Registreerimislimiidid</h1>
           <p>
             Tühi lahter tähendab 0. Muudatus rakendub kohe ega kustuta
@@ -110,11 +116,6 @@ export default async function RegistrationLimitsPage({
               <div className="section-heading">
                 <div>
                   <h2>{selected.name}</h2>
-                  <p>
-                    {selected.form === "team"
-                      ? "Limiit tähendab võistkondade arvu."
-                      : "Limiit tähendab individuaalosalejate arvu."}
-                  </p>
                 </div>
               </div>
               {access.role === "director" ? (
@@ -152,6 +153,7 @@ export default async function RegistrationLimitsPage({
                 </section>
               ) : (
                 <LimitsForm
+                  key={selected.id}
                   eventId={eventId}
                   sportId={selected.id}
                   sexMode={selected.sexMode}

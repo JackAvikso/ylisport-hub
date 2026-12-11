@@ -1,13 +1,33 @@
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, ne, or } from "drizzle-orm";
 import { rankActivityWinners } from "@/awards/service";
 import { getDatabase } from "@/db/client";
-import { institutions, publications } from "@/db/schema";
+import { auditLogs, institutions, publications } from "@/db/schema";
 import { getEventOverviewData } from "./event-overview-service";
 import { getEventPodiums } from "./event-podiums";
 import { rankMedalLeaders } from "./medal-ranking";
 import { getPublishedMedalFinishes } from "./medal-ranking-service";
 import { buildSchoolActivityRanking } from "./school-activity-ranking";
 import { getActivityReport, getPerformanceReport } from "./service";
+
+function leaderGroup<
+  T extends { participantId: string; place: string; institutionName: string },
+>(sex: "M" | "N", ranked: T[], schoolLabel: (name: string) => string) {
+  return {
+    sex,
+    ranks: Object.fromEntries(
+      ranked.map(({ participantId, place }) => [
+        participantId,
+        Number.parseInt(place, 10),
+      ]),
+    ),
+    rows: ranked
+      .filter(({ place }) => Number.parseInt(place, 10) <= 3)
+      .map((row) => ({
+        ...row,
+        school: schoolLabel(row.institutionName),
+      })),
+  };
+}
 
 export async function getSharedEventOverview(event: {
   id: string;
@@ -16,20 +36,49 @@ export async function getSharedEventOverview(event: {
   individualPodiumTopEnabled: boolean;
   individualActivityTopEnabled: boolean;
 }) {
-  const [statistics, podiums, publishedReports] = await Promise.all([
-    getEventOverviewData(event.id, true),
-    getEventPodiums(event.id),
-    getDatabase()
-      .select({ kind: publications.kind })
-      .from(publications)
-      .where(
-        and(
-          eq(publications.eventId, event.id),
-          isNull(publications.sportId),
-          ne(publications.state, "hidden"),
+  const [statistics, podiums, publishedReports, [latestChange]] =
+    await Promise.all([
+      getEventOverviewData(event.id, true),
+      getEventPodiums(event.id),
+      getDatabase()
+        .select({ kind: publications.kind })
+        .from(publications)
+        .where(
+          and(
+            eq(publications.eventId, event.id),
+            isNull(publications.sportId),
+            ne(publications.state, "hidden"),
+          ),
         ),
-      ),
-  ]);
+      getDatabase()
+        .select({ at: auditLogs.createdAt })
+        .from(auditLogs)
+        .where(
+          and(
+            eq(auditLogs.eventId, event.id),
+            or(
+              like(auditLogs.action, "sport.%"),
+              like(auditLogs.action, "result.%"),
+              like(auditLogs.action, "results.%"),
+              like(auditLogs.action, "participant.%"),
+              like(auditLogs.action, "registration.%"),
+              like(auditLogs.action, "activity.%"),
+              like(auditLogs.action, "performance.%"),
+              inArray(auditLogs.action, [
+                "event.created",
+                "event.updated",
+                "event.opened",
+                "event.finished",
+                "event.reopened",
+                "event.schools.updated",
+                "event.organizer_announcement_updated",
+              ]),
+            ),
+          ),
+        )
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(1),
+    ]);
   const activityPublished = publishedReports.some(
     ({ kind }) => kind === "activity",
   );
@@ -64,29 +113,28 @@ export async function getSharedEventOverview(event: {
       .map((sport) => sport.id),
   );
   return {
+    lastChangedAt: latestChange?.at.getTime() ?? null,
     statistics,
     podiums: podiums.filter((row) => visiblePodiumSports.has(row.sportId)),
     leaders: {
       medals: medalFinishes
-        ? (["M", "N"] as const).map((sex) => ({
-            sex,
-            rows: rankMedalLeaders(medalFinishes, sex, 3).map((row) => ({
-              ...row,
-              school: schoolLabel(row.institutionName),
-            })),
-          }))
+        ? (["M", "N"] as const).map((sex) =>
+            leaderGroup(
+              sex,
+              rankMedalLeaders(medalFinishes, sex, Infinity),
+              schoolLabel,
+            ),
+          )
         : null,
       activity:
         activity && event.individualActivityTopEnabled
-          ? (["M", "N"] as const).map((sex) => ({
-              sex,
-              rows: rankActivityWinners(activity.participantRows, sex, 3).map(
-                (row) => ({
-                  ...row,
-                  school: schoolLabel(row.institutionName),
-                }),
+          ? (["M", "N"] as const).map((sex) =>
+              leaderGroup(
+                sex,
+                rankActivityWinners(activity.participantRows, sex, Infinity),
+                schoolLabel,
               ),
-            }))
+            )
           : null,
     },
     standings: {

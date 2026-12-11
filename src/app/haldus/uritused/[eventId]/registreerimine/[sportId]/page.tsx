@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { openRegistrationEditorAction } from "../actions";
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
 import Link from "next/link";
@@ -266,7 +267,12 @@ export default async function RegistrationSportPage({
     >
       <header className="page-header">
         <div>
-          <span className="eyebrow">REGISTREERIMINE</span>
+          <EventPageEyebrow
+            current={sport.name}
+            parent={{ path: "registreerimine", label: "Eelregistreerimine" }}
+          >
+            REGISTREERIMINE
+          </EventPageEyebrow>
           <h1>{sport.name}</h1>
           <p>
             Algus{" "}

@@ -264,7 +264,11 @@ export default async function EventPage({
           }
         />
       ) : (
-        <EventOverviewHeading event={event} representative />
+        <EventOverviewHeading
+          event={event}
+          representative
+          institutionName={representativeDashboard?.institutionName}
+        />
       )}
       {access.role === "representative" ? (
         representativeDashboard ? (
@@ -272,10 +276,6 @@ export default async function EventPage({
             className="representative-dashboard"
             aria-label="Kõrgkooli ülevaade"
           >
-            <div className="representative-dashboard-heading">
-              <span className="eyebrow">MINU KÕRGKOOL</span>
-              <h2>{representativeDashboard.institutionName}</h2>
-            </div>
             <div className="representative-dashboard-grid">
               {event.lodgingEnabled ? (
                 <div

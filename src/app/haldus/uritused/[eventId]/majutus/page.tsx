@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
 import { getEventLodgingInventory } from "@/lodging/service";
 import { completeGuest } from "@/lodging/guest";
@@ -447,6 +448,9 @@ export default async function LodgingPage({
     ),
   ].filter((row) => summaryKind === "all" || row.units > 0);
 
+  const lodgingRoomNote =
+    "Toad on tavapäraselt reedest pühapäevani (kui pole valitud neljapäevast). Helerohelisega on märgitud toad, mille kõik kohad on nime ja sünniajaga täidetud.";
+
   return (
     <div
       className={
@@ -462,19 +466,17 @@ export default async function LodgingPage({
       ) : null}
       <header className="page-header lodging-page-header">
         <div>
-          <span className="eyebrow">MAJUTUS</span>
+          <EventPageEyebrow current="Majutus">MAJUTUS</EventPageEyebrow>
           <h1>Majutus</h1>
+          {access.role === "representative" ? <p>{lodgingRoomNote}</p> : null}
         </div>
         <div className="header-actions">
           {access.role === "representative" ? (
-            <article
-              className={`representative-lodging-pending-count ${
-                availableBeds > filledBeds ? "is-pending" : "is-complete"
-              }`}
+            <span
+              className={`state ${availableBeds > filledBeds ? "state-draft" : "state-ok"}`}
             >
-              <strong>{Math.max(availableBeds - filledBeds, 0)}</strong>
-              <span>Täitmata kohta</span>
-            </article>
+              {Math.max(availableBeds - filledBeds, 0)} täitmata kohta
+            </span>
           ) : null}
           <span
             className={`state ${settings.representativeOpen ? "state-ok" : "state-draft"}`}
@@ -600,17 +602,16 @@ export default async function LodgingPage({
             ) : null}
           </article>
 
-          <article className="data-panel lodging-school-quick lodging-control-panel">
-            <h2>Majutuse kõrgkoolid</h2>
-            {access.role === "admin" ? (
+          {access.role === "admin" ? (
+            <article className="data-panel lodging-school-quick lodging-control-panel">
               <Link
                 className="primary-button"
                 href={`/haldus/uritused/${eventId}/seaded`}
               >
                 Muuda ürituse kõrgkoole
               </Link>
-            ) : null}
-          </article>
+            </article>
+          ) : null}
         </section>
       ) : null}
 
@@ -885,24 +886,20 @@ export default async function LodgingPage({
       adminView === "sponsorid" ||
       adminView === "korraldajad" ? (
         <section className="data-panel lodging-rooms-panel">
-          <div className="panel-heading-row">
-            <div>
-              <h2>
-                {access.role === "representative"
-                  ? "Minu majutus"
-                  : adminView === "korraldajad"
+          {access.role !== "representative" ? (
+            <div className="panel-heading-row">
+              <div>
+                <h2>
+                  {adminView === "korraldajad"
                     ? "Korraldajate majutus"
                     : adminView === "sponsorid"
                       ? "Sponsorite majutus"
                       : "Majutujate nimekiri"}
-              </h2>
-              <p>
-                Toad on tavapäraselt reedest pühapäevani (kui pole valitud
-                neljapäevast). Helerohelisega on märgitud toad, mille kõik kohad
-                on nime ja sünniajaga täidetud.
-              </p>
+                </h2>
+                <p>{lodgingRoomNote}</p>
+              </div>
             </div>
-          </div>
+          ) : null}
           {access.role !== "representative" && adminView === "majutujad" ? (
             <form
               action={`/haldus/uritused/${eventId}/majutus`}
