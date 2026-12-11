@@ -8,6 +8,8 @@
 - **Üldtulemused.** Üldaktiivsuse punktid saab välja lülitada. Aktiivsusarvestuse tabel ja menüü jäävad alles, punktiveerg peidetakse ka ekspordis. Avalikes individuaalse aktiivsuse ja poodiumite TOP-ides kuvatakse kooli logo või logo puudumisel täisnimi.
 - **Andmebaas.** Migratsioonid 0048–0051 lisavad majutuse kuupäeva ja kellaaja, väärtusliku osaleja valimise tähtaja ning arvelduse hinnad ja laekumised. Vaata [avaldamise töövoogu](AVALDAMISE-TOOVOOG.md).
 
+[PR #17](https://github.com/JackAvikso/ylisport-hub/pull/17) liideti GitHubi main-harusse. Avaldatud commit on `369a27dc085283857ced8f0aaf150c72734b1261`. Railway productioni juurutus `b4df5645-23fe-4f2d-8f66-82d29bdc65b8` lõppes edukalt. Üksikasjad on [avaldamise töövoos](AVALDAMISE-TOOVOOG.md#11122026-tähtajad-arveldamine-ja-tulemuste-vaated).
+
 ## Hetkeseis 09.12.2026
 
 - Aktiivne lähtekoht on GitHubi `main`. Rakenduse aktiivsuslogode taastamine liideti `main`-i commit'iga `887fbc246707e0d845791472b491180d44661465`; see oli dokumentatsiooni üleandmise alustamise hetkel uusim rakenduse commit.

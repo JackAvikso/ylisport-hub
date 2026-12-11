@@ -67,3 +67,8 @@ Praegune kood ja live-vaade on kooskõlas. Järgmise töö alustamisel kasuta v�
 ## 11.12.2026 tähtajad, arveldamine ja tulemuste vaated
 
 Rakenduse muudatuste ülevaade on [jätkamisjuhendis](TOO-JATKAMINE.md). Väljalaske migratsioonid 0048–0051 käivitab Railway enne teenuse uue versiooni avamist käsuga `node scripts/migrate-runtime.mjs`. Uued seadistusväljad on valikulised ja laekumiste tabel alustab tühjana. Pärast juurutust kontrolli tervisekontrolli, avalikke tulemusi ning arvelduse ja tähtaegade kohalikult läbi proovitud töövooge.
+
+- GitHubi [PR #17](https://github.com/JackAvikso/ylisport-hub/pull/17) liideti squash merge'iga. Avaldatud commit on `369a27dc085283857ced8f0aaf150c72734b1261`. PR-i CI `48808623320` ja väljalaskeharu push'i CI `48808614996` läbisid.
+- Railway **Ylisport Hub Live / production / ylisport-hub** juurutus `b4df5645-23fe-4f2d-8f66-82d29bdc65b8` jõudis olekusse `SUCCESS`. Lähtekood pakiti kontrollitud GitHubi commit'ist.
+- `/api/health` vastas `status: ok` ja `database: ok`. Sisselogimine, avalikud Ylipalli tulemused, aktiivsusarvestus ja dashboard vastasid HTTP 200.
+- Individuaalse aktiivsuse TOP-is kontrolliti 38 logo ja individuaalsete poodiumite TOP-is 46 logo. Mõlemas tabelis oli logode kõrval 0 nimeteksti. Productioni andmebaasis kinnitati kuue uue veeru ja laekumiste tabeli olemasolu.
