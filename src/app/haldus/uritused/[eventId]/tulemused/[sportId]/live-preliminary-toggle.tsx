@@ -56,6 +56,8 @@ export function LivePreliminaryToggle({
             Sisselülitamisel kuvatakse salvestatud tulemused avalikul lehel
             esialgsetena ka sisestamise ajal. Ala lisandub avalikku
             koondarvestusse pärast sisestamise peatamist, kui lüliti on sees.
+            Lülita see tulemuste sisestamise ajal sisse, kui tahad, et osalejad
+            näeksid jooksvaid tulemusi, kasulik näiteks kui on eelvoorudega ala.
           </span>
         </span>
       </div>

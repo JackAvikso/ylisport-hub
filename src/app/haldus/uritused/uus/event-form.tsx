@@ -53,7 +53,6 @@ export function EventForm({
           Algus *
           <EstonianDateTimeInput
             name="startsAt"
-            calendar
             defaultValue={state.fields?.startsAt}
             required
           />
@@ -62,7 +61,6 @@ export function EventForm({
           Lõpp *
           <EstonianDateTimeInput
             name="endsAt"
-            calendar
             defaultValue={state.fields?.endsAt}
             required
           />
@@ -111,6 +109,7 @@ export function EventForm({
         <label>
           Üldaktiivsuse koefitsent
           <select name="activityCoefficient" defaultValue={24}>
+            <option value="0">Üldaktiivsust ei arvestata</option>
             <option value="12">12p</option>
             <option value="24">24p</option>
             <option value="36">36p</option>

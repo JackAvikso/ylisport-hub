@@ -1,5 +1,7 @@
 "use client";
 
+import { EstonianTimeInput } from "@/components/estonian-time-input";
+
 import { AppSelect } from "@/components/app-select";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
@@ -7,11 +9,7 @@ import { EventThemePicker } from "@/components/event-theme-picker";
 import { FilePicker } from "@/components/file-picker";
 import { usePersistentFormSubmit } from "@/components/use-persistent-form-submit";
 import type { events } from "@/db/schema";
-import {
-  deleteEventAction,
-  updateActivityMinimumAction,
-  updateEventSettingsAction,
-} from "./actions";
+import { deleteEventAction, updateEventSettingsAction } from "./actions";
 
 type Event = typeof events.$inferSelect;
 function localValue(value: Date | null) {
@@ -41,6 +39,12 @@ export function EventSettingsForm({
   const [lodgingChoice, setLodgingChoice] = useState(
     event.lodgingEnabled ? event.lodgingCatalogId : "none",
   );
+  const [allowValuableParticipant, setAllowValuableParticipant] = useState(
+    event.allowValuableParticipant,
+  );
+  const [deadlineDate = "", deadlineTime = ""] = localValue(
+    event.valuableParticipantDeadline,
+  ).split("T");
   const [state, action, pending] = useActionState(
     updateEventSettingsAction,
     {},
@@ -160,9 +164,33 @@ export function EventSettingsForm({
         />
         Kuva individuaalse Poodiumite TOP
       </label>
-      <label>
-        Aktiivsusarvestuse minimaalne osalejate arv
+      <div className="activity-minimum-setting">
+        <div className="activity-minimum-label">
+          <label htmlFor="activity-minimum-participants">
+            Aktiivsusarvestuse minimaalne osalejate arv
+          </label>
+          <span className="live-preliminary-help">
+            <button
+              type="button"
+              className="live-preliminary-help-icon"
+              aria-label="Aktiivsusarvestuse osalejate alampiiri info"
+              aria-describedby="activity-minimum-help"
+            >
+              i
+            </button>
+            <span
+              id="activity-minimum-help"
+              role="tooltip"
+              className="live-preliminary-help-text"
+            >
+              Määra, mitu osalejat peab kõrgkoolil vähemalt olema, et ta kuuluks
+              aktiivsusarvestusse. Väiksema osalejate arvuga koolid kuvatakse
+              väljaspool arvestust.
+            </span>
+          </span>
+        </div>
         <input
+          id="activity-minimum-participants"
           type="number"
           name="activityMinimumParticipants"
           min={0}
@@ -170,13 +198,14 @@ export function EventSettingsForm({
           defaultValue={event.activityMinimumParticipants}
           required
         />
-      </label>
+      </div>
       <label>
         Üldaktiivsuse koefitsent
         <select
           name="activityCoefficient"
           defaultValue={event.activityCoefficient}
         >
+          <option value="0">Üldaktiivsust ei arvestata</option>
           <option value="12">12p</option>
           <option value="24">24p</option>
           <option value="36">36p</option>
@@ -186,10 +215,33 @@ export function EventSettingsForm({
         <input
           name="allowValuableParticipant"
           type="checkbox"
-          defaultChecked={event.allowValuableParticipant}
+          checked={allowValuableParticipant}
+          onChange={(input) =>
+            setAllowValuableParticipant(input.target.checked)
+          }
         />
         Luba üritusel väärtusliku esindaja valimine
       </label>
+      {allowValuableParticipant ? (
+        <>
+          <label>
+            Valimise tähtaja kuupäev
+            <input
+              type="date"
+              lang="et-EE"
+              name="valuableParticipantDeadlineDate"
+              defaultValue={deadlineDate}
+            />
+          </label>
+          <label>
+            Valimise tähtaja kellaaeg
+            <EstonianTimeInput
+              name="valuableParticipantDeadlineTime"
+              defaultValue={deadlineTime}
+            />
+          </label>
+        </>
+      ) : null}
       <EventThemePicker value={event.themeColor} />
       {state.error ? (
         <p className="form-error span-two" role="alert">
@@ -206,45 +258,6 @@ export function EventSettingsForm({
           {pending ? "Salvestan…" : "Salvesta üldandmed"}
         </button>
       </div>
-    </form>
-  );
-}
-
-export function ActivityMinimumForm({ event }: { event: Event }) {
-  const [state, action, pending] = useActionState(
-    updateActivityMinimumAction,
-    {},
-  );
-  const onSubmit = usePersistentFormSubmit(action);
-  return (
-    <form action={action} className="activity-minimum-form" onSubmit={onSubmit}>
-      <input name="eventId" type="hidden" value={event.id} />
-      <label>
-        Aktiivsusarvestuse minimaalne osalejate arv
-        <input
-          defaultValue={event.activityMinimumParticipants}
-          max={100000}
-          min={0}
-          name="minimumParticipants"
-          required
-          type="number"
-        />
-      </label>
-      <button className="primary-button" disabled={pending} type="submit">
-        {pending
-          ? "Salvestan…"
-          : "Määra aktiivsusarvestuse minimaalne osalejate arv"}
-      </button>
-      {state.error ? (
-        <p className="form-error" role="alert">
-          {state.error}
-        </p>
-      ) : null}
-      {state.success ? (
-        <p className="form-success" role="status">
-          {state.success}
-        </p>
-      ) : null}
     </form>
   );
 }

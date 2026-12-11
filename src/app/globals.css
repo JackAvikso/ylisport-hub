@@ -794,6 +794,11 @@ select:focus {
   gap: 8px;
 }
 
+.estonian-date-time :is(input[type="date"], input[type="text"]) {
+  min-width: 0;
+  height: 44px;
+}
+
 .page-header {
   display: flex;
   align-items: flex-end;
@@ -1046,7 +1051,8 @@ select:focus {
 
 .lodging-admin-quick-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-items: stretch;
   gap: 12px;
   margin: 18px 0 10px;
 }
@@ -1070,6 +1076,97 @@ select:focus {
 .lodging-admin-quick-grid .lodging-control-panel,
 .lodging-admin-quick-grid .panel-heading-row {
   align-items: flex-start;
+}
+
+.lodging-entry-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+}
+
+.lodging-entry-control > div {
+  min-width: 0;
+}
+
+.lodging-entry-actions {
+  display: contents;
+}
+
+.lodging-entry-actions > form {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.lodging-entry-actions > .lodging-deadline-editor {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.lodging-entry-actions > .lodging-deadline-editor[open] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+@media (max-width: 620px) {
+  .lodging-entry-control {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lodging-entry-actions > form {
+    grid-column: 2;
+  }
+
+  .lodging-entry-actions > .lodging-deadline-editor {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+.lodging-deadline-editor,
+.lodging-deadline-actions {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.lodging-deadline-editor > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.lodging-deadline-editor[open] > summary {
+  display: none;
+}
+
+.lodging-deadline-editor > summary::-webkit-details-marker {
+  display: none;
+}
+
+.lodging-deadline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.lodging-deadline-form .estonian-date-time {
+  max-width: 100%;
+}
+
+.lodging-deadline-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.lodging-admin-quick-grid .lodging-school-quick {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.lodging-school-quick h2 {
+  margin: 0;
 }
 
 .lodging-school-quick .inline-form {
@@ -2714,6 +2811,12 @@ select:focus {
 .representative-dashboard-card > small {
   color: var(--muted);
   line-height: 1.4;
+}
+
+.representative-dashboard-average {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 750;
 }
 
 @container (max-width: 800px) {
@@ -5395,7 +5498,11 @@ legend {
 }
 
 .event-settings-form
-  :is(input:not([type="checkbox"]):not([type="radio"]), textarea) {
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]),
+    select[name="activityCoefficient"],
+    textarea
+  ) {
   min-width: 0;
   min-height: 44px;
 }
@@ -5500,37 +5607,30 @@ legend {
   justify-self: start;
 }
 
-.event-settings-page > .activity-minimum-panel {
+.activity-minimum-setting {
+  position: relative;
   display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 30px;
+  align-content: start;
+  gap: 9px;
 }
 
-.activity-minimum-panel :is(h2, p) {
-  margin: 0;
-}
-
-.activity-minimum-form {
+.activity-minimum-label {
   display: flex;
-  align-items: end;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.activity-minimum-form label {
-  display: grid;
+  align-items: center;
   gap: 8px;
-  min-width: min(100%, 230px);
-  font-weight: 800;
 }
 
-.activity-minimum-form input {
-  min-height: 44px;
+.activity-minimum-setting .live-preliminary-help {
+  position: static;
+  flex: none;
+  align-items: center;
+  height: 0;
 }
 
-.activity-minimum-form :is(.form-error, .form-success) {
-  flex-basis: 100%;
+.activity-minimum-setting .live-preliminary-help-text {
+  inset-block-start: 1.65rem;
+  inset-inline: 0 auto;
+  max-width: min(19rem, 100%);
 }
 
 .activity-ranking {
@@ -7634,7 +7734,9 @@ legend {
   font-weight: 850;
 }
 
-.representative-deadlines-list a .representative-deadline-count.is-partial {
+.representative-deadlines-list
+  a
+  .representative-deadline-count:is(.is-empty, .is-partial) {
   color: #654b00;
   background: #fff2bd;
 }
@@ -11104,7 +11206,9 @@ legend {
       .app-file-picker-button
     ):not(:disabled):not([aria-disabled="true"]):not(
       :has(input:disabled),
-      .personal-search-suggestions button
+      .personal-search-suggestions button,
+      .representative-sidebar .sidebar-report-error,
+      .billing-school-toggle
     ):hover {
     cursor: pointer;
     outline: none;
@@ -11229,58 +11333,6 @@ legend {
   min-width: 0;
   padding: 0;
   border: 0;
-}
-
-.estonian-calendar {
-  position: relative;
-  min-width: 0;
-}
-
-.estonian-calendar button {
-  cursor: pointer;
-}
-
-.estonian-calendar-trigger {
-  width: 100%;
-  min-height: 40px;
-  padding: 6px 10px;
-  text-align: left;
-}
-
-.estonian-calendar-panel {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 4px);
-  left: 0;
-  display: grid;
-  width: min(272px, 85vw);
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  background: Canvas;
-  color: CanvasText;
-}
-
-.estonian-calendar-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.estonian-calendar-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  text-align: center;
-}
-
-.estonian-calendar-days button {
-  min-height: 32px;
-}
-
-.estonian-calendar-days button[aria-pressed="true"] {
-  background: Highlight;
-  color: HighlightText;
 }
 
 .event-overview-layout {

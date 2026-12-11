@@ -289,6 +289,7 @@ export default async function ReportsPage({
         ) : view === "activity-ranking" ? (
           <SchoolActivityRanking
             included={ranking.included}
+            showPoints={event?.activityCoefficient !== 0}
             minimumParticipants={event?.activityMinimumParticipants ?? 0}
             outside={ranking.outside}
           />

@@ -92,8 +92,18 @@ export async function POST(
           );
           yield {
             label,
-            workbook: () => createSchoolActivityWorkbook(ranking, minimum),
-            pdf: () => createSchoolActivityPdf(ranking, minimum),
+            workbook: () =>
+              createSchoolActivityWorkbook(
+                ranking,
+                minimum,
+                event!.activityCoefficient !== 0,
+              ),
+            pdf: () =>
+              createSchoolActivityPdf(
+                ranking,
+                minimum,
+                event!.activityCoefficient !== 0,
+              ),
           };
         } else {
           const data = {

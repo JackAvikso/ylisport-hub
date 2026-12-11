@@ -65,6 +65,7 @@ export type AwardsData = {
     startsAt: Date | null;
     representativeAwardsLockedAt: Date | null;
     individualActivityTopEnabled?: boolean;
+    activityCoefficient?: number;
     allowValuableParticipant?: boolean;
   };
   sports: AwardSport[];
@@ -140,6 +141,7 @@ export async function getAwardsData(
           startsAt: events.startsAt,
           representativeAwardsLockedAt: events.representativeAwardsLockedAt,
           individualActivityTopEnabled: events.individualActivityTopEnabled,
+          activityCoefficient: events.activityCoefficient,
           allowValuableParticipant: events.allowValuableParticipant,
         })
         .from(events)

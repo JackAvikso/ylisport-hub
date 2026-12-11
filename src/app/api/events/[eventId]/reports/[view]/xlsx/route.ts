@@ -60,6 +60,7 @@ export async function GET(
                     event.coefficient,
                   ),
                   event.minimum,
+                  event.coefficient !== 0,
                 );
               })
             : notFound();

@@ -63,3 +63,7 @@ Kasutaja juhtis tähelepanu, et kohalikus aktiivsusarvestuses olid koolilogod, k
 - Avaldamise dokumentatsiooni täiendav PR #15 läbis CI (käivitused `48171007032`, `48170966895`) ja liideti `main`-i commit'iga `c8ed11fa5c2616485eb4cb96c42ed6620e96967d`.
 
 Praegune kood ja live-vaade on kooskõlas. Järgmise töö alustamisel kasuta värsket `main`-i ning tee muudatused esmalt kohalikult. Live'i avaldamiseks järgi kasutaja eraldi korraldust.
+
+## 11.12.2026 tähtajad, arveldamine ja tulemuste vaated
+
+Rakenduse muudatuste ülevaade on [jätkamisjuhendis](TOO-JATKAMINE.md). Väljalaske migratsioonid 0048–0051 käivitab Railway enne teenuse uue versiooni avamist käsuga `node scripts/migrate-runtime.mjs`. Uued seadistusväljad on valikulised ja laekumiste tabel alustab tühjana. Pärast juurutust kontrolli tervisekontrolli, avalikke tulemusi ning arvelduse ja tähtaegade kohalikult läbi proovitud töövooge.

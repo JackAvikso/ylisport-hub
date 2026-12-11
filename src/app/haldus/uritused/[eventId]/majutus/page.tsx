@@ -1,3 +1,4 @@
+import { EstonianDateTimeInput } from "@/components/estonian-date-time-input";
 import { getEventLodgingInventory } from "@/lodging/service";
 import { completeGuest } from "@/lodging/guest";
 import { AppSelect } from "@/components/app-select";
@@ -21,21 +22,25 @@ import {
   schoolCatalog,
 } from "@/db/schema";
 import {
-  extraBedPriceCents,
   lodgingPriceGroupLabel,
   lodgingPriceGroups,
   type LodgingPriceGroup,
 } from "@/lodging/catalog";
-import { effectiveBookingPrice, ensureEventLodging } from "@/lodging/service";
+import {
+  ensureEventLodging,
+  priceEventLodgingBooking,
+} from "@/lodging/service";
 import { bookingOwnerLabel } from "@/lodging/booking-owner";
 import { lodgingRoomName, lodgingUnitName } from "@/lodging/room-name";
 import {
+  setLodgingDeadlineAction,
   setLodgingOpenAction,
   setRoomExtraBedAction,
   updateLodgingPricesAction,
 } from "./actions";
 import { LodgingBookingForm } from "./booking-form";
 import { LodgingRoomForm } from "./room-form";
+import { CloseDeadlineEditor } from "./close-deadline-editor";
 
 function euro(cents: number) {
   return new Intl.NumberFormat("et-EE", {
@@ -144,6 +149,14 @@ export default async function LodgingPage({
       </section>
     );
 
+  const deadlineDate = settings.representativeDeadline ?? "";
+  const deadlineTime = settings.representativeDeadlineTime?.slice(0, 5) ?? "";
+  const deadlineLabel = deadlineDate
+    ? [deadlineDate.split("-").reverse().join("."), deadlineTime]
+        .filter(Boolean)
+        .join(" ")
+    : "Tähtaeg pole määratud";
+
   const representativeSchoolId = representativeAssignments[0]?.schoolId;
   const priceMap = new Map(
     prices.map((row) => [row.priceGroup, row.priceCents]),
@@ -193,16 +206,16 @@ export default async function LodgingPage({
       ? (rooms.find((room) => room.id === booking.roomId)?.priceGroup ??
         "house")
       : "house";
+  const extraBedRoomIds = new Set(
+    details.filter((detail) => detail.extraBed).map((detail) => detail.roomId),
+  );
   const bookingTotal = (booking: (typeof bookings)[number]) =>
-    effectiveBookingPrice({
-      priceOverrideCents: booking.priceOverrideCents,
-      groupPriceCents: priceMap.get(groupForBooking(booking)) ?? 0,
-      wantsThursday: booking.wantsThursday,
-      organizerAssigned: booking.organizerAssigned,
-      extraBedCents:
-        bookingRooms(booking).filter((room) => detailMap.get(room.id)?.extraBed)
-          .length * extraBedPriceCents,
-    });
+    priceEventLodgingBooking(
+      booking,
+      bookingRooms(booking),
+      priceMap,
+      extraBedRoomIds,
+    );
 
   const visibleBookings =
     access.role === "representative"
@@ -514,29 +527,76 @@ export default async function LodgingPage({
 
       {isStaff ? (
         <section className="lodging-admin-quick-grid">
-          <article className="data-panel lodging-control-panel">
+          <article className="data-panel lodging-control-panel lodging-entry-control">
             <div>
               <h2>Esindajate sisestus</h2>
-              <p>
-                {access.role === "admin"
-                  ? "Avamine ja sulgemine kehtib kõigile korraga."
-                  : "Vaata, kas esindajatele on sisestamine avatud."}
-              </p>
+              <span>
+                {deadlineDate ? (
+                  <>
+                    Sisestamise tähtaeg <strong>{deadlineLabel}</strong>
+                  </>
+                ) : (
+                  deadlineLabel
+                )}
+              </span>
             </div>
             {access.role === "admin" ? (
-              <form action={setLodgingOpenAction}>
-                <input name="eventId" type="hidden" value={eventId} />
-                <input
-                  name="open"
-                  type="hidden"
-                  value={settings.representativeOpen ? "false" : "true"}
-                />
-                <button className="primary-button" type="submit">
-                  {settings.representativeOpen
-                    ? "Sulge sisestamine"
-                    : "Ava sisestamine"}
-                </button>
-              </form>
+              <div className="lodging-entry-actions">
+                <details
+                  className="lodging-deadline-editor"
+                  key={`${deadlineDate}T${deadlineTime}`}
+                >
+                  <summary className="secondary-button">
+                    {deadlineDate ? "Muuda tähtaega" : "Määra tähtaeg"}
+                  </summary>
+                  <form
+                    action={setLodgingDeadlineAction}
+                    className="lodging-deadline-form"
+                  >
+                    <input name="eventId" type="hidden" value={eventId} />
+                    <EstonianDateTimeInput
+                      name="deadlineLocal"
+                      required
+                      dateFallback={deadlineDate}
+                      defaultValue={
+                        deadlineDate && deadlineTime
+                          ? `${deadlineDate}T${deadlineTime}`
+                          : ""
+                      }
+                    />
+                    <div className="lodging-deadline-actions">
+                      <button className="secondary-button" type="submit">
+                        Salvesta
+                      </button>
+                      <CloseDeadlineEditor />
+                      {deadlineDate ? (
+                        <button
+                          className="secondary-button"
+                          type="submit"
+                          name="clearDeadline"
+                          value="true"
+                          formNoValidate
+                        >
+                          Eemalda tähtaeg
+                        </button>
+                      ) : null}
+                    </div>
+                  </form>
+                </details>
+                <form action={setLodgingOpenAction}>
+                  <input name="eventId" type="hidden" value={eventId} />
+                  <input
+                    name="open"
+                    type="hidden"
+                    value={settings.representativeOpen ? "false" : "true"}
+                  />
+                  <button className="primary-button" type="submit">
+                    {settings.representativeOpen
+                      ? "Sulge sisestamine"
+                      : "Ava sisestamine"}
+                  </button>
+                </form>
+              </div>
             ) : null}
           </article>
 

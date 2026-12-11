@@ -1,5 +1,13 @@
 # Ylisport Hubi töö jätkamine
 
+## Väljalase 11.12.2026
+
+- **Esindaja ülevaade.** Saabuvate ja möödunud tähtaegade loendid hõlmavad registreerimist, majutust ning väärtusliku osaleja valimist. Täidetud loendur on roheline ja täitmata kollane. Osaluste kaardil kuvatakse keskmine kõigi kooli osalejate kohta.
+- **Majutus ja ürituse seaded.** Majutuse tähtaega saab muuta eraldi vormis ning väärtusliku osaleja tähtaega ürituse üldandmetes. Need tähtajad on meeldetuletused. Majutuse sisestust juhib avamisnupp ja väärtusliku osaleja valimist senised ürituse lukustamise reeglid. Kuupäeva- ja kellaajaväljad kasutavad ühiseid komponente.
+- **Arveldamine.** Administraator näeb kõrgkoolide hetkeseisu ja laekumise vahet. Kooli nime alt avanevad majutus, individuaalosalused ja võistkonnad. Ühise hinna või alahindade valik on individuaal- ja võistkonnaaladel eraldi. Majutus kasutab majutusvaate lõpphindu. Laekunud summa sisestatakse käsitsi. Kui registreeritud ala hind on määramata, jääb kooli lõplik vahe hinna seadmiseni kuvamata.
+- **Üldtulemused.** Üldaktiivsuse punktid saab välja lülitada. Aktiivsusarvestuse tabel ja menüü jäävad alles, punktiveerg peidetakse ka ekspordis. Avalikes individuaalse aktiivsuse ja poodiumite TOP-ides kuvatakse kooli logo või logo puudumisel täisnimi.
+- **Andmebaas.** Migratsioonid 0048–0051 lisavad majutuse kuupäeva ja kellaaja, väärtusliku osaleja valimise tähtaja ning arvelduse hinnad ja laekumised. Vaata [avaldamise töövoogu](AVALDAMISE-TOOVOOG.md).
+
 ## Hetkeseis 09.12.2026
 
 - Aktiivne lähtekoht on GitHubi `main`. Rakenduse aktiivsuslogode taastamine liideti `main`-i commit'iga `887fbc246707e0d845791472b491180d44661465`; see oli dokumentatsiooni üleandmise alustamise hetkel uusim rakenduse commit.

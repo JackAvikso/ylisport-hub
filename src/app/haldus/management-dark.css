@@ -716,7 +716,7 @@ body:has(.management-shell[data-appearance="dark"]) {
 .management-shell[data-appearance="dark"]
   .representative-deadlines-list
   a
-  .representative-deadline-count.is-partial {
+  .representative-deadline-count:is(.is-empty, .is-partial) {
   color: #f5e5b0;
   background: #292414;
 }

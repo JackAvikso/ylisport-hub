@@ -1,16 +1,39 @@
-import Link from "next/link";
+import { parseEstonianDateTimeLocal } from "@/domain/datetime";
 import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { requireEventAccess } from "@/auth/session";
 import { getDatabase } from "@/db/client";
-import { entries, events, registrationLimits, sports } from "@/db/schema";
+import {
+  entries,
+  events,
+  lodgingSettings,
+  registrationLimits,
+  sports,
+} from "@/db/schema";
 import { registrationDeadline } from "@/domain/sport";
 import { getRepresentativeDashboard } from "@/representatives/dashboard";
 import { EventScheduleSidebar } from "@/components/event-schedule-sidebar";
 import { EventOverviewHeading } from "@/components/event-overview-heading";
 import { SharedEventOverview } from "@/components/shared-event-overview";
 import { getSharedEventOverview } from "@/reports/shared-event-overview";
+import {
+  RepresentativeDeadlines,
+  type RepresentativeDeadlineRow,
+} from "./representative-deadlines";
 import { saveOrganizerAnnouncement } from "./organizer-announcement-actions";
+
+function formatRepresentativeDeadline(
+  value: Date,
+  timeZone = "Europe/Tallinn",
+  includeTime = true,
+) {
+  return new Intl.DateTimeFormat("et-EE", {
+    dateStyle: "medium",
+    timeStyle: includeTime ? "short" : undefined,
+    hourCycle: "h23",
+    timeZone,
+  }).format(value);
+}
 
 export default async function EventPage({
   params,
@@ -30,17 +53,32 @@ export default async function EventPage({
     access.role === "representative"
       ? await getRepresentativeDashboard(eventId, access.user.id)
       : null;
+  const averageParticipation =
+    representativeDashboard && representativeDashboard.participantCount > 0
+      ? new Intl.NumberFormat("et-EE", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(
+          representativeDashboard.participationCount /
+            representativeDashboard.participantCount,
+        )
+      : "—";
   const roomsComplete = Boolean(
     representativeDashboard &&
     representativeDashboard.assignedRooms > 0 &&
     representativeDashboard.roomsWithGuests >=
       representativeDashboard.assignedRooms,
   );
-  const hasUnfilledRooms = Boolean(
-    representativeDashboard &&
-    representativeDashboard.assignedRooms > 0 &&
-    !roomsComplete,
-  );
+  const hasAssignedRooms = Boolean(representativeDashboard?.assignedRooms);
+  const [lodgingDeadline] = hasAssignedRooms
+    ? await db
+        .select({
+          date: lodgingSettings.representativeDeadline,
+          time: lodgingSettings.representativeDeadlineTime,
+        })
+        .from(lodgingSettings)
+        .where(eq(lodgingSettings.eventId, eventId))
+    : [];
   const teamsComplete = Boolean(
     representativeDashboard &&
     representativeDashboard.teamSlots > 0 &&
@@ -116,13 +154,85 @@ export default async function EventPage({
         sport.registrationDeadlineMinutes,
       ),
     }))
-    .filter((sport) => sport.used < sport.maximum)
     .sort(
       (a, b) =>
         a.deadline.getTime() - b.deadline.getTime() ||
         a.displayOrder - b.displayOrder ||
         a.name.localeCompare(b.name, "et"),
     );
+
+  const deadlineRows: RepresentativeDeadlineRow[] = representativeDeadlines.map(
+    (sport) => ({
+      href: `/haldus/uritused/${eventId}/registreerimine/${sport.id}`,
+      title: sport.name,
+      progress: {
+        label: `${sport.form === "team" ? "Registreeritud võistkondi" : "Registreeritud osalejaid"} ${sport.used}/${sport.maximum}`,
+        complete: sport.used >= sport.maximum,
+      },
+      deadline: {
+        cutoff: sport.deadline.getTime(),
+        dateTime: sport.deadline.toISOString(),
+        label: formatRepresentativeDeadline(sport.deadline),
+      },
+    }),
+  );
+  if (representativeDashboard && hasAssignedRooms) {
+    const date = lodgingDeadline?.date;
+    const time = lodgingDeadline?.time;
+    deadlineRows.unshift({
+      href: `/haldus/uritused/${eventId}/majutus`,
+      title: "Ööbijate lisamine",
+      className: "representative-deadline-lodging",
+      progress: {
+        label: `Täidetud ${representativeDashboard.roomsWithGuests}/${representativeDashboard.assignedRooms}`,
+        complete: roomsComplete,
+      },
+      deadline: date
+        ? {
+            cutoff:
+              parseEstonianDateTimeLocal(
+                `${date}T${time?.slice(0, 5) ?? "23:59"}`,
+              ).getTime() + (time ? 0 : 60_000),
+            dateTime: time ? `${date}T${time}` : date,
+            label: formatRepresentativeDeadline(
+              new Date(`${date}T${time ?? "00:00:00"}Z`),
+              "UTC",
+              Boolean(time),
+            ),
+          }
+        : undefined,
+    });
+  }
+  const valuableParticipantDeadline = event.valuableParticipantDeadline;
+  if (
+    representativeDashboard &&
+    event.allowValuableParticipant &&
+    (valuableParticipantDeadline || !representativeDashboard.mvpName)
+  ) {
+    const hasSelection = Boolean(representativeDashboard.mvpName);
+    deadlineRows.push({
+      href: `/haldus/uritused/${eventId}/vaartuslik-osaleja`,
+      title: "Väärtuslik osaleja",
+      className: valuableParticipantDeadline
+        ? undefined
+        : "representative-deadline-mvp",
+      progress: {
+        label: hasSelection ? "Valitud" : "Valimata",
+        complete: hasSelection,
+      },
+      deadline: valuableParticipantDeadline
+        ? {
+            cutoff: valuableParticipantDeadline.getTime(),
+            dateTime: valuableParticipantDeadline.toISOString(),
+            label: formatRepresentativeDeadline(valuableParticipantDeadline),
+          }
+        : undefined,
+    });
+  }
+  deadlineRows.sort(
+    (a, b) =>
+      (a.deadline?.cutoff ?? Infinity) - (b.deadline?.cutoff ?? Infinity),
+  );
 
   const representativeSchedule = representativeDashboard
     ? await db
@@ -197,6 +307,12 @@ export default async function EventPage({
               <div className="representative-dashboard-card">
                 <span>Sooritatud osalusi</span>
                 <strong>{representativeDashboard.participationCount}</strong>
+                <small>
+                  Osaleja kohta{" "}
+                  <strong className="representative-dashboard-average">
+                    {averageParticipation}
+                  </strong>
+                </small>
               </div>
             </div>
             <div className="representative-event-schedule">
@@ -227,73 +343,11 @@ export default async function EventPage({
           </p>
         )
       ) : null}
-      {access.role === "representative" && representativeDashboard ? (
-        <section
-          className="representative-deadlines"
-          aria-labelledby="representative-deadlines-title"
-        >
-          <div className="representative-deadlines-heading">
-            <span className="eyebrow">REGISTREERIMINE</span>
-            <h2 id="representative-deadlines-title">Tähtajad</h2>
-          </div>
-          {hasUnfilledRooms ||
-          representativeDeadlines.length ||
-          (event.allowValuableParticipant &&
-            !representativeDashboard.mvpName) ? (
-            <ol className="representative-deadlines-list">
-              {hasUnfilledRooms ? (
-                <li className="representative-deadline-lodging">
-                  <Link href={`/haldus/uritused/${eventId}/majutus`}>
-                    <strong>Ööbijate lisamine</strong>
-                    <span
-                      className={`representative-deadline-count ${representativeDashboard.roomsWithGuests > 0 ? "is-partial" : "is-empty"}`}
-                    >
-                      Täidetud {representativeDashboard.roomsWithGuests}/
-                      {representativeDashboard.assignedRooms}
-                    </span>
-                    <span>Täida ööbijate nimed</span>
-                  </Link>
-                </li>
-              ) : null}
-              {representativeDeadlines.map((sport) => (
-                <li key={sport.id}>
-                  <Link
-                    href={`/haldus/uritused/${eventId}/registreerimine/${sport.id}`}
-                  >
-                    <strong>{sport.name}</strong>
-                    <span
-                      className={`representative-deadline-count ${sport.used >= sport.maximum ? "is-complete" : sport.used > 0 ? "is-partial" : "is-empty"}`}
-                    >
-                      {sport.form === "team"
-                        ? "Registreeritud võistkondi"
-                        : "Registreeritud osalejaid"}{" "}
-                      {sport.used}/{sport.maximum}
-                    </span>
-                    <span>
-                      {new Intl.DateTimeFormat("et-EE", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                        hourCycle: "h23",
-                        timeZone: "Europe/Tallinn",
-                      }).format(sport.deadline)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              {event.allowValuableParticipant &&
-              !representativeDashboard.mvpName ? (
-                <li className="representative-deadline-mvp">
-                  <Link href={`/haldus/uritused/${eventId}/vaartuslik-osaleja`}>
-                    <strong>Väärtuslik osaleja</strong>
-                    <span>Valimata</span>
-                  </Link>
-                </li>
-              ) : null}
-            </ol>
-          ) : (
-            <p className="empty-state">Tähtaja ootel tegevusi ei ole.</p>
-          )}
-        </section>
+      {representativeDashboard ? (
+        <RepresentativeDeadlines
+          rows={deadlineRows}
+          initialNow={representativeDashboard.scheduleAsOf}
+        />
       ) : null}
     </>
   );

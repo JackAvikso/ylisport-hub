@@ -13,6 +13,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  time,
   timestamp,
   uniqueIndex,
   uuid,
@@ -215,6 +216,8 @@ export const events = pgTable(
     publicSlug: varchar("public_slug", { length: 160 }).notNull(),
     description: text("description"),
     organizerAnnouncement: text("organizer_announcement"),
+    individualBillingPriceCents: integer("individual_billing_price_cents"),
+    teamBillingPriceCents: integer("team_billing_price_cents"),
     location: varchar("location", { length: 240 }),
     logoPath: text("logo_path"),
     themeColor: varchar("theme_color", { length: 7 })
@@ -244,6 +247,9 @@ export const events = pgTable(
     allowValuableParticipant: boolean("allow_valuable_participant")
       .notNull()
       .default(true),
+    valuableParticipantDeadline: timestamp("valuable_participant_deadline", {
+      withTimezone: true,
+    }),
     representativeAwardsLockedAt: timestamp("representative_awards_locked_at", {
       withTimezone: true,
     }),
@@ -284,6 +290,27 @@ export const schoolCatalog = pgTable(
   },
   (table) => [
     uniqueIndex("school_catalog_name_unique").on(table.normalizedName),
+  ],
+);
+
+export const billingPayments = pgTable(
+  "billing_payments",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    schoolId: uuid("school_id")
+      .notNull()
+      .references(() => schoolCatalog.id, { onDelete: "restrict" }),
+    receivedCents: integer("received_cents").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.eventId, table.schoolId] }),
+    check(
+      "billing_payments_received_nonnegative",
+      sql`${table.receivedCents} >= 0`,
+    ),
   ],
 );
 
@@ -358,6 +385,7 @@ export const sports = pgTable(
       .references(() => events.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 240 }).notNull(),
     normalizedName: varchar("normalized_name", { length: 240 }).notNull(),
+    billingPriceCents: integer("billing_price_cents"),
     displayOrder: integer("display_order").notNull(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
@@ -546,6 +574,10 @@ export const lodgingSettings = pgTable("lodging_settings", {
     .primaryKey()
     .references(() => events.id, { onDelete: "cascade" }),
   representativeOpen: boolean("representative_open").notNull().default(false),
+  representativeDeadline: date("representative_deadline"),
+  representativeDeadlineTime: time("representative_deadline_time", {
+    precision: 0,
+  }),
   ...timestamps,
 });
 
