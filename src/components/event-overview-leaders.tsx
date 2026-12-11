@@ -131,7 +131,7 @@ export function EventOverviewLeaders({ leaders }: { leaders: Leaders }) {
               values: [row.gold, row.silver, row.bronze, row.points],
             })),
           }))}
-          empty="Medaleid ei ole veel avaldatud."
+          empty="Avaldatud tulemusi veel ei ole."
         />
       ) : null}
       {leaders.activity ? (

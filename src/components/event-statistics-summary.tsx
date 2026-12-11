@@ -40,7 +40,7 @@ export function EventStatisticsSummary({
   const topSports = sports
     .filter((sport) => sport.participantCount > 0)
     .sort((a, b) => b.participantCount - a.participantCount)
-    .slice(0, detailedCards ? 5 : 7);
+    .slice(0, detailedCards ? 3 : 7);
   const counts = {
     final: 0,
     preliminary: 0,

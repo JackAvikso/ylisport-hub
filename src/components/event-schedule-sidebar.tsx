@@ -161,6 +161,8 @@ export function EventScheduleSidebar({
         (b.publishedAt ?? 0) - (a.publishedAt ?? 0) ||
         a.name.localeCompare(b.name, "et"),
     );
+  const effectiveUpcomingLimit =
+    podiums && latestPublications.length === 0 ? undefined : upcomingLimit;
 
   useEffect(() => {
     const list = podiumListRef.current;
@@ -188,9 +190,9 @@ export function EventScheduleSidebar({
     <aside className="event-schedule" aria-label="Alade ajakava">
       <ScheduleList
         id="event-upcoming-sports"
-        title={podiums ? "Järgmisena algavad alad" : "Algavad alad"}
+        title={podiums ? "Järgmisena algamas" : "Algavad alad"}
         empty="Ühtegi ala pole enam algamas."
-        rows={upcoming.slice(0, upcomingLimit ?? upcoming.length)}
+        rows={upcoming.slice(0, effectiveUpcomingLimit ?? upcoming.length)}
         showWeekday
       />
       {podiums ? (
@@ -198,7 +200,7 @@ export function EventScheduleSidebar({
           className="event-overview-chart"
           aria-labelledby="event-completed-sports"
         >
-          <h2 id="event-completed-sports">Viimati avaldatud tulemused</h2>
+          <h2 id="event-completed-sports">Viimati avaldatud</h2>
           <div className="event-podiums" ref={podiumListRef}>
             {latestPublications
               .slice(0, publicationLimit ?? latestPublications.length)

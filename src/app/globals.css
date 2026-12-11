@@ -8065,6 +8065,40 @@ legend {
   color: #555;
 }
 
+.representative-lodging-content .header-actions {
+  justify-content: flex-end;
+}
+
+.representative-lodging-content .representative-lodging-pending-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid #eadc9d;
+  border-radius: 3px;
+}
+
+.representative-lodging-content
+  .representative-lodging-pending-count.is-pending {
+  background: #fff4cb;
+}
+
+.representative-lodging-content
+  .representative-lodging-pending-count.is-complete {
+  background: #e6f6ec;
+  border-color: #bce8ce;
+}
+
+.representative-lodging-content .representative-lodging-pending-count strong {
+  color: #142a43;
+  font-size: 1.25rem;
+}
+
+.representative-lodging-content .representative-lodging-pending-count span {
+  color: #687487;
+}
+
 .representative-lodging-content .lodging-page-header .state,
 .staff-lodging-content .lodging-page-header .state {
   display: inline-flex;
