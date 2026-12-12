@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { assertCan, can } from "@/auth/permissions";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import Link from "next/link";
@@ -207,7 +208,9 @@ export default async function ReportedErrorsPage({
       <div className="page-stack reported-errors-page">
         <header className="page-header">
           <div>
-            <span className="eyebrow">HALDUS</span>
+            <EventPageEyebrow current="Lahenduse ootel">
+              HALDUS
+            </EventPageEyebrow>
             <h1>Lahenduse ootel</h1>
           </div>
           <p>{open.length} süsteemi veateadet</p>
@@ -379,7 +382,9 @@ export default async function ReportedErrorsPage({
     <div className="page-stack reported-errors-page">
       <header className="page-header">
         <div>
-          <span className="eyebrow">TULEMUSED</span>
+          <EventPageEyebrow current="Lahenduse ootel">
+            TULEMUSED
+          </EventPageEyebrow>
           <h1>Lahenduse ootel</h1>
         </div>
         <p>{openReports.length} lahendamata teadet</p>

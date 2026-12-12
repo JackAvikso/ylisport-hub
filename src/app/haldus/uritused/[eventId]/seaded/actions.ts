@@ -37,6 +37,8 @@ export async function updateEventSettingsAction(
   if (existing.status === "finished")
     return { error: "Lõpetatud ürituse üldandmeid ei saa muuta." };
 
+  const representativeBillingEnabled =
+    formData.get("representativeBillingEnabled") === "on";
   const lodgingEnabled = formData.get("lodgingCatalogId") !== "none";
   const lodgingCatalogId = lodgingEnabled
     ? String(formData.get("lodgingCatalogId") ?? "")
@@ -172,6 +174,7 @@ export async function updateEventSettingsAction(
         ...parsed.data,
         valuableParticipantDeadline,
         lodgingEnabled,
+        representativeBillingEnabled,
         lodgingCatalogId,
         description: parsed.data.description ?? null,
         location: parsed.data.location ?? null,
@@ -195,6 +198,7 @@ export async function updateEventSettingsAction(
       entityId: eventId,
       previousValue: {
         lodgingEnabled: existing.lodgingEnabled,
+        representativeBillingEnabled: existing.representativeBillingEnabled,
         lodgingCatalogId: existing.lodgingCatalogId,
         name: existing.name,
         publicSlug: existing.publicSlug,
@@ -211,6 +215,7 @@ export async function updateEventSettingsAction(
         ...parsed.data,
         valuableParticipantDeadline,
         lodgingEnabled,
+        representativeBillingEnabled,
         lodgingCatalogId,
         logoChanged: logoPath !== existing.logoPath,
       },
@@ -218,7 +223,9 @@ export async function updateEventSettingsAction(
   });
   revalidatePath(`/haldus/uritused/${eventId}`);
   revalidatePath(`/haldus/uritused/${eventId}`, "layout");
-  revalidatePath(`/haldus/uritused/${eventId}/seaded`);
+  revalidatePath("/haldus", "layout");
+  revalidatePath("/haldus/uritused/" + eventId + "/arveldamine");
+  revalidatePath("/haldus/uritused/" + eventId + "/seaded");
   revalidatePath(`/haldus/uritused/${eventId}/aruanded`);
   revalidatePath(`/v/${existing.publicSlug}`);
   revalidatePath(`/v/${existing.publicSlug}`, "layout");

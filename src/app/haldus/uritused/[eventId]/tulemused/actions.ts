@@ -1834,8 +1834,10 @@ export async function lockResultsAction(formData: FormData): Promise<void> {
   const eventId = String(formData.get("eventId") ?? "");
   const sportId = String(formData.get("sportId") ?? "");
   const access = await requireEventEditor(eventId);
-  if (!(await hasOwnLock(sportId, access.user.id, access.user.sessionId)))
-    return;
+  const acquiredAt = formData.get("acquiredAt");
+  const expectedLock =
+    typeof acquiredAt === "string" ? new Date(acquiredAt) : undefined;
+  if (expectedLock && !Number.isFinite(expectedLock.getTime())) return;
   await getDatabase().transaction(async (tx) => {
     await acquirePublicationTransactionLock(tx, sportId);
     const [sport] = await tx
@@ -1844,6 +1846,19 @@ export async function lockResultsAction(formData: FormData): Promise<void> {
       .where(and(eq(sports.id, sportId), eq(sports.eventId, eventId)))
       .for("update");
     if (sport?.resultLifecycle !== "editing") return;
+    const [closedLock] = await tx
+      .delete(sportLocks)
+      .where(
+        and(
+          eq(sportLocks.sportId, sportId),
+          eq(sportLocks.ownerUserId, access.user.id),
+          eq(sportLocks.sessionId, access.user.sessionId),
+          gt(sportLocks.expiresAt, new Date()),
+          expectedLock ? eq(sportLocks.acquiredAt, expectedLock) : undefined,
+        ),
+      )
+      .returning({ sportId: sportLocks.sportId });
+    if (!closedLock) return;
     await tx
       .update(sports)
       .set({ resultLifecycle: "locked", updatedAt: new Date() })
@@ -1867,11 +1882,7 @@ export async function lockResultsAction(formData: FormData): Promise<void> {
       );
     }
   });
-  await releaseSportLock({
-    sportId,
-    userId: access.user.id,
-    sessionId: access.user.sessionId,
-  });
+  revalidatePath(`/haldus/uritused/${eventId}/tulemused`);
   revalidatePath(`/haldus/uritused/${eventId}/tulemused/${sportId}`);
   revalidatePath(`/haldus/uritused/${eventId}`);
   revalidatePath(`/tulemused`);

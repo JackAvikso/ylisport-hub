@@ -8,12 +8,16 @@ import { can } from "@/auth/permissions";
 import { getDatabase } from "@/db/client";
 import { auditLogs, events, publications } from "@/db/schema";
 
-export async function toggleReportPublicationAction(
-  formData: FormData,
-): Promise<void> {
-  const eventId = String(formData.get("eventId") ?? "");
-  const kind = String(formData.get("kind") ?? "");
-  if (kind !== "performance" && kind !== "activity") return;
+export async function setReportPublicationAction(
+  eventId: string,
+  kind: "performance" | "activity",
+  visible: boolean,
+): Promise<boolean> {
+  if (
+    (kind !== "performance" && kind !== "activity") ||
+    typeof visible !== "boolean"
+  )
+    return false;
   const access = await requireEventEditor(eventId);
   if (!can(access.role, "report:publish"))
     redirect(`/haldus/uritused/${eventId}?error=forbidden`);
@@ -23,7 +27,7 @@ export async function toggleReportPublicationAction(
     .from(events)
     .where(eq(events.id, eventId))
     .limit(1);
-  if (!event) return;
+  if (!event) return false;
   await db.transaction(async (tx) => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtext(${`publication:report:${eventId}:${kind}`}))`,
@@ -39,12 +43,13 @@ export async function toggleReportPublicationAction(
         ),
       )
       .limit(1);
-    const nextState =
-      existing?.state && existing.state !== "hidden"
-        ? "hidden"
-        : event.status === "finished"
-          ? "final"
-          : "preliminary";
+    const currentlyVisible = Boolean(existing && existing.state !== "hidden");
+    if (visible === currentlyVisible) return;
+    const nextState = !visible
+      ? "hidden"
+      : event.status === "finished"
+        ? "final"
+        : "preliminary";
     if (existing)
       await tx
         .update(publications)
@@ -77,4 +82,5 @@ export async function toggleReportPublicationAction(
   revalidatePath(`/v/${event.publicSlug}`);
   revalidatePath(`/v/${event.publicSlug}/paremus`);
   revalidatePath(`/v/${event.publicSlug}/aktiivsus`);
+  return true;
 }

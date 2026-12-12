@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 export function EventOverviewHeading({
   event,
   representative = false,
+  institutionName,
   aside,
 }: {
   event: {
@@ -12,6 +13,7 @@ export function EventOverviewHeading({
     status: "draft" | "active" | "finished";
   };
   representative?: boolean;
+  institutionName?: string;
   aside?: ReactNode;
 }) {
   return (
@@ -21,7 +23,7 @@ export function EventOverviewHeading({
       }
     >
       <div className="event-overview-heading">
-        {event.logoPath ? (
+        {!representative && event.logoPath ? (
           <Image
             alt={`${event.name} logo`}
             className="event-overview-logo"
@@ -35,7 +37,9 @@ export function EventOverviewHeading({
           <span className="eyebrow">
             {representative ? "MINU KÕRGKOOL" : "ÜRITUS"}
           </span>
-          <h1>{representative ? "Ülevaade" : event.name}</h1>
+          <h1>
+            {representative ? (institutionName ?? "Ülevaade") : event.name}
+          </h1>
         </div>
       </div>
       {aside ??

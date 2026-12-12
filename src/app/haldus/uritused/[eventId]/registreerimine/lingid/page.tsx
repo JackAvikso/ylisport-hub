@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import Link from "next/link";
 import { requireEventAdminView } from "@/auth/session";
 import {
@@ -21,7 +22,12 @@ export default async function OrganizerLinksPage({
     <div className="staff-workflow-page staff-registration-page">
       <header className="page-header">
         <div>
-          <span className="eyebrow">EELREGISTREERIMINE</span>
+          <EventPageEyebrow
+            current="Lingid ala korraldajale"
+            parent={{ path: "registreerimine", label: "Eelregistreerimine" }}
+          >
+            EELREGISTREERIMINE
+          </EventPageEyebrow>
           <h1>Lingid ala korraldajale</h1>
           <p>
             Link näitab registreerimisi jooksvalt. Lingi saaja saab nimekirja

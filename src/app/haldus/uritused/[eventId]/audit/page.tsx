@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { auditActorLabel } from "@/auth/account-deletion";
 import Link from "next/link";
 import { count, desc, eq } from "drizzle-orm";
@@ -49,7 +50,7 @@ export default async function EventAuditPage({
     <>
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Auditilogi">ÜRITUS</EventPageEyebrow>
           <h1>Auditilogi</h1>
           <p>Üritusega seotud muudatused, uuemad kirjed eespool.</p>
         </div>

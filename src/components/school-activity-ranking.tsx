@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { formatSchoolActivityPlace } from "@/reports/school-activity-ranking";
 import { SchoolName } from "@/components/school-name";
 import type { SchoolActivityRankingRow } from "@/reports/school-activity-ranking";
@@ -60,27 +61,36 @@ export function SchoolActivityRanking({
   outside,
   minimumParticipants,
   showMinimumNote = true,
+  showRankingHeading = true,
   showPoints = true,
+  status,
 }: {
   included: SchoolActivityRankingRow[];
   outside: SchoolActivityRankingRow[];
   minimumParticipants: number;
   showMinimumNote?: boolean;
+  showRankingHeading?: boolean;
   showPoints?: boolean;
+  status?: ReactNode;
 }) {
   return (
     <div className="activity-ranking">
-      <p className="form-note">
-        Aktiivsus = osaluskorrad ÷ kõrgkooli osalejate arv.
-        {showMinimumNote
-          ? ` Arvestusse pääseb vähemalt ${minimumParticipants} osalejaga kõrgkool.`
-          : null}
-      </p>
+      <div className="activity-ranking-intro">
+        <p className="form-note">
+          Aktiivsus = osaluskorrad ÷ kõrgkooli osalejate arv.
+          {showMinimumNote
+            ? ` Arvestusse pääseb vähemalt ${minimumParticipants} osalejaga kõrgkool.`
+            : null}
+        </p>
+        {status}
+      </div>
       <section className="public-result-category activity-ranking-section">
-        <div className="panel-heading-row">
-          <h2>Aktiivsusarvestus</h2>
-          <span>{included.length} kõrgkooli</span>
-        </div>
+        {showRankingHeading ? (
+          <div className="panel-heading-row">
+            <h2>Aktiivsusarvestus</h2>
+            <span>{included.length} kõrgkooli</span>
+          </div>
+        ) : null}
         <RankingTable
           emptyMessage="Alampiirile vastavaid kõrgkoole ei ole."
           rows={included}

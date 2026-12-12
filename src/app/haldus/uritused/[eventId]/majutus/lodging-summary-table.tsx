@@ -41,6 +41,7 @@ export function LodgingSummaryTable({
     () => new Set(),
   );
   const [onlyUnchecked, setOnlyUnchecked] = useState(false);
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
 
   useEffect(() => {
     const checked = new Set<string>();
@@ -76,28 +77,42 @@ export function LodgingSummaryTable({
     }
   }
 
-  const visibleRows = onlyUnchecked
-    ? rows.filter(({ school }) => !checkedSchools.has(school.id))
-    : rows;
-  const schoolCount = visibleRows.filter(
-    ({ school }) => !["unassigned", "sponsor", "organizer"].includes(school.id),
-  ).length;
+  const isSchool = ({ school }: SummaryRow) =>
+    !["unassigned", "sponsor", "organizer"].includes(school.id);
+  const visibleRows = rows.filter(
+    (row) =>
+      (!onlyUnchecked || !checkedSchools.has(row.school.id)) &&
+      (!onlyIncomplete || (isSchool(row) && row.filled < row.beds)),
+  );
+  const schoolCount = visibleRows.filter(isSchool).length;
 
   return (
     <>
-      <label className="checkbox-label lodging-unassigned-filter">
-        <input
-          type="checkbox"
-          checked={onlyUnchecked}
-          onChange={(event) => setOnlyUnchecked(event.currentTarget.checked)}
-        />
-        Kuva ainult kontrollimata
-      </label>
+      <div className="lodging-summary-filters">
+        <label className="checkbox-label">
+          <input
+            type="checkbox"
+            checked={onlyUnchecked}
+            onChange={(event) => setOnlyUnchecked(event.currentTarget.checked)}
+          />
+          Kuva kontrollimata
+        </label>
+        <label className="checkbox-label">
+          <input
+            type="checkbox"
+            checked={onlyIncomplete}
+            onChange={(event) => setOnlyIncomplete(event.currentTarget.checked)}
+          />
+          Kuva täitmata
+        </label>
+      </div>
       {visibleRows.length === 0 ? (
         <p className="empty-state">
-          {onlyUnchecked
-            ? "Kontrollimata ridu ei ole."
-            : "Seda tüüpi majutust ei ole."}
+          {onlyIncomplete
+            ? "Valitud filtritega täitmata kohti ei ole."
+            : onlyUnchecked
+              ? "Kontrollimata ridu ei ole."
+              : "Seda tüüpi majutust ei ole."}
         </p>
       ) : null}
       <div className="simple-table lodging-school-summary">
@@ -148,6 +163,15 @@ export function LodgingSummaryTable({
                       <td>{typeRow.beds}</td>
                       <td>
                         {typeRow.filled}/{typeRow.beds}
+                        {typeRow.beds > 0 && typeRow.filled >= typeRow.beds ? (
+                          <span
+                            className="lodging-summary-complete"
+                            role="img"
+                            aria-label="Kõik kohad täidetud"
+                          >
+                            ✓
+                          </span>
+                        ) : null}
                       </td>
                       <td>{euro(typeRow.total)}</td>
                       {index === 0 ? (

@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { and, asc, count, eq, ne } from "drizzle-orm";
 import Link from "next/link";
 import { requireEventRegistrationView } from "@/auth/session";
@@ -137,7 +138,9 @@ export default async function RegistrationPage({
     >
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Eelregistreerimine">
+            ÜRITUS
+          </EventPageEyebrow>
           <h1>
             {access.role === "representative"
               ? `${assignment?.institutionName ?? "Kõrgkool"} – registreerimine`

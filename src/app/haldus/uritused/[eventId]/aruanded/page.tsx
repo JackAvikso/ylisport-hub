@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { notFound } from "next/navigation";
 import { SchoolLogos } from "@/components/school-name";
 import {
@@ -28,7 +29,8 @@ import {
 } from "@/db/schema";
 import { getActivityReport, getPerformanceReport } from "@/reports/service";
 import { buildSchoolActivityRanking } from "@/reports/school-activity-ranking";
-import { toggleReportPublicationAction } from "./actions";
+import { setReportPublicationAction } from "./actions";
+import { ReportPublicationCheckbox } from "./report-publication-checkbox";
 import { matchesParticipantSearch } from "@/participants/search";
 import { ResultsPrintDialog } from "./results-print-dialog";
 
@@ -75,6 +77,7 @@ export default async function ReportsPage({
         .where(eq(publications.eventId, eventId)),
       getDatabase()
         .select({
+          status: events.status,
           activityCoefficient: events.activityCoefficient,
           individualActivityTopEnabled: events.individualActivityTopEnabled,
           individualPodiumTopEnabled: events.individualPodiumTopEnabled,
@@ -171,7 +174,9 @@ export default async function ReportsPage({
       <div className="staff-report-page">
         <header className="page-header">
           <div>
-            <span className="eyebrow">ÜLDTULEMUSED</span>
+            <EventPageEyebrow current={reportTitles[view]}>
+              ÜLDTULEMUSED
+            </EventPageEyebrow>
             <h1>{reportTitles[view]}</h1>
             {!isTop && view !== "performance" ? (
               <p>
@@ -187,28 +192,21 @@ export default async function ReportsPage({
             {can(access.role, "report:publish") &&
               (
                 [
-                  ["performance", "kõrgkoolide tulemusarvestus"],
-                  ["activity", "kõrgkoolide aktiivsusarvestus"],
+                  ["performance", "Kuva tulemusarvestus veebis"],
+                  ["activity", "Kuva aktiivsusarvestus veebis"],
                 ] as const
               ).map(([kind, label]) => {
                 const isPublished = publicationRows.some(
                   (item) => item.kind === kind && item.state !== "hidden",
                 );
                 return (
-                  <form action={toggleReportPublicationAction} key={kind}>
-                    <input name="eventId" type="hidden" value={eventId} />
-                    <input name="kind" type="hidden" value={kind} />
-                    <button
-                      className={
-                        isPublished ? "secondary-button" : "primary-button"
-                      }
-                      type="submit"
-                    >
-                      {isPublished
-                        ? `Võta ${label} avalikust maha`
-                        : `Avalda ${label}`}
-                    </button>
-                  </form>
+                  <ReportPublicationCheckbox
+                    key={`${eventId}:${kind}:${isPublished}`}
+                    label={label}
+                    initialValue={isPublished}
+                    disabled={event?.status === "finished"}
+                    save={setReportPublicationAction.bind(null, eventId, kind)}
+                  />
                 );
               })}
             <ResultsPrintDialog

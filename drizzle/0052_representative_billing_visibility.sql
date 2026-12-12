@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "representative_billing_enabled" boolean DEFAULT false NOT NULL;

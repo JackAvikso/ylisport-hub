@@ -14,6 +14,7 @@ type EventContext = {
   publicSlug: string;
   allowValuableParticipant: boolean;
   lodgingEnabled: boolean;
+  representativeBillingEnabled: boolean;
   status: "draft" | "active" | "finished";
   role: "admin" | "entrant" | "representative" | "awarder" | "director";
 };
@@ -57,6 +58,9 @@ export function ManagementSidebar({
               : []),
             ...(current.lodgingEnabled && can(current.role, "lodging:view")
               ? [item(`${base}/majutus`, "Majutus")]
+              : []),
+            ...(current.representativeBillingEnabled
+              ? [item(`${base}/arveldamine`, "Arveldamine")]
               : []),
             item(`${base}/minu-tulemused`, "Kõrgkooli tulemused"),
           ]

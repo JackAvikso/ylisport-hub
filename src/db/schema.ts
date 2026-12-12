@@ -224,6 +224,9 @@ export const events = pgTable(
       .notNull()
       .default("#29B473"),
     lodgingEnabled: boolean("lodging_enabled").notNull().default(true),
+    representativeBillingEnabled: boolean("representative_billing_enabled")
+      .notNull()
+      .default(false),
     lodgingCatalogId: uuid("lodging_catalog_id")
       .notNull()
       .default(defaultLodgingCatalogId)

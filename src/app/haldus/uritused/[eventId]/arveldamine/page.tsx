@@ -1,11 +1,12 @@
-import { eq } from "drizzle-orm";
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
+import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { DashboardAutoRefresh } from "@/app/dashboard/[slug]/dashboard-auto-refresh";
-import { requireEventAdmin } from "@/auth/session";
+import { requireEventAccess } from "@/auth/session";
 import { formatBillingAmount as euro } from "@/billing/money";
 import { getBillingOverview, type BillingSchool } from "@/billing/overview";
 import { getDatabase } from "@/db/client";
-import { events } from "@/db/schema";
+import { events, institutions, representativeAssignments } from "@/db/schema";
 import { BillingPaymentForm, BillingPricesForm } from "./forms";
 import { BillingSchoolRows } from "./school-rows";
 import "./billing.css";
@@ -108,11 +109,14 @@ export default async function BillingPage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId } = await params;
-  await requireEventAdmin(eventId);
+  const access = await requireEventAccess(eventId);
+  const isAdmin = access.role === "admin";
+  if (!isAdmin && access.role !== "representative") notFound();
   const [event] = await getDatabase()
     .select({
       id: events.id,
       lodgingEnabled: events.lodgingEnabled,
+      representativeBillingEnabled: events.representativeBillingEnabled,
       individualBillingPriceCents: events.individualBillingPriceCents,
       teamBillingPriceCents: events.teamBillingPriceCents,
     })
@@ -120,34 +124,58 @@ export default async function BillingPage({
     .where(eq(events.id, eventId))
     .limit(1);
   if (!event) notFound();
+
+  let schoolId: string | undefined;
+  if (!isAdmin) {
+    if (!event.representativeBillingEnabled) notFound();
+    const [assignment] = await getDatabase()
+      .select({ schoolId: institutions.schoolId })
+      .from(representativeAssignments)
+      .innerJoin(
+        institutions,
+        eq(institutions.id, representativeAssignments.institutionId),
+      )
+      .where(
+        and(
+          eq(representativeAssignments.userId, access.user.id),
+          eq(representativeAssignments.eventId, eventId),
+          eq(institutions.eventId, eventId),
+        ),
+      )
+      .limit(1);
+    if (!assignment) notFound();
+    schoolId = assignment.schoolId;
+  }
   const { schools, eventSports, commonPrices, registrationsWithoutSchool } =
-    await getBillingOverview(event);
+    await getBillingOverview(event, schoolId);
   return (
     <div className="event-billing">
       <DashboardAutoRefresh />
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Arveldamine">ÜRITUS</EventPageEyebrow>
           <h1>Arveldamine</h1>
         </div>
       </header>
-      <details className="data-panel billing-price-panel">
-        <summary>Alade hinnad</summary>
-        <div className="billing-prices-grid">
-          {(["individual", "team"] as const).map((sportForm) => (
-            <BillingPricesForm
-              key={`${sportForm}-${commonPrices[sportForm]}`}
-              eventId={eventId}
-              sportForm={sportForm}
-              commonPrice={commonPrices[sportForm]}
-              sports={eventSports.filter((sport) => sport.form === sportForm)}
-            />
-          ))}
-        </div>
-      </details>
+      {isAdmin ? (
+        <details className="data-panel billing-price-panel">
+          <summary>Alade hinnad</summary>
+          <div className="billing-prices-grid">
+            {(["individual", "team"] as const).map((sportForm) => (
+              <BillingPricesForm
+                key={`${sportForm}-${commonPrices[sportForm]}`}
+                eventId={eventId}
+                sportForm={sportForm}
+                commonPrice={commonPrices[sportForm]}
+                sports={eventSports.filter((sport) => sport.form === sportForm)}
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
       <section className="data-panel">
-        <h2>Kõrgkoolide arveldus</h2>
-        {registrationsWithoutSchool > 0 ? (
+        <h2>{isAdmin ? "Kõrgkoolide arveldus" : "Kõrgkooli arveldus"}</h2>
+        {isAdmin && registrationsWithoutSchool > 0 ? (
           <p>
             Arvestusest puudub {registrationsWithoutSchool} registreeringut,
             millel pole ürituse kõrgkooli.
@@ -210,13 +238,17 @@ export default async function BillingPage({
                     ) : null}
                   </td>
                   <td>
-                    <BillingPaymentForm
-                      key={school.receivedCents}
-                      eventId={eventId}
-                      schoolId={school.id}
-                      schoolName={school.name}
-                      receivedCents={school.receivedCents}
-                    />
+                    {isAdmin ? (
+                      <BillingPaymentForm
+                        key={school.receivedCents}
+                        eventId={eventId}
+                        schoolId={school.id}
+                        schoolName={school.name}
+                        receivedCents={school.receivedCents}
+                      />
+                    ) : (
+                      euro(school.receivedCents)
+                    )}
                   </td>
                   <td>
                     {school.incomplete ? (

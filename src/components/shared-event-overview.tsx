@@ -1,8 +1,7 @@
+import { DashboardOverviewContent } from "./dashboard-overview-content";
+import Image from "next/image";
 import type { getSharedEventOverview } from "@/reports/shared-event-overview";
 import { EventOverviewHeading } from "./event-overview-heading";
-import { EventOverviewPanels } from "./event-overview-panels";
-import { EventScheduleSidebar } from "./event-schedule-sidebar";
-import { EventOverviewLeaders } from "./event-overview-leaders";
 import { OrganizerAnnouncement } from "./organizer-announcement";
 
 export function SharedEventOverview({
@@ -12,6 +11,7 @@ export function SharedEventOverview({
 }: {
   event: {
     name: string;
+    publicSlug: string;
     logoPath: string | null;
     status: "draft" | "active" | "finished";
     organizerAnnouncement: string | null;
@@ -19,40 +19,52 @@ export function SharedEventOverview({
   overview: Awaited<ReturnType<typeof getSharedEventOverview>>;
   announcementAction?: (formData: FormData) => Promise<void>;
 }) {
-  const { statistics, standings, podiums, leaders } = overview;
+  const { lastChangedAt } = overview;
+  const slug = encodeURIComponent(event.publicSlug);
   return (
     <div className="event-overview-dashboard">
       <EventOverviewHeading
         event={event}
         aside={
-          <OrganizerAnnouncement
-            text={event.organizerAnnouncement}
-            save={announcementAction}
-          />
+          <div className="event-overview-header-cards">
+            <OrganizerAnnouncement
+              text={event.organizerAnnouncement}
+              save={announcementAction}
+            />
+            {lastChangedAt !== null ? (
+              <div className="event-overview-last-change">
+                <span>Viimati uuenenud</span>
+                <time dateTime={new Date(lastChangedAt).toISOString()}>
+                  {new Intl.DateTimeFormat("et-EE", {
+                    timeStyle: "medium",
+                    timeZone: "Europe/Tallinn",
+                  }).format(lastChangedAt)}
+                </time>
+              </div>
+            ) : null}
+          </div>
         }
       />
-      <div className="event-overview-layout">
-        <EventOverviewPanels
-          statistics={{ ...statistics, detailedCards: true }}
-          standings={standings}
-        />
-        <EventScheduleSidebar
-          initialNow={statistics.scheduleAsOf}
-          podiums={podiums}
-          upcomingLimit={5}
-          publicationLimit={3}
-          sports={statistics.sports.map((sport) => ({
-            id: sport.id,
-            name: sport.name,
-            startsAt: sport.startsAt.getTime(),
-            endsAt: sport.endsAt?.getTime() ?? null,
-            isFinal: sport.publicationState === "final",
-            publicationState: sport.latestPublicationState,
-            publishedAt: sport.latestPublishedAt?.getTime() ?? null,
-          }))}
-        />
-        <EventOverviewLeaders leaders={leaders} />
-      </div>
+      <DashboardOverviewContent
+        overview={overview}
+        resultsCard={
+          <section
+            className="event-overview-chart event-results-qr"
+            aria-labelledby="event-results-qr-title"
+          >
+            <h2 id="event-results-qr-title">Kõik tulemused</h2>
+            <a href={`/v/${slug}`}>
+              <Image
+                src={`/api/public/${slug}/qr/png`}
+                alt="Ava ürituse avalikud tulemused"
+                width={160}
+                height={160}
+                unoptimized
+              />
+            </a>
+          </section>
+        }
+      />
     </div>
   );
 }

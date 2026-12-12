@@ -31,7 +31,12 @@ export function LimitsForm({
   const categories =
     sexMode === "mixed" ? (["mixed"] as const) : (["M", "N"] as const);
   return (
-    <form action={action} onSubmit={onSubmit} className="form-card">
+    <form
+      action={action}
+      autoComplete="off"
+      onSubmit={onSubmit}
+      className="form-card"
+    >
       <input name="eventId" type="hidden" value={eventId} />
       <input name="sportId" type="hidden" value={sportId} />
       <label className="registration-deadline-select">

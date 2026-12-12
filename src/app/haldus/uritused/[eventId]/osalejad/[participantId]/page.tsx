@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireEventAdmin } from "@/auth/session";
@@ -22,7 +23,12 @@ export default async function DeleteParticipantPage({
     <>
       <header className="page-header">
         <div>
-          <span className="eyebrow">OSALEJAD</span>
+          <EventPageEyebrow
+            current="Kustuta osaleja"
+            parent={{ path: "osalejad", label: "Osalejad" }}
+          >
+            OSALEJAD
+          </EventPageEyebrow>
           <h1>Kustuta {impact.participant.fullName || "nimeta osaleja"}</h1>
           <p>ID {impact.participant.externalId || "puudub"}</p>
         </div>

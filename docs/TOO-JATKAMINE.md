@@ -1,5 +1,18 @@
 # Ylisport Hubi töö jätkamine
 
+## 12.12.2026 kohalik kontrollpunkt
+
+Jätkatava haru, kohalike muudatuste, kontrollide ja Railway seisu ülevaade on [uude vestlusse kopeeritavas tööjuhises](ULEANDMINE-2026-12-12.md). Värskeim kontrollitud GitHubi `main` on PR #21 commit `5a53faa11bc00af557a5129c5eae208fd95ba2cb`. Pärast seda tehtud pakett on kohalikus harus `ui/dashboard-metrics`.
+
+## Kohaliku versiooni käivitamine Windowsis
+
+1. Kontrolli etteantud töökataloogis `git status --short --branch` ja `git branch --show-current`. Enne uut arendust käivita `git fetch origin main` ja kontrolli tulemust käsuga `git log -1 --oneline origin/main`. Kui fetch ebaõnnestub, võib olemasolevat kohalikku versiooni käivitada, kuid uue arendusharu loomine ootab edukat fetch'i.
+2. Ava Docker Desktopis **Containers → ylisport-local**. Laienda rühm ja veendu, et `database-1` (PostgreSQL 17) töötab pordil `5432`. Kui olemasolev andmebaasikonteiner on peatatud, käivita see samast vaates. Kui `docker` pole PATH-is, on selle arvuti CLI asukoht `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin\docker.exe`. Kui käsukeskkonnal puudub sinna ligipääs, kasuta Docker Desktopi vaadet.
+3. Proovi esmalt `http://127.0.0.1:3000/api/health`. Kui sama töökataloogi arendusserver juba töötab ja vastus on HTTP 200 koos väljadega `status: ok` ja `database: ok`, ava `http://127.0.0.1:3000`. Kui serverit pole, käivita projekti juurkataloogis `pnpm dev` ning kontrolli sama terviseaadressi. Next.js loeb käivitamisel `.env.local`-i.
+4. Compose käitab andmebaasi. Next.js töötab selles kohalikus seadistuses Windowsis käsuga `pnpm dev`. Kui pnpm annab `AppData` juures vea `EPERM`, käivita käsk tavalisest kohalikust PowerShellist või kasuta käsukeskkonnas selleks ette nähtud laiendatud õigusi.
+
+11.12.2026 kinnitas kohalik tervisekontroll HTTP 200 ning rakenduse ja andmebaasi oleku `ok`.
+
 ## Esindaja majutusvorm 11.12.2026
 
 - Esindaja majutusvorm salvestab muudatused ainult nupu „Salvesta“ vajutamisel. Roheline õnnestumisteade on kompaktne ega suurenda vormikaarti; lisainfo ja ööbijate väljade vahe on vähendatud ning salvestusnupul puudub tume ääris.
@@ -86,3 +99,11 @@ Kohalik lint, 225 testi ning tootmisbuild koos tüübikontrolliga läbisid. Test
 - Andmebaasimigratsiooni pole vaja.
 - PR #14 liideti main-i squash merge'iga: 887fbc246707e0d845791472b491180d44661465 (muudatuste commit c8833a2910d7171788445bc9e81cde4fa6000352). PR-i ja push'i CI käivitused 48168274840 ja 48168232751 läbisid.
 - Railway **Ylisport Hub Live / production / ylisport-hub** juurutus 44be1ff2-5f65-4acc-be39-fa706d1c642c jõudis olekusse SUCCESS. /api/health vastas status: ok, database: ok; /v/ylipall/aktiivsus vastas HTTP 200 ning selle HTML-is oli 12 logo-only elementi ja 0 koolinime kõrvalteksti.
+
+## 12.12.2026 dashboardi avaldamise animatsioon
+
+Dashboardi kliendikontekst vabastab muutused järjekorras: Viimati avaldatud, tulemusarvestus, aktiivsusarvestus, individuaalsed TOP 3 tabelid ja KPI-riba. Etapp ootab oma animatsioonide lõppu kuni 10 sekundit. Etappide vahel on 250 ms paus. Muutusteta etapid jäetakse vahele ning ootel värskendustest säilib uusim. Esmalaadimisel ja vähendatud liikumise korral kuvatakse lõppseis kohe.
+
+Arendusvaates /dashboard/ylipall?proov=1 käivitab üks nupp kogu jada näidisandmetega. Mõlemas koolitabelis muudab proov kuni kaheksa kooli järjestust. TOP 3 kohanool paikneb kohamärgi järel ja nimi lüheneb vajadusel ellipsiga. Aktiivsusarvestuse kerimisriba on peidetud ning populaarseimate alade nimed on heledad.
+
+Väljalase sisaldab kohaliku kontrollpunkti migratsiooni 0052. See lisab vaikimisi väljas oleva esindaja arveldusvaate lüliti.

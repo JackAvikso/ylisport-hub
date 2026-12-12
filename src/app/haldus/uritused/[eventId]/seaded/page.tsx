@@ -1,3 +1,4 @@
+import { EventPageEyebrow } from "@/app/haldus/uritused/[eventId]/event-breadcrumb";
 import Image from "next/image";
 import { asc, eq, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -103,7 +104,7 @@ export default async function EventSettingsPage({
     <div className="event-settings-page">
       <header className="page-header">
         <div>
-          <span className="eyebrow">ÜRITUS</span>
+          <EventPageEyebrow current="Üldandmed">ÜRITUS</EventPageEyebrow>
           <h1>Üldandmed</h1>
         </div>
       </header>
@@ -148,10 +149,6 @@ export default async function EventSettingsPage({
       )}
       <section className="data-panel">
         <h2>Ürituse kõrgkoolid</h2>
-        <p>
-          Vali alusnimekirjast koolid, kelle osalejaid, esindajaid ja majutust
-          sellel üritusel haldad.
-        </p>
         {access.role === "director" ? null : event.status === "finished" ? (
           <p>Lõpetatud ürituse kõrgkoole ei saa muuta.</p>
         ) : (
@@ -221,6 +218,15 @@ export default async function EventSettingsPage({
           {event.status === "draft" ? (
             <p>Avalik dashboard avaneb pärast ürituse avamist.</p>
           ) : null}
+        </div>
+        <div className="qr-downloads">
+          <Image
+            src={`${qrPath}/png?target=results&v=2`}
+            alt="Avalike tulemuste QR-kood"
+            width={216}
+            height={216}
+            unoptimized
+          />
           <div className="report-actions">
             <a
               className="primary-button"
@@ -238,13 +244,6 @@ export default async function EventSettingsPage({
             </a>
           </div>
         </div>
-        <Image
-          src={`${qrPath}/png?target=results&v=2`}
-          alt="Avalike tulemuste QR-kood"
-          width={240}
-          height={240}
-          unoptimized
-        />
       </section>
       {access.role === "admin" && (
         <EventStatusControls eventId={event.id} status={event.status} />

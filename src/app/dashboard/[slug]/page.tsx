@@ -5,17 +5,24 @@ import { events } from "@/db/schema";
 import { SharedEventOverview } from "@/components/shared-event-overview";
 import { getSharedEventOverview } from "@/reports/shared-event-overview";
 import { DashboardAutoRefresh } from "./dashboard-auto-refresh";
+import { StandingPreviewControls } from "./standing-preview-controls";
 
 export default async function PublicDashboardPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ proov?: string }>;
 }) {
   const { slug } = await params;
+  const preview =
+    process.env.NODE_ENV === "development" &&
+    (await searchParams).proov === "1";
   const db = getDatabase();
   const [event] = await db
     .select({
       id: events.id,
+      publicSlug: events.publicSlug,
       status: events.status,
       name: events.name,
       logoPath: events.logoPath,
@@ -38,7 +45,7 @@ export default async function PublicDashboardPage({
       className="event-theme public-event-dashboard"
       data-theme={event.themeColor}
     >
-      <DashboardAutoRefresh />
+      {preview ? <StandingPreviewControls /> : <DashboardAutoRefresh />}
       <div className="public-event-dashboard-content">
         <SharedEventOverview event={event} overview={overview} />
       </div>
