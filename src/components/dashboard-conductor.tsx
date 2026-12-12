@@ -40,26 +40,31 @@ const normalStages: Stage[] = [
   { key: "publishedResults", selector: ".event-stat-publication" },
   {
     key: "statistics",
-    selector: ".event-stat-grid > .event-stat-card:not(.event-stat-publication)",
+    selector:
+      ".event-stat-grid > .event-stat-card:not(.event-stat-publication)",
   },
   {
     key: "leaderMedalsMen",
-    selector: '.event-overview-leader-card[data-dashboard-leader-group="medals-m"]',
+    selector:
+      '.event-overview-leader-card[data-dashboard-leader-group="medals-m"]',
     waterfall: true,
   },
   {
     key: "leaderMedalsWomen",
-    selector: '.event-overview-leader-card[data-dashboard-leader-group="medals-n"]',
+    selector:
+      '.event-overview-leader-card[data-dashboard-leader-group="medals-n"]',
     waterfall: true,
   },
   {
     key: "leaderActivityMen",
-    selector: '.event-overview-leader-card[data-dashboard-leader-group="activity-m"]',
+    selector:
+      '.event-overview-leader-card[data-dashboard-leader-group="activity-m"]',
     waterfall: true,
   },
   {
     key: "leaderActivityWomen",
-    selector: '.event-overview-leader-card[data-dashboard-leader-group="activity-n"]',
+    selector:
+      '.event-overview-leader-card[data-dashboard-leader-group="activity-n"]',
     waterfall: true,
   },
   { key: "leadersComplete", selector: ".event-overview-leader-card" },
@@ -105,8 +110,21 @@ function select(snapshot: DashboardSnapshot, key: StageKey): unknown {
     return [
       snapshot.podiums,
       snapshot.statistics.sports.map(
-        ({ id, name, startsAt, endsAt, latestPublicationState, latestPublishedAt }) =>
-          [id, name, startsAt, endsAt, latestPublicationState, latestPublishedAt],
+        ({
+          id,
+          name,
+          startsAt,
+          endsAt,
+          latestPublicationState,
+          latestPublishedAt,
+        }) => [
+          id,
+          name,
+          startsAt,
+          endsAt,
+          latestPublicationState,
+          latestPublishedAt,
+        ],
       ),
     ];
   if (key === "publishedResults")
@@ -114,8 +132,12 @@ function select(snapshot: DashboardSnapshot, key: StageKey): unknown {
       snapshot.statistics.publishedCount,
       snapshot.statistics.confirmedCount,
       snapshot.statistics.sports.map(
-        ({ id, publicationState, latestPublicationState, status }) =>
-          [id, publicationState, latestPublicationState, status],
+        ({ id, publicationState, latestPublicationState, status }) => [
+          id,
+          publicationState,
+          latestPublicationState,
+          status,
+        ],
       ),
     ];
   if (key === "leaderMedalsMen")
@@ -156,7 +178,9 @@ function reveal(
   if (key === "publication") return { ...current, podiums: next.podiums };
   if (key === "publishedResults") {
     const sports = next.statistics.sports.map((sport) => {
-      const previous = current.statistics.sports.find((item) => item.id === sport.id);
+      const previous = current.statistics.sports.find(
+        (item) => item.id === sport.id,
+      );
       return previous
         ? {
             ...previous,
@@ -213,7 +237,9 @@ function reveal(
     };
   if (key === "statistics" || key === "rapidFinal") {
     const sports = next.statistics.sports.map((sport) => {
-      const previous = current.statistics.sports.find((item) => item.id === sport.id);
+      const previous = current.statistics.sports.find(
+        (item) => item.id === sport.id,
+      );
       return previous
         ? {
             ...previous,
@@ -246,9 +272,9 @@ type Display = {
   animating: boolean;
 };
 const DisplayContext = createContext<Display | null>(null);
-const ActivityContext = createContext<Set<(selector: string) => boolean> | null>(
-  null,
-);
+const ActivityContext = createContext<Set<
+  (selector: string) => boolean
+> | null>(null);
 
 export function useDashboardDisplay() {
   const display = useContext(DisplayContext);
@@ -324,7 +350,9 @@ export function DashboardConductor({
       }));
       return;
     }
-    const alreadyQueued = queue.current.some((entry) => entry.signature === signature);
+    const alreadyQueued = queue.current.some(
+      (entry) => entry.signature === signature,
+    );
     if (alreadyQueued) return;
     queue.current.push({
       snapshot: incoming,
@@ -398,7 +426,10 @@ export function DashboardConductor({
             const following = changed[index + 1];
             if (following?.waterfall) {
               await new Promise<void>((resolve) => {
-                pause.current = setTimeout(resolve, mode === "full" ? 350 : 180);
+                pause.current = setTimeout(
+                  resolve,
+                  mode === "full" ? 350 : 180,
+                );
               });
               if (run !== generation.current) return;
             }
@@ -409,7 +440,8 @@ export function DashboardConductor({
             setDisplay((current) => ({
               ...current,
               snapshot: reveal(current.snapshot, entry.snapshot, item.key),
-              schedule: item.key === "publication" ? entry.snapshot : current.schedule,
+              schedule:
+                item.key === "publication" ? entry.snapshot : current.schedule,
             }));
             setStage(item);
           });

@@ -326,7 +326,9 @@ function streamPreviewUpdate(overview: Overview, tick: number): Overview {
     const targetIndex =
       targetStart + ((tick - 1) % (includedActivity.length - targetStart));
     const targetId = includedActivity[targetIndex].institutionId;
-    const topActivity = Math.max(...includedActivity.map((row) => row.activity));
+    const topActivity = Math.max(
+      ...includedActivity.map((row) => row.activity),
+    );
     const increase = [0.1, 0.35, 0.8][tick % 3];
     activityRows = includedActivity
       .map((row) => {

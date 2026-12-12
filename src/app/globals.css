@@ -12044,7 +12044,8 @@ legend {
   transition: height 2300ms cubic-bezier(0.35, 0, 0.25, 1);
 }
 
-.event-overview-standings tbody[data-standing-motion-active="true"]
+.event-overview-standings
+  tbody[data-standing-motion-active="true"]
   tr[data-school-id] {
   transition: none;
 }
@@ -12118,7 +12119,9 @@ legend {
   transition: color 2300ms cubic-bezier(0.35, 0, 0.25, 1);
 }
 
-.event-overview-standings tr[data-podium-rank="1"] > .event-overview-standings-score {
+.event-overview-standings
+  tr[data-podium-rank="1"]
+  > .event-overview-standings-score {
   color: #fff;
   font-size: 1.08em;
   transition: color 2300ms cubic-bezier(0.35, 0, 0.25, 1);
@@ -12132,12 +12135,16 @@ legend {
   transition-duration: 180ms, 2300ms, 180ms;
 }
 
-.event-overview-standings tr[data-standing-movement="up"][data-podium-rank] > * {
+.event-overview-standings
+  tr[data-standing-movement="up"][data-podium-rank]
+  > * {
   background-color: #1d593e;
   color: #f0fff7;
 }
 
-.event-overview-standings tr[data-standing-movement="down"][data-podium-rank] > * {
+.event-overview-standings
+  tr[data-standing-movement="down"][data-podium-rank]
+  > * {
   background-color: #592c3b;
   color: #fff3f6;
 }
@@ -12167,7 +12174,9 @@ legend {
   .event-overview-standings tr[data-school-id],
   .event-overview-standings tr[data-school-id] > *,
   .event-overview-standings [data-standing-place],
-  .event-overview-standings tr[data-podium-rank="1"] > .event-overview-standings-score {
+  .event-overview-standings
+    tr[data-podium-rank="1"]
+    > .event-overview-standings-score {
     transition: none;
   }
 }
@@ -13059,7 +13068,9 @@ legend {
     min-height: 0;
   }
 
-  .event-overview-dashboard .event-chart-performance > .event-overview-standings {
+  .event-overview-dashboard
+    .event-chart-performance
+    > .event-overview-standings {
     height: 100%;
     min-height: 0;
   }

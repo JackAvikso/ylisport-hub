@@ -69,16 +69,12 @@ function rowHeightScales(rows: StandingRow[]) {
     ? Math.max(0.9, (rows.length - desiredPodiumTotal) / ordinaryCount)
     : 1;
   const podiumTotal = rows.length - ordinaryCount * ordinaryScale;
-  const podiumScale = desiredPodiumTotal
-    ? podiumTotal / desiredPodiumTotal
-    : 1;
+  const podiumScale = desiredPodiumTotal ? podiumTotal / desiredPodiumTotal : 1;
 
   return new Map(
     rows.map((row) => {
       const desired = desiredByRank.get(rank(row));
-      const heightScale = desired
-        ? desired * podiumScale
-        : ordinaryScale;
+      const heightScale = desired ? desired * podiumScale : ordinaryScale;
       const paddingScale =
         heightScale < 1 ? 1 - (1 - heightScale) * 2.5 : heightScale;
       return [
@@ -231,10 +227,7 @@ export function AnimatedSchoolStandingRows({
           for (const row of body.current?.rows ?? []) {
             if (row.dataset.schoolId) {
               const rect = row.getBoundingClientRect();
-              positions.set(
-                row.dataset.schoolId,
-                rect.top,
-              );
+              positions.set(row.dataset.schoolId, rect.top);
               heights.set(row.dataset.schoolId, rect.height);
             }
           }
@@ -381,7 +374,9 @@ export function AnimatedSchoolStandingRows({
                   offset * 0.8 +
                   "px) scale(" +
                   (offset > 0 ? 1.012 : 1) +
-                  ") scaleY(" + (startScale * 0.77 + 0.23) + ")",
+                  ") scaleY(" +
+                  (startScale * 0.77 + 0.23) +
+                  ")",
                 offset: 0.23,
               },
               { transform: "translateY(0) scale(1)", offset: 1 },
@@ -434,11 +429,13 @@ export function AnimatedSchoolStandingRows({
     <tbody
       ref={body}
       data-standing-motion-active={frame.motion ? "true" : undefined}
-      style={{
-        ...breathStyle,
-        "--standing-base-padding-block":
-          baseCellPadding === null ? undefined : `${baseCellPadding}px`,
-      } as CSSProperties}
+      style={
+        {
+          ...breathStyle,
+          "--standing-base-padding-block":
+            baseCellPadding === null ? undefined : `${baseCellPadding}px`,
+        } as CSSProperties
+      }
     >
       {frame.rows.map((row) => {
         const change = highlights.get(row.id);
@@ -467,21 +464,25 @@ export function AnimatedSchoolStandingRows({
           <tr
             key={row.id}
             data-school-id={row.id}
-            data-podium-rank={position >= 1 && position <= 3 ? position : undefined}
+            data-podium-rank={
+              position >= 1 && position <= 3 ? position : undefined
+            }
             data-standing-sized={baseRowHeight === null ? undefined : "true"}
             data-leader-breath={shouldBreathe ? "true" : undefined}
-            style={{
-              height:
-                baseRowHeight === null
-                  ? undefined
-                  : `${baseRowHeight * scales.height}px`,
-              "--standing-font-scale":
-                baseRowHeight === null ? 1 : scales.font,
-              "--standing-height-scale":
-                baseRowHeight === null ? 1 : scales.height,
-              "--standing-padding-scale":
-                baseRowHeight === null ? 1 : scales.padding,
-            } as CSSProperties}
+            style={
+              {
+                height:
+                  baseRowHeight === null
+                    ? undefined
+                    : `${baseRowHeight * scales.height}px`,
+                "--standing-font-scale":
+                  baseRowHeight === null ? 1 : scales.font,
+                "--standing-height-scale":
+                  baseRowHeight === null ? 1 : scales.height,
+                "--standing-padding-scale":
+                  baseRowHeight === null ? 1 : scales.padding,
+              } as CSSProperties
+            }
             data-standing-movement={
               change ? (change > 0 ? "up" : "down") : undefined
             }
