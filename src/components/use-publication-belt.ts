@@ -1,13 +1,19 @@
 /* eslint-disable react-hooks/immutability -- The belt updates DOM dataset and styles through refs inside layout effects. */
 "use client";
 
-import { useDashboardAnimationPending } from "./dashboard-conductor";
+import {
+  useDashboardAnimationMode,
+  useDashboardAnimationPending,
+} from "./dashboard-conductor";
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { dashboardEase } from "./dashboard-motion";
 
-const movementMs = 1500;
-const intervalMs = 3000;
+const timings = {
+  full: { movement: 1500, interval: 3000 },
+  short: { movement: 1000, interval: 1500 },
+  rapid: { movement: 600, interval: 800 },
+} as const;
 
 type Publication = { id: string; sportId: string };
 
@@ -15,6 +21,7 @@ export function usePublicationBelt<T extends Publication>(
   incoming: T[],
   viewport: RefObject<HTMLDivElement | null>,
 ) {
+  const mode = useDashboardAnimationMode();
   const track = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState(incoming);
   const visible = useRef(incoming);
@@ -96,6 +103,7 @@ export function usePublicationBelt<T extends Publication>(
       return;
 
     const start = performance.now();
+    const { movement: movementMs, interval: intervalMs } = timings[mode];
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const parent = windowElement.parentElement;
     const windowHeight = windowElement.getBoundingClientRect().height;
@@ -196,7 +204,7 @@ export function usePublicationBelt<T extends Publication>(
     );
     // Starting another belt step is driven by the queue, not by viewport measurements.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, viewport]);
+  }, [rows, viewport, mode]);
 
   useLayoutEffect(
     () => () => {

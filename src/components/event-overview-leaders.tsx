@@ -87,11 +87,13 @@ function LeaderRows({
 }
 
 function LeaderCard({
+  kind,
   titles,
   columns,
   groups,
   empty,
 }: {
+  kind: "medals" | "activity";
   titles: Record<LeaderGroup["sex"], string>;
   columns: Array<{ label: string; tone?: string }>;
   groups: LeaderGroup[];
@@ -105,6 +107,7 @@ function LeaderCard({
           <section
             key={sex}
             className="event-overview-chart event-overview-leader-card"
+            data-dashboard-leader-group={`${kind}-${sex.toLowerCase()}`}
           >
             <h2>{title}</h2>
             {rows.length ? (
@@ -172,6 +175,7 @@ export function EventOverviewLeaders({ leaders }: { leaders: Leaders }) {
     >
       {leaders.medals ? (
         <LeaderCard
+          kind="medals"
           titles={{
             M: "Medaliarvestuse TOP 3 · Mehed",
             N: "Medaliarvestuse TOP 3 · Naised",
@@ -195,6 +199,7 @@ export function EventOverviewLeaders({ leaders }: { leaders: Leaders }) {
       ) : null}
       {activityLeaders ? (
         <LeaderCard
+          kind="activity"
           titles={{
             M: "Aktiivsuse TOP 3 · Mehed",
             N: "Aktiivsuse TOP 3 · Naised",

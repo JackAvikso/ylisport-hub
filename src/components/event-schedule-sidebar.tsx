@@ -263,9 +263,10 @@ export function EventScheduleSidebar({
           : latestHeight < half
             ? available - latestHeight
             : half;
+      const boundedSplit = qrHeight > 0 ? Math.min(split, qrHeight) : split;
       schedule.style.setProperty(
         "--dashboard-schedule-top-height",
-        `${Math.ceil(split)}px`,
+        `${Math.ceil(boundedSplit)}px`,
       );
     };
 
@@ -313,7 +314,7 @@ export function EventScheduleSidebar({
 
       {podiums && showPublications ? (
         <section
-          className="event-overview-chart"
+          className="event-overview-chart event-schedule-publications"
           aria-labelledby="event-completed-sports"
         >
           <h2 id="event-completed-sports">Viimati avaldatud</h2>
