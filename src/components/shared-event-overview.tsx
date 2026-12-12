@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { getSharedEventOverview } from "@/reports/shared-event-overview";
 import { EventOverviewHeading } from "./event-overview-heading";
 import { OrganizerAnnouncement } from "./organizer-announcement";
+import { EventOverviewLastChange } from "./event-overview-last-change";
 
 export function SharedEventOverview({
   event,
@@ -32,15 +33,7 @@ export function SharedEventOverview({
               save={announcementAction}
             />
             {lastChangedAt !== null ? (
-              <div className="event-overview-last-change">
-                <span>Viimati uuenenud</span>
-                <time dateTime={new Date(lastChangedAt).toISOString()}>
-                  {new Intl.DateTimeFormat("et-EE", {
-                    timeStyle: "medium",
-                    timeZone: "Europe/Tallinn",
-                  }).format(lastChangedAt)}
-                </time>
-              </div>
+              <EventOverviewLastChange at={lastChangedAt} />
             ) : null}
           </div>
         }

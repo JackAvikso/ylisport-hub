@@ -2,7 +2,7 @@
 
 ## 12.12.2026 kohalik kontrollpunkt
 
-Jätkatava haru, kohalike muudatuste, kontrollide ja Railway seisu ülevaade on [uude vestlusse kopeeritavas tööjuhises](ULEANDMINE-2026-12-12.md). Värskeim kontrollitud GitHubi `main` on PR #21 commit `5a53faa11bc00af557a5129c5eae208fd95ba2cb`. Pärast seda tehtud pakett on kohalikus harus `ui/dashboard-metrics`.
+Jätkatava haru, muudatuste ja kontrollide ülevaade on [12.12.2026 tööjuhises](ULEANDMINE-2026-12-12.md). Enne väljalaset kontrolliti värske GitHubi `main` commit `66d00f5699f9c840706c78f1de65b81ea268670a` (PR #22). Kasutaja andis 12.12 korralduse pakett GitHubi ning Railway productionisse avaldada; lõplikud PR-i ja juurutuse andmed lisatakse tööjuhisesse.
 
 ## Kohaliku versiooni käivitamine Windowsis
 

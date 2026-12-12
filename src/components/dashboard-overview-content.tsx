@@ -274,6 +274,124 @@ function previewUpdate(overview: Overview, command: string): Overview {
   );
 }
 
+function streamPreviewUpdate(overview: Overview, tick: number): Overview {
+  const target = overview.statistics.sports[0];
+  if (!target) return overview;
+
+  const publishedAt = new Date();
+  const sports = overview.statistics.sports.map((sport) =>
+    sport.id === target.id
+      ? {
+          ...sport,
+          participantCount:
+            sport.participantCount + (Math.random() < 0.45 ? 1 : 0),
+          publicationState: "preliminary" as const,
+          latestPublicationState: "preliminary" as const,
+          latestPublishedAt: publishedAt,
+        }
+      : sport,
+  );
+
+  const podiums = overview.podiums.map((row) => {
+    if (row.sportId !== target.id) return row;
+    const value = Number(row.value.replace(",", "."));
+    return Number.isFinite(value)
+      ? { ...row, value: (value + 0.1).toFixed(1).replace(".", ",") }
+      : row;
+  });
+
+  let sortedPerformance = overview.standings.performanceRows;
+  if (sortedPerformance && sortedPerformance.length > 1) {
+    const targetStart = Math.min(2, sortedPerformance.length - 1);
+    const targetIndex =
+      targetStart + ((tick - 1) % (sortedPerformance.length - targetStart));
+    const targetId = sortedPerformance[targetIndex].institutionId;
+    const topScore = Math.max(...sortedPerformance.map((row) => row.total));
+    const increase = [5, 15, 30][tick % 3];
+    sortedPerformance = sortedPerformance
+      .map((row) =>
+        row.institutionId === targetId
+          ? { ...row, total: topScore + increase }
+          : row,
+      )
+      .sort((left, right) => right.total - left.total)
+      .map((row, index) => ({ ...row, place: String(index + 1) + "." }));
+  }
+
+  const activity = overview.standings.activityRanking;
+  const includedActivity = activity?.included;
+  let activityRows = includedActivity;
+  if (includedActivity && includedActivity.length > 1) {
+    const targetStart = Math.min(2, includedActivity.length - 1);
+    const targetIndex =
+      targetStart + ((tick - 1) % (includedActivity.length - targetStart));
+    const targetId = includedActivity[targetIndex].institutionId;
+    const topActivity = Math.max(
+      ...includedActivity.map((row) => row.activity),
+    );
+    const increase = [0.1, 0.35, 0.8][tick % 3];
+    activityRows = includedActivity
+      .map((row) => {
+        if (row.institutionId !== targetId) return row;
+        const nextActivity = topActivity + increase;
+        return {
+          ...row,
+          activity: nextActivity,
+          participationCount: Math.round(
+            nextActivity * Math.max(1, row.participantCount),
+          ),
+        };
+      })
+      .sort((left, right) => right.activity - left.activity)
+      .map((row, index) => ({ ...row, place: index + 1, placeTo: index + 1 }));
+  }
+
+  let next: Overview = {
+    ...overview,
+    podiums,
+    statistics: {
+      ...overview.statistics,
+      sports,
+      participationCount: overview.statistics.participationCount + 1,
+      publishedCount: sports.filter(
+        (sport) => sport.publicationState !== "hidden",
+      ).length,
+      breakdown: {
+        men: {
+          ...overview.statistics.breakdown.men,
+          participantCount:
+            overview.statistics.breakdown.men.participantCount +
+            (Math.random() < 0.35 ? 1 : 0),
+          average:
+            (overview.statistics.breakdown.men.average ?? 0) +
+            (Math.random() < 0.25 ? 0.01 : 0),
+        },
+        women: {
+          ...overview.statistics.breakdown.women,
+          participantCount:
+            overview.statistics.breakdown.women.participantCount +
+            (Math.random() < 0.35 ? 1 : 0),
+          average:
+            (overview.statistics.breakdown.women.average ?? 0) +
+            (Math.random() < 0.25 ? 0.01 : 0),
+        },
+      },
+    },
+    standings: {
+      performanceRows: sortedPerformance,
+      activityRanking:
+        activity && activityRows
+          ? { ...activity, included: activityRows }
+          : activity,
+    },
+  };
+
+  // Every few publications, introduce a small TOP movement as well.
+  if (tick % 4 === 0) next = previewUpdate(next, "leader-rise");
+  if (tick % 7 === 0) next = previewUpdate(next, "medal-rise");
+  return next;
+}
+
 export function DashboardOverviewContent({
   overview,
   resultsCard,
@@ -284,6 +402,9 @@ export function DashboardOverviewContent({
   const [preview, setPreview] = useState<Overview | null>(null);
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;
+    let streamTimer: ReturnType<typeof setTimeout> | null = null;
+    let streamTick = 0;
+
     function handlePreview() {
       setPreview((current) => {
         const published = previewUpdate(current ?? overview, "publication");
@@ -292,9 +413,33 @@ export function DashboardOverviewContent({
         return previewUpdate(leaders, "metrics");
       });
     }
+    function handleStream(event: Event) {
+      const { running } = (event as CustomEvent<{ running: boolean }>).detail;
+      if (streamTimer) clearTimeout(streamTimer);
+      streamTimer = null;
+      if (!running) return;
+
+      const scheduleNext = () => {
+        streamTimer = setTimeout(
+          () => {
+            streamTick += 1;
+            setPreview((current) =>
+              streamPreviewUpdate(current ?? overview, streamTick),
+            );
+            scheduleNext();
+          },
+          1800 + Math.random() * 3700,
+        );
+      };
+      scheduleNext();
+    }
     window.addEventListener("dashboard-preview-all", handlePreview);
-    return () =>
+    window.addEventListener("dashboard-preview-stream", handleStream);
+    return () => {
+      if (streamTimer) clearTimeout(streamTimer);
       window.removeEventListener("dashboard-preview-all", handlePreview);
+      window.removeEventListener("dashboard-preview-stream", handleStream);
+    };
   }, [overview]);
 
   return (
