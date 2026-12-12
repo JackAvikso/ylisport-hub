@@ -35,6 +35,10 @@ function formatRepresentativeDeadline(
   }).format(value);
 }
 
+function getRenderTimestamp() {
+  return Date.now();
+}
+
 export default async function EventPage({
   params,
 }: {
@@ -287,7 +291,7 @@ export default async function EventPage({
               .then(([row]) => row ?? null)
           : Promise.resolve(null),
       ]);
-    const now = Date.now();
+    const now = getRenderTimestamp();
     const deadlines = managementSports
       .filter((sport) => !sport.registrationPaused)
       .map((sport) => ({

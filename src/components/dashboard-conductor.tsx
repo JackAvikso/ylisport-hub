@@ -333,21 +333,25 @@ export function DashboardConductor({
     lastSignature.current = signature;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       generation.current++;
+      const currentGeneration = generation.current;
       complete.current?.();
       complete.current = null;
       if (pause.current !== null) clearTimeout(pause.current);
       queue.current = [];
-      setQueuedCount(0);
       accepted.current = incoming;
       running.current = false;
-      setStage(null);
-      setDisplay((current) => ({
-        snapshot: incoming,
-        schedule: incoming,
-        instant: current.instant + 1,
-        mode: "full",
-        animating: false,
-      }));
+      queueMicrotask(() => {
+        if (generation.current !== currentGeneration) return;
+        setQueuedCount(0);
+        setStage(null);
+        setDisplay((current) => ({
+          snapshot: incoming,
+          schedule: incoming,
+          instant: current.instant + 1,
+          mode: "full",
+          animating: false,
+        }));
+      });
       return;
     }
     const alreadyQueued = queue.current.some(
