@@ -4591,10 +4591,9 @@ legend {
 .result-sport-row {
   --result-sport-column-gap: 14px;
   column-gap: var(--result-sport-column-gap);
-  grid-template-columns: 48px minmax(160px, 1fr) minmax(125px, 190px) minmax(
-      290px,
-      365px
-    ) 180px;
+  grid-template-columns:
+    48px minmax(160px, 1fr) minmax(125px, 190px) minmax(290px, 365px)
+    180px;
 }
 
 .result-sport-row .result-sport-statuses {
@@ -12620,10 +12619,9 @@ legend {
       minmax(0, 1fr)
       minmax(0, calc((100% - 2 * var(--dashboard-gap)) * 0.4))
       minmax(0, var(--dashboard-schedule-width));
-    grid-template-rows: auto minmax(3.2rem, 1fr) var(
-        --dashboard-results-size,
-        auto
-      ) auto;
+    grid-template-rows:
+      auto minmax(3.2rem, 1fr) var(--dashboard-results-size, auto)
+      auto;
     gap: var(--dashboard-gap);
     min-height: 0;
   }
