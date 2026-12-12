@@ -1,6 +1,9 @@
 "use client";
 
-import { useDashboardAnimationPending } from "./dashboard-conductor";
+import {
+  useDashboardAnimationPending,
+  useDashboardDisplay,
+} from "./dashboard-conductor";
 
 import {
   useCallback,
@@ -8,6 +11,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
 } from "react";
 
 export type StandingRow = {
@@ -20,7 +24,11 @@ export type StandingRow = {
 
 type Frame = {
   rows: StandingRow[];
-  motion?: { positions: Map<string, number>; scores: Map<string, number> };
+  motion?: {
+    positions: Map<string, number>;
+    heights: Map<string, number>;
+    scores: Map<string, number>;
+  };
 };
 
 const preparationMs = 500;
@@ -32,9 +40,61 @@ const activity = new Intl.NumberFormat("et-EE", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+const leaderBreathSettings = {
+  enabled: true,
+  cycleMs: 4500,
+  strength: 0.055,
+  initialDelayMs: 3000,
+  fadeMs: 1000,
+  color: "#8798c2",
+} as const;
 
 function rank(row: StandingRow) {
   return Number.parseInt(row.place, 10);
+}
+
+function rowHeightScales(rows: StandingRow[]) {
+  const desiredByRank = new Map([
+    [1, 1.6],
+    [2, 1.35],
+    [3, 1.2],
+  ]);
+  const podium = rows.filter((row) => desiredByRank.has(rank(row)));
+  const ordinaryCount = rows.length - podium.length;
+  const desiredPodiumTotal = podium.reduce(
+    (total, row) => total + (desiredByRank.get(rank(row)) ?? 1),
+    0,
+  );
+  const ordinaryScale = ordinaryCount
+    ? Math.max(0.9, (rows.length - desiredPodiumTotal) / ordinaryCount)
+    : 1;
+  const podiumTotal = rows.length - ordinaryCount * ordinaryScale;
+  const podiumScale = desiredPodiumTotal
+    ? podiumTotal / desiredPodiumTotal
+    : 1;
+
+  return new Map(
+    rows.map((row) => {
+      const desired = desiredByRank.get(rank(row));
+      const heightScale = desired
+        ? desired * podiumScale
+        : ordinaryScale;
+      const paddingScale =
+        heightScale < 1 ? 1 - (1 - heightScale) * 2.5 : heightScale;
+      return [
+        row.id,
+        {
+          height: heightScale,
+          font: desired
+            ? Math.min(desired, heightScale)
+            : heightScale < 1
+              ? 0.93
+              : 1,
+          padding: paddingScale,
+        },
+      ];
+    }),
+  );
 }
 
 function keepTieOrder(previous: StandingRow[], incoming: StandingRow[]) {
@@ -55,9 +115,17 @@ export function AnimatedSchoolStandingRows({
   rows: StandingRow[];
   kind: "activity" | "performance";
 }) {
+  const { animating: dashboardAnimating } = useDashboardDisplay();
   const [frame, setFrame] = useState<Frame>({ rows });
   const [highlights, setHighlights] = useState<Map<string, number>>(new Map());
+  const [fadingHighlights, setFadingHighlights] = useState<Set<string>>(
+    new Set(),
+  );
   const [markers, setMarkers] = useState<Map<string, number>>(new Map());
+  const [breathDelayComplete, setBreathDelayComplete] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [baseRowHeight, setBaseRowHeight] = useState<number | null>(null);
+  const [baseCellPadding, setBaseCellPadding] = useState<number | null>(null);
   const displayed = useRef(rows);
   const activeTarget = useRef<StandingRow[] | null>(null);
   const lastReceived = useRef(JSON.stringify(rows));
@@ -70,6 +138,44 @@ export function AnimatedSchoolStandingRows({
   );
   const body = useRef<HTMLTableSectionElement>(null);
   const format = kind === "activity" ? activity : points;
+  const breathStyle = {
+    "--leader-breath-cycle": `${leaderBreathSettings.cycleMs}ms`,
+    "--leader-breath-strength": leaderBreathSettings.strength,
+    "--leader-breath-fade": prefersReducedMotion
+      ? "0ms"
+      : `${leaderBreathSettings.fadeMs}ms`,
+    "--leader-breath-color": leaderBreathSettings.color,
+  } as CSSProperties;
+  const rowScales = rowHeightScales(frame.rows);
+
+  useLayoutEffect(() => {
+    if (!body.current || !frame.rows.length) return;
+    const height = body.current.getBoundingClientRect().height;
+    const firstCell = body.current.rows[0]?.cells[0];
+    const padding = firstCell
+      ? Number.parseFloat(getComputedStyle(firstCell).paddingBlockStart)
+      : 0;
+    if (height > 0) {
+      setBaseRowHeight(height / frame.rows.length);
+      setBaseCellPadding(padding);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setBreathDelayComplete(true),
+      leaderBreathSettings.initialDelayMs,
+    );
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(media.matches);
+    updatePreference();
+    media.addEventListener("change", updatePreference);
+    return () => media.removeEventListener("change", updatePreference);
+  }, []);
 
   const playNext = useCallback(function playNext() {
     if (timer.current !== null) return;
@@ -101,6 +207,11 @@ export function AnimatedSchoolStandingRows({
       };
 
       setMarkers(changes);
+      setFadingHighlights((current) => {
+        const nextFading = new Set(current);
+        for (const id of changes.keys()) nextFading.delete(id);
+        return nextFading;
+      });
       if (!reordered || !changes.size || !sameSchools) {
         commit();
         snapshot = queue.current.shift();
@@ -115,13 +226,16 @@ export function AnimatedSchoolStandingRows({
 
       timer.current = setTimeout(() => {
         const positions = new Map<string, number>();
+        const heights = new Map<string, number>();
         if (!reduce) {
           for (const row of body.current?.rows ?? []) {
             if (row.dataset.schoolId) {
+              const rect = row.getBoundingClientRect();
               positions.set(
                 row.dataset.schoolId,
-                row.getBoundingClientRect().top,
+                rect.top,
               );
+              heights.set(row.dataset.schoolId, rect.height);
             }
           }
         }
@@ -130,6 +244,7 @@ export function AnimatedSchoolStandingRows({
             ? undefined
             : {
                 positions,
+                heights,
                 scores: new Map(previous.map((row) => [row.id, row.score])),
               },
         );
@@ -137,7 +252,9 @@ export function AnimatedSchoolStandingRows({
         timer.current = setTimeout(
           () => {
             setHighlights(new Map());
+            setFadingHighlights(new Set(changes.keys()));
             timer.current = setTimeout(() => {
+              setFadingHighlights(new Set());
               timer.current = null;
               playNext();
             }, settleMs + pauseMs);
@@ -228,32 +345,43 @@ export function AnimatedSchoolStandingRows({
 
   useLayoutEffect(() => {
     if (!frame.motion || !body.current) return;
-    const { positions, scores } = frame.motion;
+    const { positions, heights, scores } = frame.motion;
     const rowsById = new Map(frame.rows.map((row) => [row.id, row]));
     const movements = Array.from(body.current.rows).flatMap((element) => {
       const id = element.dataset.schoolId;
       const row = id ? rowsById.get(id) : undefined;
       if (!id || !row) return [];
       const before = positions.get(id);
+      const beforeHeight = heights.get(id);
+      const targetHeight = element.getBoundingClientRect().height;
       const offset =
         before === undefined ? 0 : before - element.getBoundingClientRect().top;
-      return [{ element, row, offset, oldScore: scores.get(id) }];
+      const startScale =
+        beforeHeight === undefined || targetHeight <= 0
+          ? 1
+          : beforeHeight / targetHeight;
+      return [{ element, row, offset, startScale, oldScore: scores.get(id) }];
     });
     const animations: Animation[] = [];
     const counters: Array<{ node: HTMLElement; from: number; to: number }> = [];
-    for (const { element, row, offset, oldScore } of movements) {
-      if (Math.abs(offset) > 0.5) {
+    for (const { element, row, offset, startScale, oldScore } of movements) {
+      element.style.transformOrigin = "top left";
+      if (Math.abs(offset) > 0.5 || Math.abs(startScale - 1) > 0.01) {
         animations.push(
           element.animate(
             [
-              { transform: "translateY(" + offset + "px) scale(1)", offset: 0 },
+              {
+                transform:
+                  "translateY(" + offset + "px) scaleY(" + startScale + ")",
+                offset: 0,
+              },
               {
                 transform:
                   "translateY(" +
                   offset * 0.8 +
                   "px) scale(" +
                   (offset > 0 ? 1.012 : 1) +
-                  ")",
+                  ") scaleY(" + (startScale * 0.77 + 0.23) + ")",
                 offset: 0.23,
               },
               { transform: "translateY(0) scale(1)", offset: 1 },
@@ -270,6 +398,7 @@ export function AnimatedSchoolStandingRows({
     }
 
     let request = 0;
+    let clearMotion: number | null = null;
     let lastUpdate = -Infinity;
     const start = performance.now();
     function count(now: number) {
@@ -287,23 +416,72 @@ export function AnimatedSchoolStandingRows({
       if (progress < 1) request = requestAnimationFrame(count);
     }
     if (counters.length) request = requestAnimationFrame(count);
+    clearMotion = window.setTimeout(() => {
+      setFrame((current) =>
+        current.motion === frame.motion ? { rows: current.rows } : current,
+      );
+    }, movementMs);
     return () => {
       cancelAnimationFrame(request);
+      if (clearMotion !== null) clearTimeout(clearMotion);
       for (const animation of animations) animation.cancel();
+      for (const { element } of movements) element.style.transformOrigin = "";
       for (const { node, to } of counters) node.textContent = format.format(to);
     };
   }, [frame, format, kind]);
 
   return (
-    <tbody ref={body}>
+    <tbody
+      ref={body}
+      data-standing-motion-active={frame.motion ? "true" : undefined}
+      style={{
+        ...breathStyle,
+        "--standing-base-padding-block":
+          baseCellPadding === null ? undefined : `${baseCellPadding}px`,
+      } as CSSProperties}
+    >
       {frame.rows.map((row) => {
         const change = highlights.get(row.id);
+        const highlightIsFading = fadingHighlights.has(row.id);
         const marker = markers.get(row.id);
         const position = rank(row);
+        const scales = rowScales.get(row.id) ?? {
+          height: 1,
+          font: 1,
+          padding: 1,
+        };
+        const oldScore = frame.motion?.scores.get(row.id);
+        const scoreIsAnimating =
+          oldScore !== undefined && oldScore !== row.score;
+        const shouldBreathe =
+          leaderBreathSettings.enabled &&
+          breathDelayComplete &&
+          !prefersReducedMotion &&
+          !dashboardAnimating &&
+          !frame.motion &&
+          !change &&
+          !highlightIsFading &&
+          !scoreIsAnimating &&
+          position === 1;
         return (
           <tr
             key={row.id}
             data-school-id={row.id}
+            data-podium-rank={position >= 1 && position <= 3 ? position : undefined}
+            data-standing-sized={baseRowHeight === null ? undefined : "true"}
+            data-leader-breath={shouldBreathe ? "true" : undefined}
+            style={{
+              height:
+                baseRowHeight === null
+                  ? undefined
+                  : `${baseRowHeight * scales.height}px`,
+              "--standing-font-scale":
+                baseRowHeight === null ? 1 : scales.font,
+              "--standing-height-scale":
+                baseRowHeight === null ? 1 : scales.height,
+              "--standing-padding-scale":
+                baseRowHeight === null ? 1 : scales.padding,
+            } as CSSProperties}
             data-standing-movement={
               change ? (change > 0 ? "up" : "down") : undefined
             }
@@ -311,7 +489,11 @@ export function AnimatedSchoolStandingRows({
             <td>
               <span className="event-standing-place">
                 {position >= 1 && position <= 3 ? (
-                  <span className="event-podium-place" data-place={position}>
+                  <span
+                    className="event-podium-place"
+                    data-place={position}
+                    data-standing-place
+                  >
                     {row.place}
                   </span>
                 ) : (

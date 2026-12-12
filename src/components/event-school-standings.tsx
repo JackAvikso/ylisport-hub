@@ -23,7 +23,7 @@ export function EventSchoolStandings({
       >
         <h2 id="event-overview-performance">Tulemusarvestus</h2>
         {performanceRows === null ? (
-          <p>Tulemusarvestust ei ole veel avaldatud.</p>
+          <p>Tulemusarvestust ei ole avaldatud.</p>
         ) : hasPerformanceResults ? (
           <table
             aria-labelledby="event-overview-performance"
@@ -56,7 +56,7 @@ export function EventSchoolStandings({
       >
         <h2 id="event-overview-activity">Aktiivsusarvestus</h2>
         {activityRanking === null ? (
-          <p>Aktiivsusarvestust ei ole veel avaldatud.</p>
+          <p>Aktiivsusarvestust ei ole avaldatud.</p>
         ) : activityRows.length ? (
           <div className="event-overview-standings-scroll">
             <table

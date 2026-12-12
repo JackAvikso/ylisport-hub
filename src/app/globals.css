@@ -2748,7 +2748,7 @@ select:focus {
 }
 
 .event-standing-place {
-  --standing-rank-width: 6ch;
+  --standing-rank-width: 4.5rem;
   position: relative;
   display: inline-block;
   min-inline-size: calc(var(--standing-rank-width) + 1.65rem);
@@ -11839,10 +11839,6 @@ legend {
 }
 
 @media (min-width: 1300px) {
-  .management-content:has(.event-overview-layout) {
-    width: min(1696px, calc(100% - 48px));
-  }
-
   .public-event-dashboard-content {
     max-width: 1696px;
   }
@@ -11942,7 +11938,7 @@ legend {
   max-width: 100%;
   padding-inline-start: clamp(0.65rem, 1.1vw, 1rem);
   border-inline-start: 1px solid #323648;
-  color: #c4cce1;
+  color: #eef0fb;
   font-size: 0.94rem;
   font-weight: 400;
   line-height: 1.25;
@@ -11978,7 +11974,7 @@ legend {
 
 .event-overview-layout .event-overview-chart p,
 .event-overview-layout .event-overview-status-list dt {
-  color: #bdc5db;
+  color: #eef0fb;
 }
 
 .event-overview-layout .event-overview-sport-bars li {
@@ -11987,7 +11983,7 @@ legend {
 }
 
 .event-stat-popular-sports .event-overview-sport-bars li > span:first-child {
-  color: #f0f3ff;
+  color: #eef0fb;
 }
 
 .event-overview-layout .event-overview-bar-track {
@@ -12001,16 +11997,202 @@ legend {
 }
 
 .event-overview-layout .event-overview-sport-bars strong,
-.event-overview-layout
-  .event-overview-standings-activity
-  .event-overview-standings-score,
 .event-podium h3 {
   color: var(--overview-accent);
 }
 
+.event-overview-layout
+  .event-overview-standings-activity
+  .event-overview-standings-score {
+  color: var(--green);
+}
+
 .event-overview-layout .event-overview-standings-score,
 .event-overview-layout .event-schedule-list time {
-  color: var(--overview-accent);
+  color: var(--green);
+}
+
+.event-overview-layout
+  .event-overview-standings
+  tr[data-standing-movement]
+  > .event-overview-standings-score {
+  color: var(--green);
+}
+
+.event-overview-standings tr[data-school-id] > :is(td, th) {
+  position: relative;
+  isolation: isolate;
+}
+
+.event-overview-standings tr[data-school-id] > :is(td, th)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--leader-breath-color);
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+  transition: opacity var(--leader-breath-fade) ease-in-out;
+}
+
+.event-overview-standings tr[data-leader-breath="true"] > :is(td, th)::before {
+  animation: leader-row-breath var(--leader-breath-cycle) ease-in-out infinite;
+}
+
+.event-overview-standings tr[data-school-id] {
+  font-size: calc(100% * var(--standing-font-scale, 1));
+  transition: height 2300ms cubic-bezier(0.35, 0, 0.25, 1);
+}
+
+.event-overview-standings tbody[data-standing-motion-active="true"]
+  tr[data-school-id] {
+  transition: none;
+}
+
+.event-overview-standings tr[data-school-id] > * {
+  transition-property: background-color, font-size;
+  transition-duration: 2300ms;
+  transition-timing-function: cubic-bezier(0.35, 0, 0.25, 1);
+}
+
+.event-overview-standings
+  tbody[data-standing-motion-active="true"]
+  tr[data-school-id]
+  > * {
+  transition-property: background-color;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+.event-overview-standings tr[data-standing-sized="true"] > * {
+  padding-block: calc(
+    var(--standing-base-padding-block) * var(--standing-padding-scale, 1)
+  );
+}
+
+.event-overview-standings
+  tbody[data-standing-motion-active="true"]
+  tr[data-standing-sized="true"]
+  > * {
+  padding-block: calc(
+    var(--standing-base-padding-block) * var(--standing-padding-scale, 1)
+  );
+}
+
+.event-overview-standings tr[data-school-id] > :first-child {
+  border-inline-start: 4px solid transparent;
+  transition-property: background-color, font-size, border-inline-start-color;
+  transition-duration: 2300ms;
+  transition-timing-function: cubic-bezier(0.35, 0, 0.25, 1);
+}
+
+.event-overview-standings tr[data-podium-rank] > * {
+  background-color: color-mix(in srgb, #8798c2 8%, #12141e);
+}
+
+.event-overview-standings tr[data-podium-rank="1"] > :first-child {
+  border-inline-start-color: #ffd269;
+}
+
+.event-overview-standings tr[data-podium-rank="2"] > :first-child {
+  border-inline-start-color: #bbc4d0;
+}
+
+.event-overview-standings tr[data-podium-rank="3"] > :first-child {
+  border-inline-start-color: #bd8054;
+}
+
+.event-overview-standings tr[data-podium-rank="1"] [data-standing-place] {
+  color: #ffd269;
+}
+
+.event-overview-standings tr[data-podium-rank="2"] [data-standing-place] {
+  color: #bbc4d0;
+}
+
+.event-overview-standings tr[data-podium-rank="3"] [data-standing-place] {
+  color: #bd8054;
+}
+
+.event-overview-standings [data-standing-place] {
+  transition: color 2300ms cubic-bezier(0.35, 0, 0.25, 1);
+}
+
+.event-overview-standings tr[data-podium-rank="1"] > .event-overview-standings-score {
+  color: #fff;
+  font-size: 1.08em;
+  transition: color 2300ms cubic-bezier(0.35, 0, 0.25, 1);
+}
+
+.event-overview-standings tr[data-standing-movement] > * {
+  transition-duration: 180ms, 2300ms;
+}
+
+.event-overview-standings tr[data-standing-movement] > :first-child {
+  transition-duration: 180ms, 2300ms, 180ms;
+}
+
+.event-overview-standings tr[data-standing-movement="up"][data-podium-rank] > * {
+  background-color: #1d593e;
+  color: #f0fff7;
+}
+
+.event-overview-standings tr[data-standing-movement="down"][data-podium-rank] > * {
+  background-color: #592c3b;
+  color: #fff3f6;
+}
+
+.event-overview-layout
+  .event-overview-standings
+  tr[data-standing-movement="up"]
+  > * {
+  background-color: #1d593e;
+}
+
+.event-overview-layout
+  .event-overview-standings
+  tr[data-standing-movement="down"]
+  > * {
+  background-color: #592c3b;
+}
+
+.event-overview-layout
+  .event-overview-standings
+  tr[data-podium-rank="1"]
+  > .event-overview-standings-score {
+  color: var(--green);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-overview-standings tr[data-school-id],
+  .event-overview-standings tr[data-school-id] > *,
+  .event-overview-standings [data-standing-place],
+  .event-overview-standings tr[data-podium-rank="1"] > .event-overview-standings-score {
+    transition: none;
+  }
+}
+
+@keyframes leader-row-breath {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  25% {
+    opacity: var(--leader-breath-strength);
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-overview-standings tr[data-school-id] > :is(td, th)::before {
+    animation: none !important;
+    opacity: 0 !important;
+    transition: none !important;
+  }
 }
 
 .event-status-card {
@@ -12331,6 +12513,7 @@ legend {
 }
 
 .event-overview-last-change {
+  flex: 0 0 auto;
   display: grid;
   place-content: center;
   gap: 5px;
@@ -12341,8 +12524,26 @@ legend {
 }
 
 .event-overview-last-change time {
-  font-size: 1.4rem;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: clamp(1rem, 1.2vw, 1.4rem);
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.event-overview-last-change-label {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.event-overview-last-change-ago {
+  font-size: 0.72em;
+  font-weight: 500;
+}
+
+.event-overview-last-change time strong {
+  color: var(--green);
 }
 
 .organizer-announcement {
@@ -12505,26 +12706,77 @@ legend {
   border-inline-start: 1px solid var(--line);
 }
 
-.event-publication-progress {
-  display: flex;
-  flex: 0 0 100%;
-  width: 100%;
-  height: clamp(4px, 0.55vh, 12px);
-  overflow: hidden;
-  border-radius: 999px;
-  background: #292d3e;
+.event-stat-publication > dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 0.55rem;
 }
 
-.event-publication-progress .is-final {
+.event-stat-publication .event-stat-value {
+  justify-self: center;
+  text-align: center;
+  font-size: clamp(2.4rem, 3.6vw, 3.25rem);
+}
+
+.event-publication-progress {
+  display: flex;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: clamp(22px, 3.2vh, 42px);
+  gap: 4px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.event-publication-progress .event-publication-segment {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  color: #10131d;
+  font-size: clamp(0.62rem, 0.85vw, 0.82rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-publication-progress .is-final,
+.event-publication-progress .is-preliminary {
   background: var(--event-status-final);
 }
 
-.event-publication-progress .is-preliminary {
+.event-publication-progress .is-in-progress {
   background: var(--event-status-preliminary);
 }
 
 .event-publication-progress .is-empty {
   background: var(--event-status-empty);
+}
+
+@media (max-width: 760px) {
+  .event-stat-publication > dd {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .event-stat-publication .event-stat-value {
+    font-size: clamp(2.2rem, 12vw, 3rem);
+  }
+
+  .event-publication-progress {
+    gap: 2px;
+    height: 24px;
+  }
+
+  .event-publication-progress .event-publication-segment {
+    border-radius: 4px;
+    font-size: clamp(0.52rem, 2.2vw, 0.72rem);
+  }
 }
 
 .event-overview-dashboard {
@@ -12795,6 +13047,7 @@ legend {
     > :is(.event-overview-standings-scroll, .event-overview-standings) {
     flex: 1;
     margin-top: 0;
+    min-height: 0;
   }
 
   .event-overview-dashboard .event-overview-standings-activity {
@@ -12803,6 +13056,12 @@ legend {
 
   .event-overview-dashboard .event-overview-standings-scroll > table {
     height: 100%;
+    min-height: 0;
+  }
+
+  .event-overview-dashboard .event-chart-performance > .event-overview-standings {
+    height: 100%;
+    min-height: 0;
   }
 
   .event-overview-dashboard .event-overview-standings {
@@ -12834,89 +13093,6 @@ legend {
 
   .event-overview-dashboard .event-overview-leader-table :is(th, td) {
     padding-inline: 0.25rem;
-  }
-}
-
-.management-content .event-overview-dashboard {
-  --dashboard-gap: 12px;
-  --dashboard-panel-padding: 14px;
-  grid-template-rows: auto auto;
-}
-
-@container overview-dashboard (min-width: 900px) {
-  .management-content .event-overview-dashboard .event-overview-layout {
-    grid-template-rows: auto auto auto;
-    align-items: start;
-  }
-
-  .management-content .event-overview-dashboard .event-stat-grid-detailed {
-    align-self: stretch;
-  }
-
-  .management-content .event-overview-dashboard .event-chart-activity {
-    grid-area: 2 / 2;
-  }
-
-  .management-content .event-overview-dashboard .event-chart-performance {
-    grid-area: 2 / 1;
-  }
-
-  .management-content
-    .event-overview-dashboard
-    .event-overview-layout
-    .event-schedule {
-    grid-area: 2 / 3;
-    grid-auto-rows: auto;
-  }
-
-  .management-content
-    .event-overview-dashboard
-    .event-schedule:has(> .event-schedule-top + section) {
-    align-self: stretch;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .management-content .event-overview-dashboard .event-overview-leaders {
-    grid-area: 3 / 1 / 4 / -1;
-  }
-
-  .management-content
-    .event-overview-dashboard
-    :is(.event-chart-activity, .event-chart-performance)
-    > :is(.event-overview-standings-scroll, .event-overview-standings) {
-    flex: none;
-    margin-top: 6px;
-  }
-
-  .management-content
-    .event-overview-dashboard
-    .event-overview-standings-scroll
-    > table {
-    height: auto;
-  }
-
-  .management-content .event-overview-dashboard .event-overview-standings {
-    font-size: 0.875rem;
-    line-height: 1.3;
-  }
-
-  .management-content
-    .event-overview-dashboard
-    .event-overview-standings
-    :is(th, td) {
-    padding: 8px;
-  }
-
-  .management-content .event-overview-dashboard .event-schedule-list {
-    max-height: 14rem;
-  }
-
-  .management-content .event-overview-dashboard .event-podiums {
-    max-height: 20rem;
-  }
-
-  .management-content .event-overview-dashboard .event-schedule-top {
-    --results-qr-size: 120px;
   }
 }
 
@@ -13170,4 +13346,106 @@ legend {
 
 .combined-stage-settings > label:first-of-type {
   margin-bottom: 0.65rem;
+}
+
+.event-management-overview {
+  display: grid;
+  gap: 1rem;
+}
+
+.event-management-overview > .organizer-announcement,
+.event-management-section {
+  min-width: 0;
+  padding: 1rem;
+  color: var(--ink);
+  background: var(--surface, #fff);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+
+.event-management-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.event-management-section-heading h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1.15rem;
+}
+
+.event-management-section-heading > a {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.event-management-deadlines {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-management-deadlines a,
+.event-management-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.75rem;
+  color: inherit;
+  background: color-mix(in srgb, var(--surface, #fff) 88%, var(--line));
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  text-decoration: none;
+}
+
+.event-management-deadlines a:hover,
+.event-management-action:hover {
+  border-color: var(--green);
+}
+
+.event-management-deadlines time,
+.event-management-action span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: end;
+}
+
+.event-management-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.event-management-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.6rem;
+}
+
+.event-management-action {
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 5.2rem;
+}
+
+.event-management-action span {
+  text-align: start;
+}
+
+@media (max-width: 600px) {
+  .event-management-section-heading,
+  .event-management-deadlines a {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .event-management-deadlines time {
+    text-align: start;
+  }
 }

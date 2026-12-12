@@ -7,6 +7,7 @@ import {
   entries,
   events,
   lodgingSettings,
+  participants,
   registrationLimits,
   sports,
 } from "@/db/schema";
@@ -14,8 +15,7 @@ import { registrationDeadline } from "@/domain/sport";
 import { getRepresentativeDashboard } from "@/representatives/dashboard";
 import { EventScheduleSidebar } from "@/components/event-schedule-sidebar";
 import { EventOverviewHeading } from "@/components/event-overview-heading";
-import { SharedEventOverview } from "@/components/shared-event-overview";
-import { getSharedEventOverview } from "@/reports/shared-event-overview";
+import { EventManagementOverview } from "@/components/event-management-overview";
 import {
   RepresentativeDeadlines,
   type RepresentativeDeadlineRow,
@@ -246,17 +246,117 @@ export default async function EventPage({
         .where(eq(sports.eventId, eventId))
     : [];
 
-  const staffOverview =
-    access.role === "representative"
-      ? null
-      : await getSharedEventOverview(event);
+  let staffManagementData: {
+    participantCount: number;
+    sportCount: number;
+    unfinishedResultCount: number;
+    deadlines: {
+      href: string;
+      title: string;
+      dateTime: string;
+      label: string;
+    }[];
+  } | null = null;
+  if (access.role !== "representative") {
+    const [participantTotal, managementSports, lodgingDeadline] =
+      await Promise.all([
+        db
+          .select({ total: count() })
+          .from(participants)
+          .where(eq(participants.eventId, eventId))
+          .then(([row]) => row?.total ?? 0),
+        db
+          .select({
+            id: sports.id,
+            name: sports.name,
+            startsAt: sports.startsAt,
+            registrationDeadlineMinutes: sports.registrationDeadlineMinutes,
+            registrationPaused: sports.registrationPaused,
+            resultLifecycle: sports.resultLifecycle,
+          })
+          .from(sports)
+          .where(eq(sports.eventId, eventId)),
+        event.lodgingEnabled
+          ? db
+              .select({
+                date: lodgingSettings.representativeDeadline,
+                time: lodgingSettings.representativeDeadlineTime,
+              })
+              .from(lodgingSettings)
+              .where(eq(lodgingSettings.eventId, eventId))
+              .then(([row]) => row ?? null)
+          : Promise.resolve(null),
+      ]);
+    const now = Date.now();
+    const deadlines = managementSports
+      .filter((sport) => !sport.registrationPaused)
+      .map((sport) => ({
+        href: `/haldus/uritused/${eventId}/registreerimine/${sport.id}`,
+        title: `Registreerimine sulgub · ${sport.name}`,
+        deadline: registrationDeadline(
+          sport.startsAt,
+          sport.registrationDeadlineMinutes,
+        ),
+      }))
+      .filter((item) => item.deadline.getTime() > now)
+      .map((item) => ({
+        href: item.href,
+        title: item.title,
+        dateTime: item.deadline.toISOString(),
+        label: formatRepresentativeDeadline(item.deadline),
+        cutoff: item.deadline.getTime(),
+      }));
+    const valuableDeadline = event.valuableParticipantDeadline;
+    if (
+      event.allowValuableParticipant &&
+      valuableDeadline &&
+      valuableDeadline.getTime() > now
+    ) {
+      deadlines.push({
+        href: `/haldus/uritused/${eventId}/vaartuslik-osaleja`,
+        title: "Väärtusliku osaleja valimine",
+        dateTime: valuableDeadline.toISOString(),
+        label: formatRepresentativeDeadline(valuableDeadline),
+        cutoff: valuableDeadline.getTime(),
+      });
+    }
+    const lodgingDate = lodgingDeadline?.date;
+    if (lodgingDate) {
+      const localDeadline = parseEstonianDateTimeLocal(
+        `${lodgingDate}T${lodgingDeadline.time?.slice(0, 5) ?? "23:59"}`,
+      );
+      if (localDeadline.getTime() > now) {
+        deadlines.push({
+          href: `/haldus/uritused/${eventId}/majutus`,
+          title: "Majutuse tähtaeg",
+          dateTime: localDeadline.toISOString(),
+          label: formatRepresentativeDeadline(localDeadline),
+          cutoff: localDeadline.getTime(),
+        });
+      }
+    }
+    deadlines.sort((a, b) => a.cutoff - b.cutoff);
+    staffManagementData = {
+      participantCount: participantTotal,
+      sportCount: managementSports.length,
+      unfinishedResultCount: managementSports.filter(
+        (sport) => sport.resultLifecycle !== "final",
+      ).length,
+      deadlines: deadlines.slice(0, 6),
+    };
+  }
 
   return (
     <>
-      {staffOverview ? (
-        <SharedEventOverview
+      {staffManagementData ? (
+        <EventManagementOverview
           event={event}
-          overview={staffOverview}
+          isAdmin={access.role === "admin"}
+          isAwarder={access.role === "awarder"}
+          participantCount={staffManagementData.participantCount}
+          sportCount={staffManagementData.sportCount}
+          unfinishedResultCount={staffManagementData.unfinishedResultCount}
+          deadlines={staffManagementData.deadlines}
           announcementAction={
             access.role === "admin"
               ? saveOrganizerAnnouncement.bind(null, eventId)

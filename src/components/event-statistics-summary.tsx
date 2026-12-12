@@ -165,7 +165,9 @@ export function EventStatisticsSummary({
               className={
                 value === null
                   ? "event-stat-card event-stat-popular-sports"
-                  : "event-stat-card"
+                  : label === "Avaldatud tulemusi"
+                    ? "event-stat-card event-stat-publication"
+                    : "event-stat-card"
               }
               key={label}
             >
@@ -207,29 +209,6 @@ export function EventStatisticsSummary({
                   </span>
                 ) : null}
                 {label === "Avaldatud tulemusi" ? (
-                  <span className="event-stat-breakdown event-publication-breakdown">
-                    <span>
-                      <span>Avaldatud</span>
-                      <strong>
-                        <DashboardNumber value={preliminaryOrFinal} />/
-                        <DashboardNumber value={total} />
-                      </strong>
-                    </span>
-                    <span>
-                      <span>Sisestamisel</span>
-                      <strong>
-                        <DashboardNumber value={counts["in-progress"]} />
-                      </strong>
-                    </span>
-                    <span className="event-publication-missing">
-                      <span>Puudu</span>{" "}
-                      <strong>
-                        <DashboardNumber value={counts.empty} />
-                      </strong>
-                    </span>
-                  </span>
-                ) : null}
-                {label === "Avaldatud tulemusi" ? (
                   <div
                     className="event-publication-progress dashboard-animated-progress"
                     ref={progressBar}
@@ -242,29 +221,23 @@ export function EventStatisticsSummary({
                       preliminaryOrFinal +
                       "/" +
                       total +
-                      " avaldatud, " +
+                      " ala avaldatud, " +
                       counts["in-progress"] +
-                      " sisestamisel"
+                      " sisestamisel ja " +
+                      counts.empty +
+                      " puudu"
                     }
                   >
-                    <span
-                      className="is-final"
-                      style={{
-                        transform: `scaleX(${percentage(preliminaryOrFinal) / 100})`,
-                      }}
-                    />
-                    <span
-                      className="is-preliminary"
-                      style={{
-                        transform: `translateX(${percentage(preliminaryOrFinal)}%) scaleX(${percentage(counts["in-progress"]) / 100})`,
-                      }}
-                    />
-                    <span
-                      className="is-empty"
-                      style={{
-                        transform: `translateX(${percentage(preliminaryOrFinal + counts["in-progress"])}%) scaleX(${percentage(counts.empty) / 100})`,
-                      }}
-                    />
+                    {sports.map((sport, index) => (
+                      <span
+                        key={sport.id}
+                        className={`event-publication-segment is-${sport.status}`}
+                        data-index={index + 1}
+                        aria-hidden="true"
+                      >
+                        {index + 1}
+                      </span>
+                    ))}
                     <div
                       className="dashboard-progress-shine"
                       ref={shine}

@@ -4,6 +4,7 @@ import { getDatabase } from "@/db/client";
 import { events } from "@/db/schema";
 import { SharedEventOverview } from "@/components/shared-event-overview";
 import { getSharedEventOverview } from "@/reports/shared-event-overview";
+import { getPublicationRevision } from "@/reports/publication-revision";
 import { DashboardAutoRefresh } from "./dashboard-auto-refresh";
 import { StandingPreviewControls } from "./standing-preview-controls";
 
@@ -38,14 +39,24 @@ export default async function PublicDashboardPage({
     .limit(1);
   if (!event) notFound();
 
-  const overview = await getSharedEventOverview(event);
+  const [overview, publicationRevision] = await Promise.all([
+    getSharedEventOverview(event),
+    getPublicationRevision(event.id),
+  ]);
 
   return (
     <main
       className="event-theme public-event-dashboard"
       data-theme={event.themeColor}
     >
-      {preview ? <StandingPreviewControls /> : <DashboardAutoRefresh />}
+      {preview ? (
+        <StandingPreviewControls />
+      ) : (
+        <DashboardAutoRefresh
+          slug={slug}
+          publicationRevision={publicationRevision}
+        />
+      )}
       <div className="public-event-dashboard-content">
         <SharedEventOverview event={event} overview={overview} />
       </div>
