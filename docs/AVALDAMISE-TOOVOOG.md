@@ -95,3 +95,11 @@ PR #19 liideti GitHubi `main`-harusse commit'iga `9018817808042c05683f18a5b9e936
 - Dashboardi ajakava pealkirjad on „Järgmisena algamas“ ja „Viimati avaldatud“. Populaarseimate alade loend kuvab TOP 3. Kui avaldatud tulemusi pole, täidab järgmiste alade loend olemasoleva ruumi.
 - Tühjade medaliteate tekst on „Avaldatud tulemusi veel ei ole.“ Aktiivsus- ja tulemusarvestuse tühiteade on „Tulemusi veel ei ole.“ Tulemusarvestuses ei kuvata nullsummasid enne tulemuste tekkimist.
 - PR #19 CI läbis ning selle muudatused avaldati productionis koos PR #20-ga. PR #20 commit ja Railway juurutuse tunnused on toodud ülal.
+
+## 12.12.2026 dashboardi ja ürituse töövoo väljalase
+
+PR #23 liideti `main`-i squash merge'iga commit'ina `10a9dbb3698dae3f79865d82066ff7879b61ee95`. PR-i ja push'i GitHub Actions kontrollid läbisid; testikäivituses läbis 225 testi ja 35 jäeti vahele. Railway automaatjuurutus oli väljas ning väljalase käivitati käsitsi.
+
+- Railway **Ylisport Hub Live / production / ylisport-hub** juurutus `c2916f98-5d9e-4a15-8261-e09cbc618b5b` jõudis olekusse `Active`; allikaks oli GitHubi `main`.
+- Käivituskäsk `node scripts/migrate-runtime.mjs` lõpetas migratsioonid enne rakenduse käivitamist. Väljalase sisaldas migratsiooni `0052_representative_billing_visibility.sql`.
+- [`/api/health`](https://ylisport-hub-production.up.railway.app/api/health) tagastas `status: ok`, `database: ok`. Avalik [dashboard](https://ylisport-hub-production.up.railway.app/dashboard/ylipall) ja [tulemuste vaade](https://ylisport-hub-production.up.railway.app/v/ylipall) laadisid.
