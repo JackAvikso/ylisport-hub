@@ -75,12 +75,14 @@ test.describe("majutuse põhitöövoog", () => {
     await expect(
       page.getByRole("heading", { name: "Esindajate sisestus" }),
     ).toBeVisible();
+    const editSchools = page.getByRole("link", {
+      name: "Muuda ürituse kõrgkoole",
+    });
+    await editSchools.click();
     await expect(
-      page.getByRole("link", { name: "Muuda ürituse kõrgkoole" }),
+      page.getByRole("heading", { name: "Ürituse kõrgkoolid" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Majutuse kõrgkoolid" }),
-    ).toBeVisible();
+    await page.goBack();
     await expect(
       page.getByRole("heading", { name: "Kokkuvõte", exact: true }),
     ).toBeVisible();
