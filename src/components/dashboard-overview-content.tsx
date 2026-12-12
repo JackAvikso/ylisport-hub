@@ -1,32 +1,14 @@
 "use client";
 
+import { useEffect, useState, type ReactNode } from "react";
 import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import type { getSharedEventOverview } from "@/reports/shared-event-overview";
+  DashboardConductor,
+  useDashboardDisplay,
+  type DashboardSnapshot as Overview,
+} from "./dashboard-conductor";
 import { EventOverviewPanels } from "./event-overview-panels";
 import { EventOverviewLeaders } from "./event-overview-leaders";
 import { EventScheduleSidebar } from "./event-schedule-sidebar";
-
-type Overview = Awaited<ReturnType<typeof getSharedEventOverview>>;
-
-function fingerprint(overview: Overview) {
-  const {
-    scheduleAsOf: _clock,
-    publishedSportIds: _ids,
-    ...statistics
-  } = overview.statistics;
-  return JSON.stringify([
-    statistics,
-    overview.standings,
-    overview.podiums,
-    overview.leaders,
-  ]);
-}
 
 function previewUpdate(overview: Overview, command: string): Overview {
   const { statistics, standings, leaders } = overview;
@@ -74,18 +56,19 @@ function previewUpdate(overview: Overview, command: string): Overview {
           leaders.medals?.map((group) => {
             const [first, second, ...rest] = group.rows;
             if (!first || !second) return group;
+            const promoted = rest[0] ?? second;
             const addedGold = Math.max(
               1,
-              Math.floor((first.points - second.points) / 3) + 1,
+              Math.floor((first.points - promoted.points) / 3) + 1,
             );
             const ranked = [
               {
-                ...second,
-                gold: second.gold + addedGold,
-                points: second.points + addedGold * 3,
+                ...promoted,
+                gold: promoted.gold + addedGold,
+                points: promoted.points + addedGold * 3,
               },
               first,
-              ...rest,
+              ...[second, ...rest].filter((row) => row !== promoted),
             ];
             const rows = ranked.map((row) => {
               const start =
@@ -222,19 +205,41 @@ function previewUpdate(overview: Overview, command: string): Overview {
       : overview.podiums;
   const performance = standings.performanceRows;
   const performanceRows =
-    performance && performance.length >= 2
-      ? [
-          {
-            ...performance[1],
-            place: performance[0].place,
-            total: performance[0].total + 5.5,
-          },
-          { ...performance[0], place: performance[1].place },
-          ...performance.slice(2),
-        ]
-      : performance;
+    performance
+      ?.map((row, index) => {
+        const affected = Math.min(8, performance.length);
+        if (index >= affected) return row;
+        return {
+          ...row,
+          place: affected - index + ".",
+          total:
+            Math.max(...performance.map((school) => school.total)) +
+            (index + 1) * 7.5,
+        };
+      })
+      .sort((left, right) => right.total - left.total) ?? performance;
   const activityRanking = standings.activityRanking;
   const included = activityRanking?.included;
+  const activityRows = included
+    ?.map((row, index) => {
+      const affected = Math.min(8, included.length);
+      if (index >= affected) return row;
+      const participantCount = Math.max(1, row.participantCount);
+      const participationCount = Math.ceil(
+        (Math.max(...included.map((school) => school.activity)) + index + 1) *
+          participantCount,
+      );
+      return {
+        ...row,
+        place: affected - index,
+        placeTo: affected - index,
+        participantCount,
+        participationCount,
+        activity: participationCount / participantCount,
+      };
+    })
+    .sort((left, right) => right.activity - left.activity);
+
   return previewUpdate(
     {
       ...overview,
@@ -260,24 +265,8 @@ function previewUpdate(overview: Overview, command: string): Overview {
       standings: {
         performanceRows,
         activityRanking:
-          activityRanking && included && included.length >= 2
-            ? {
-                ...activityRanking,
-                included: [
-                  {
-                    ...included[1],
-                    place: included[0].place,
-                    placeTo: included[0].placeTo,
-                    activity: included[0].activity + 0.08,
-                  },
-                  {
-                    ...included[0],
-                    place: included[1].place,
-                    placeTo: included[1].placeTo,
-                  },
-                  ...included.slice(2),
-                ],
-              }
+          activityRanking && activityRows
+            ? { ...activityRanking, included: activityRows }
             : activityRanking,
       },
     },
@@ -292,115 +281,40 @@ export function DashboardOverviewContent({
   overview: Overview;
   resultsCard: ReactNode;
 }) {
-  const [standings, setStandings] = useState(overview.standings);
-  const [statistics, setStatistics] = useState(overview.statistics);
-  const [schedule, setSchedule] = useState(overview);
-  const [leaders, setLeaders] = useState(overview.leaders);
-  const accepted = useRef(overview);
-  const queue = useRef<Overview[]>([]);
-  const latest = useRef(overview);
-  const lastSignature = useRef(fingerprint(overview));
-  const busy = useRef(false);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-
-  const play = useCallback(function play() {
-    if (busy.current) return;
-    const next = queue.current.shift();
-    if (!next) return;
-    busy.current = true;
-    const previous = accepted.current;
-    accepted.current = next;
-    setStandings(next.standings);
-    setStatistics(next.statistics);
-    const oldSports = new Map(
-      previous.statistics.sports.map((sport) => [sport.id, sport]),
-    );
-    const changedPublications = next.statistics.sports
-      .filter(
-        (sport) =>
-          sport.latestPublicationState !== "hidden" &&
-          (sport.latestPublicationState !==
-            oldSports.get(sport.id)?.latestPublicationState ||
-            sport.latestPublishedAt?.getTime() !==
-              oldSports.get(sport.id)?.latestPublishedAt?.getTime()),
-      )
-      .sort(
-        (a, b) =>
-          (a.latestPublishedAt?.getTime() ?? 0) -
-          (b.latestPublishedAt?.getTime() ?? 0),
-      );
-
-    const later = (delay: number, run: () => void) => {
-      timers.current.push(setTimeout(run, delay));
-    };
-    const pending = new Set(changedPublications.map((sport) => sport.id));
-    const publicationDelay = (index: number) => 1050 + index * 3000;
-    for (const [index, published] of changedPublications.entries()) {
-      later(publicationDelay(index), () => {
-        pending.delete(published.id);
-        setSchedule({
-          ...next,
-          statistics: {
-            ...next.statistics,
-            sports: next.statistics.sports.flatMap((sport) => {
-              if (!pending.has(sport.id)) return [sport];
-              const old = oldSports.get(sport.id);
-              return old ? [old] : [];
-            }),
-          },
-        });
+  const [preview, setPreview] = useState<Overview | null>(null);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    function handlePreview() {
+      setPreview((current) => {
+        const published = previewUpdate(current ?? overview, "publication");
+        const medals = previewUpdate(published, "medal-rise");
+        const leaders = previewUpdate(medals, "leader-entry");
+        return previewUpdate(leaders, "metrics");
       });
     }
-    if (!changedPublications.length) setSchedule(next);
-    later(changedPublications.length ? 2800 : 0, () =>
-      setLeaders(next.leaders),
-    );
-    later(
-      Math.max(6500, publicationDelay(changedPublications.length - 1) + 3000),
-      () => {
-        timers.current = [];
-        busy.current = false;
-        play();
-      },
-    );
-  }, []);
-
-  const enqueue = useCallback(
-    (next: Overview) => {
-      const signature = fingerprint(next);
-      if (lastSignature.current === signature) return;
-      lastSignature.current = signature;
-      latest.current = next;
-      queue.current.push(next);
-      play();
-    },
-    [play],
-  );
-
-  useEffect(() => enqueue(overview), [enqueue, overview]);
-  useEffect(() => {
-    function preview(event: Event) {
-      if (event instanceof CustomEvent && typeof event.detail === "string") {
-        enqueue(previewUpdate(latest.current, event.detail));
-      }
-    }
-    if (process.env.NODE_ENV === "development")
-      window.addEventListener("standing-preview", preview);
-    return () => {
-      window.removeEventListener("standing-preview", preview);
-      for (const timer of timers.current) clearTimeout(timer);
-      timers.current = [];
-      busy.current = false;
-    };
-  }, [enqueue]);
+    window.addEventListener("dashboard-preview-all", handlePreview);
+    return () =>
+      window.removeEventListener("dashboard-preview-all", handlePreview);
+  }, [overview]);
 
   return (
-    <div className="event-overview-layout">
+    <DashboardConductor incoming={preview ?? overview}>
+      <DashboardBlocks resultsCard={resultsCard} />
+    </DashboardConductor>
+  );
+}
+
+function DashboardBlocks({ resultsCard }: { resultsCard: ReactNode }) {
+  const { snapshot, schedule, instant } = useDashboardDisplay();
+  return (
+    <>
       <EventOverviewPanels
-        statistics={{ ...statistics, detailedCards: true }}
-        standings={standings}
+        key={"panels-" + instant}
+        statistics={{ ...snapshot.statistics, detailedCards: true }}
+        standings={snapshot.standings}
       />
       <EventScheduleSidebar
+        key={"schedule-" + instant}
         initialNow={schedule.statistics.scheduleAsOf}
         podiums={schedule.podiums}
         resultsCard={resultsCard}
@@ -414,7 +328,10 @@ export function DashboardOverviewContent({
           publishedAt: sport.latestPublishedAt?.getTime() ?? null,
         }))}
       />
-      <EventOverviewLeaders leaders={leaders} />
-    </div>
+      <EventOverviewLeaders
+        key={"leaders-" + instant}
+        leaders={snapshot.leaders}
+      />
+    </>
   );
 }

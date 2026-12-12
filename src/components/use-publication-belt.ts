@@ -1,4 +1,7 @@
+/* eslint-disable react-hooks/immutability -- The belt updates DOM dataset and styles through refs inside layout effects. */
 "use client";
+
+import { useDashboardAnimationPending } from "./dashboard-conductor";
 
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { dashboardEase } from "./dashboard-motion";
@@ -23,6 +26,12 @@ export function usePublicationBelt<T extends Publication>(
   const paused = useRef<ReturnType<typeof setTimeout> | null>(null);
   const newLabel = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restore = useRef<(() => void) | null>(null);
+
+  useDashboardAnimationPending(
+    (selector) =>
+      Boolean(track.current?.closest(selector)) &&
+      (active.current !== null || queue.current.length > 0),
+  );
 
   function display(next: T[]) {
     visible.current = next;

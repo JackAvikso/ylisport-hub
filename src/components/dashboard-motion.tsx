@@ -1,5 +1,7 @@
 "use client";
 
+import { useDashboardAnimationPending } from "./dashboard-conductor";
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export const dashboardEase = "cubic-bezier(0.35, 0, 0.25, 1)";
@@ -96,6 +98,11 @@ export function useDashboardList<T extends MotionItem>(
   const pending = useRef<T[] | null>(null);
   const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const exits = useRef<Animation[]>([]);
+  useDashboardAnimationPending(
+    (selector) =>
+      Boolean(container.current?.closest(selector)) &&
+      (exitTimer.current !== null || before.current !== null),
+  );
   const children = () =>
     Array.from(
       container.current?.querySelectorAll<HTMLElement>(

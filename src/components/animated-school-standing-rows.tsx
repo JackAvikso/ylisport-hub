@@ -1,5 +1,7 @@
 "use client";
 
+import { useDashboardAnimationPending } from "./dashboard-conductor";
+
 import {
   useCallback,
   useEffect,
@@ -61,6 +63,11 @@ export function AnimatedSchoolStandingRows({
   const lastReceived = useRef(JSON.stringify(rows));
   const queue = useRef<StandingRow[][]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useDashboardAnimationPending(
+    (selector) =>
+      Boolean(body.current?.closest(selector)) &&
+      (activeTarget.current !== null || queue.current.length > 0),
+  );
   const body = useRef<HTMLTableSectionElement>(null);
   const format = kind === "activity" ? activity : points;
 

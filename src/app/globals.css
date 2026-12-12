@@ -2537,6 +2537,12 @@ select:focus {
   overflow-x: auto;
 }
 
+.event-overview-dashboard
+  .event-chart-activity
+  .event-overview-standings-scroll {
+  scrollbar-width: none;
+}
+
 .event-overview-chart
   > :is(.event-overview-standings-scroll, .event-overview-standings) {
   margin-top: 10px;
@@ -2634,19 +2640,23 @@ select:focus {
   background-color: #592c3b;
 }
 
-:is(.event-overview-sport-bars li, .event-podium, .event-overview-leader-table tr > *) {
-  transition: background-color 1s ease-out, box-shadow 1s ease-out;
+:is(
+  .event-overview-sport-bars li,
+  .event-podium,
+  .event-overview-leader-table tr > *
+) {
+  transition:
+    background-color 1s ease-out,
+    box-shadow 1s ease-out;
 }
 
 .event-overview-leader-table tbody tr[data-dashboard-motion-id] > :first-child {
-  position: relative;
+  white-space: nowrap;
+  padding-inline-end: 0.6em;
 }
 
 .event-overview-leader-arrow {
-  position: absolute;
-  inset-inline-end: 0.15rem;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
+  margin-inline-start: 0.3rem;
   color: #87ffc1;
   font-size: 0.64em;
   font-weight: 900;
@@ -4581,7 +4591,10 @@ legend {
 .result-sport-row {
   --result-sport-column-gap: 14px;
   column-gap: var(--result-sport-column-gap);
-  grid-template-columns: 48px minmax(160px, 1fr) minmax(125px, 190px) minmax(290px, 365px) 180px;
+  grid-template-columns: 48px minmax(160px, 1fr) minmax(125px, 190px) minmax(
+      290px,
+      365px
+    ) 180px;
 }
 
 .result-sport-row .result-sport-statuses {
@@ -11757,7 +11770,13 @@ legend {
   display: grid;
   grid-template-columns:
     minmax(0, 1.18fr)
-    minmax(min(50%, calc(var(--results-qr-size) + 2 * var(--dashboard-panel-padding, 1rem))), 1fr);
+    minmax(
+      min(
+        50%,
+        calc(var(--results-qr-size) + 2 * var(--dashboard-panel-padding, 1rem))
+      ),
+      1fr
+    );
   grid-column: 1 / -1;
   gap: var(--dashboard-gap, 12px);
   min-height: 0;
@@ -11966,6 +11985,10 @@ legend {
 .event-overview-layout .event-overview-sport-bars li {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.2rem 0.5rem;
+}
+
+.event-stat-popular-sports .event-overview-sport-bars li > span:first-child {
+  color: #f0f3ff;
 }
 
 .event-overview-layout .event-overview-bar-track {
@@ -12390,7 +12413,7 @@ legend {
 }
 
 .event-overview-leader-table thead th:first-child {
-  width: clamp(3.75rem, 3.6cqw, 5.25rem);
+  width: clamp(5.25rem, 7vh, 9rem);
 }
 
 .event-overview-leader-table thead th:nth-child(n + 3) {
@@ -12597,8 +12620,10 @@ legend {
       minmax(0, 1fr)
       minmax(0, calc((100% - 2 * var(--dashboard-gap)) * 0.4))
       minmax(0, var(--dashboard-schedule-width));
-    grid-template-rows:
-      auto minmax(3.2rem, 1fr) var(--dashboard-results-size, auto) auto;
+    grid-template-rows: auto minmax(3.2rem, 1fr) var(
+        --dashboard-results-size,
+        auto
+      ) auto;
     gap: var(--dashboard-gap);
     min-height: 0;
   }
@@ -12633,7 +12658,9 @@ legend {
     min-height: 0;
   }
 
-  .public-event-dashboard .event-overview-dashboard .event-schedule:has(> .event-schedule-top + section) {
+  .public-event-dashboard
+    .event-overview-dashboard
+    .event-schedule:has(> .event-schedule-top + section) {
     grid-template-rows:
       var(--dashboard-schedule-top-height, minmax(0, 1fr))
       minmax(0, 1fr);
@@ -12836,12 +12863,17 @@ legend {
     grid-area: 2 / 1;
   }
 
-  .management-content .event-overview-dashboard .event-overview-layout .event-schedule {
+  .management-content
+    .event-overview-dashboard
+    .event-overview-layout
+    .event-schedule {
     grid-area: 2 / 3;
     grid-auto-rows: auto;
   }
 
-  .management-content .event-overview-dashboard .event-schedule:has(> .event-schedule-top + section) {
+  .management-content
+    .event-overview-dashboard
+    .event-schedule:has(> .event-schedule-top + section) {
     align-self: stretch;
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -12850,14 +12882,18 @@ legend {
     grid-area: 3 / 1 / 4 / -1;
   }
 
-  .management-content .event-overview-dashboard
+  .management-content
+    .event-overview-dashboard
     :is(.event-chart-activity, .event-chart-performance)
     > :is(.event-overview-standings-scroll, .event-overview-standings) {
     flex: none;
     margin-top: 6px;
   }
 
-  .management-content .event-overview-dashboard .event-overview-standings-scroll > table {
+  .management-content
+    .event-overview-dashboard
+    .event-overview-standings-scroll
+    > table {
     height: auto;
   }
 
@@ -12866,7 +12902,10 @@ legend {
     line-height: 1.3;
   }
 
-  .management-content .event-overview-dashboard .event-overview-standings :is(th, td) {
+  .management-content
+    .event-overview-dashboard
+    .event-overview-standings
+    :is(th, td) {
     padding: 8px;
   }
 
@@ -12908,8 +12947,12 @@ legend {
     font-size: 0.63rem;
   }
 
-  .event-overview-dashboard .event-overview-leader-table thead th:first-child {
-    width: 3.25rem;
+  .event-overview-dashboard
+    .event-overview-leader-table
+    tbody
+    tr[data-dashboard-motion-id]
+    > :first-child {
+    padding-inline-end: 0.6em;
   }
 
   .event-overview-dashboard
