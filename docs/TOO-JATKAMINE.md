@@ -2,7 +2,7 @@
 
 ## 12.12.2026 kohalik kontrollpunkt
 
-Jätkatava haru, muudatuste ja kontrollide ülevaade on [12.12.2026 tööjuhises](ULEANDMINE-2026-12-12.md). Enne väljalaset kontrolliti värske GitHubi `main` commit `66d00f5699f9c840706c78f1de65b81ea268670a` (PR #22). Kasutaja andis 12.12 korralduse pakett GitHubi ning Railway productionisse avaldada; lõplikud PR-i ja juurutuse andmed lisatakse tööjuhisesse.
+Jätkatava haru, muudatuste ja kontrollide ülevaade on [12.12.2026 tööjuhises](ULEANDMINE-2026-12-12.md). Pakett liideti PR #23 kaudu GitHubi `main`-i commit'ina `10a9dbb3698dae3f79865d82066ff7879b61ee95` ning avaldati Railway productionisse juurutusega `c2916f98-5d9e-4a15-8261-e09cbc618b5b`. CI läbis; juurutus on aktiivne, migratsioonid rakendati ja tootmise tervisekontroll kinnitas rakenduse ning andmebaasi olekuks `ok`.
 
 ## Kohaliku versiooni käivitamine Windowsis
 
@@ -107,3 +107,7 @@ Dashboardi kliendikontekst vabastab muutused järjekorras: Viimati avaldatud, tu
 Arendusvaates /dashboard/ylipall?proov=1 käivitab üks nupp kogu jada näidisandmetega. Mõlemas koolitabelis muudab proov kuni kaheksa kooli järjestust. TOP 3 kohanool paikneb kohamärgi järel ja nimi lüheneb vajadusel ellipsiga. Aktiivsusarvestuse kerimisriba on peidetud ning populaarseimate alade nimed on heledad.
 
 Väljalase sisaldab kohaliku kontrollpunkti migratsiooni 0052. See lisab vaikimisi väljas oleva esindaja arveldusvaate lüliti.
+
+PR #23 liideti `main`-i squash merge'iga: `10a9dbb3698dae3f79865d82066ff7879b61ee95`. GitHub Actions PR-i ja push'i kontrollid läbisid; ühikutestides läbis 225 testi ja 35 jäeti vahele. Railway **Ylisport Hub Live / production / ylisport-hub** juurutus `c2916f98-5d9e-4a15-8261-e09cbc618b5b` jõudis olekusse `Active`. Juurutuse käivituskäsk rakendas migratsioonid `node scripts/migrate-runtime.mjs` kaudu, sh väljalaskes oleva migratsiooni `0052_representative_billing_visibility.sql`.
+
+Pärast juurutust vastas [`/api/health`](https://ylisport-hub-production.up.railway.app/api/health) `status: ok` ja `database: ok`. Avalik [dashboard](https://ylisport-hub-production.up.railway.app/dashboard/ylipall) ning [tulemuste vaade](https://ylisport-hub-production.up.railway.app/v/ylipall) laadisid. Railway automaatjuurutus jäi väljalülitatuks.
